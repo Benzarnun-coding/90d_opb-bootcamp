@@ -374,7 +374,7 @@ const CSS=`#wrapOv{position:fixed;inset:0;z-index:400;background:#000;display:fl
 .wBadges{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*2);font-size:calc(var(--u)*8);text-align:center}
 .wSum{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.2)}.wSum div{background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:calc(var(--u)*3);padding:calc(var(--u)*2.6) calc(var(--u)*3);font-size:calc(var(--u)*3.4);font-weight:600}.wSum b{display:block;font-weight:800;font-size:calc(var(--u)*9);line-height:1.15}
 .wSprite{display:flex;justify-content:flex-start;margin:calc(var(--u)*-2) 0}.wSprite .runner{position:relative!important;transform:none!important;width:auto!important}.wSprite svg{width:calc(var(--u)*36)!important;height:auto!important;image-rendering:pixelated;filter:drop-shadow(0 calc(var(--u)*1.4) 0 rgba(0,0,0,.35))}
-.wCrowd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10081f}.wSlide-group{background:#10081f}.wSlide-letter .wBig{font-size:calc(var(--u)*30);letter-spacing:.12em;color:var(--ac)}.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
+.wrapStage.wide{width:min(100vw,calc(var(--u)*316.4))}.wrapStage.wide .wBtns{left:auto;right:calc(var(--u)*3);bottom:calc(var(--u)*3);gap:calc(var(--u)*1.4)}.wrapStage.wide .wBtns button{font-size:calc(var(--u)*2.7);height:calc(var(--u)*6.6);padding:0 calc(var(--u)*3)}.wCrowd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10081f}.wSlide-group{background:#10081f}.wSlide-letter .wBig{font-size:calc(var(--u)*30);letter-spacing:.12em;color:var(--ac)}.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
 .wBtns{position:absolute;left:calc(var(--u)*8);right:calc(var(--u)*8);bottom:calc(var(--u)*7 + var(--nfy,0px));display:flex;gap:calc(var(--u)*2.4);z-index:9}
 .wBtns button{flex:1;font-family:inherit;font-weight:800;font-size:calc(var(--u)*3.8);padding:calc(var(--u)*3) calc(var(--u)*2);border:0;border-radius:99px;cursor:pointer;background:#fff;color:#000}
 .wBtns button.g{background:#000;color:#fff}
@@ -437,7 +437,7 @@ function show(i){
   stage.querySelectorAll(".wrapSlide").forEach(e=>e.remove()); stage.insertAdjacentHTML("afterbegin",slideHTML(sl,ST.W,ST.i));
   stage.querySelectorAll(".wBig[data-count]").forEach(countUp);
   const bars=stage.querySelectorAll(".wrapBars i"); bars.forEach((b,k)=>{ b.className=k<ST.i?"done":k===ST.i?"cur":""; const cur=b.querySelector("b"); if(k===ST.i){ cur.style.animation="none"; void cur.offsetWidth; cur.style.animation=""; } });
-  musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); if(sl.sec==="group"){ const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0).then(cv=>{ if(ST&&im&&im.isConnected) im.src=cv.toDataURL("image/jpeg",0.92); }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
+  musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); stage.classList.toggle("wide",sl.sec==="group"&&isWide()); if(sl.sec==="group"){ const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0).then(cv=>{ if(ST&&im&&im.isConnected) im.src=cv.toDataURL("image/jpeg",0.92); }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
   if(!sl.final) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
   stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์ภาพนี้","📸 Share this picture")}</button><button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
 }
@@ -615,52 +615,59 @@ function drawDeadBoss(c,cx,cy,px,skinK,rot){
   for(let r=0;r<24;r++) for(let cc=0;cc<24;cc++){ const col=pal[g[r][cc]]; if(!col) continue; c.fillStyle=col; c.fillRect((cc-12)*px,(r-12)*px,px,px); }
   c.restore();
 }
-function drawFallen(c,Wd){
-  const dead=(typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)&&b.skin).sort((a,b)=>Number(a.id)-Number(b.id)).slice(0,12);
-  if(!dead.length || typeof bossSkin!=="function" || typeof bossGrid!=="function") return;
-  const px=dead.length>8?4:5, h=24*px, hw=Math.round(h*0.8), B=1512, x0=Math.round(hw*0.6)+10;
-  const pos=[[x0,B,90],[x0+hw,B,-90],[x0+2*hw,B,180],[x0+hw*0.5,B-h*0.55,-90],[x0+hw*1.5,B-h*0.55,90],[x0+hw,B-h*1.1,180]];
-  const posR=pos.map(([x,y,r])=>[Wd-x,y,-r]);
-  const spots=[]; for(let i=0;i<6;i++){ spots.push(pos[i]); spots.push(posR[i]); }
-  const order=[0,1,2,3,4,5,6,7,8,9,10,11], pick=[]; dead.forEach((b,i)=>pick.push([b,spots[order[i]]]));
-  pick.sort((a,b)=>a[1][1]-b[1][1]).forEach(([b,[x,y,rot]])=>drawDeadBoss(c,x,y,px,b.skin,rot));
+function deadBosses(){
+  const all=(typeof S!=="undefined"&&S.bosses)?S.bosses:[], real=all.filter(b=>b&&Number(b.damage)>=Number(b.hp)&&b.skin).sort((a,b)=>Number(a.id)-Number(b.id)).slice(0,12);
+  if(real.length) return real.map(b=>b.skin);
+  const demo=(typeof DB!=="undefined"&&DB.mode!=="live");       // พรีวิว/เดโมที่ยังไม่มีบอสล้ม: โชว์ทุกร่างเพื่อให้เห็นหน้าตา
+  return demo&&typeof BOSS_SKINS!=="undefined"?BOSS_SKINS.map(k=>k.k).concat(BOSS_SKINS.map(k=>k.k)).slice(0,10):[];
+}
+function drawMound(c,Wd,yBase,px,skins){
+  const N=skins.length; if(!N||typeof bossSkin!=="function"||typeof bossGrid!=="function") return;
+  const h=24*px, hw=Math.round(h*0.82), rot=[90,-90,180,-90,90,180,90,-90,180,90,-90,180];
+  const r0=N<=3?N:Math.ceil(N*0.5), r1=N<=3?0:Math.ceil((N-r0)*0.65), r2=N-r0-r1, rows=[[r2,yBase-h*1.0],[r1,yBase-h*0.5],[r0,yBase]];
+  let idx=0; const jit=seeded(5), order=skins.slice();
+  rows.forEach(([cnt,y],ri)=>{ const x0=Wd/2-(cnt-1)*hw/2; for(let i=0;i<cnt;i++,idx++){ drawDeadBoss(c,x0+i*hw+(jit()-0.5)*10+(ri===1?hw*0.04:0),y+(jit()-0.5)*8,px,order[idx%order.length],rot[idx%rot.length]); } });
 }
 function crowdList(){
   const rs=(typeof S!=="undefined"&&S.runners)?S.runners:[];
   return rs.filter(r=>r&&(!r.role||r.role==="student")&&r.avatar&&Object.keys(r.avatar).length>0).sort((a,b)=>String(a.id)<String(b.id)?-1:1);
 }
 const _crowdCache={};
+const isWide=()=>(window.innerWidth||0)>(window.innerHeight||1)*1.2;
 async function crowdFor(W,L){
   try{ await document.fonts.load('800 150px "Prompt"'); await document.fonts.load('700 60px "Prompt"'); }catch(e){}
-  const k=L+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L));
+  const wide=isWide(), k=L+":"+(wide?"w":"p")+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L,wide));
 }
-function crowdCanvas(W,L){
-  const Wd=1080, Hd=1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
+function crowdCanvas(W,L,wide){
+  const Wd=wide?1920:1080, Hd=wide?1080:1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
+  const hz=wide?610:935;                                                    // เส้นขอบฟ้า (พื้นเริ่มตรงนี้)
   /* ฟ้า + ดาว + พระอาทิตย์ + ภูเขา + พื้น */
-  let g=c.createLinearGradient(0,0,0,1000); g.addColorStop(0,"#0b0630"); g.addColorStop(0.55,"#3a1a74"); g.addColorStop(1,"#e0567a"); c.fillStyle=g; c.fillRect(0,0,Wd,1000);
-  c.fillStyle="#fff"; for(let i=0;i<110;i++){ const x=rnd()*Wd, y=rnd()*760, z=rnd()<0.15?4:2; c.globalAlpha=0.35+rnd()*0.65; c.fillRect(x|0,y|0,z,z); } c.globalAlpha=1;
-  c.fillStyle="#ffb347"; c.beginPath(); c.arc(Wd/2,930,250,0,Math.PI*2); c.fill(); c.fillStyle="#ff8a5e"; c.beginPath(); c.arc(Wd/2,930,190,0,Math.PI*2); c.fill();
-  const mt=(pts,col)=>{ c.fillStyle=col; c.beginPath(); c.moveTo(0,1010); pts.forEach(([x,y])=>c.lineTo(x,y)); c.lineTo(Wd,1010); c.closePath(); c.fill(); };
-  mt([[0,880],[140,800],[300,900],[470,780],[650,910],[820,820],[960,900],[1080,830]],"#2a1458"); mt([[0,960],[180,900],[360,970],[560,890],[760,975],[930,915],[1080,965]],"#1b0c3d");
-  g=c.createLinearGradient(0,980,0,1920); g.addColorStop(0,"#2b1a5e"); g.addColorStop(1,"#0f0828"); c.fillStyle=g; c.fillRect(0,980,Wd,940);
-  c.fillStyle="rgba(255,255,255,.035)"; for(let y=990;y<1920;y+=10) c.fillRect(0,y,Wd,2);
+  let g=c.createLinearGradient(0,0,0,hz+30); g.addColorStop(0,"#0b0630"); g.addColorStop(0.55,"#3a1a74"); g.addColorStop(1,"#e0567a"); c.fillStyle=g; c.fillRect(0,0,Wd,hz+30);
+  c.fillStyle="#fff"; for(let i=0;i<(wide?150:110);i++){ const x=rnd()*Wd, y=rnd()*(hz-120), z=rnd()<0.15?4:2; c.globalAlpha=0.35+rnd()*0.65; c.fillRect(x|0,y|0,z,z); } c.globalAlpha=1;
+  const sunR=wide?200:250; c.fillStyle="#ffb347"; c.beginPath(); c.arc(Wd/2,hz-20,sunR,0,Math.PI*2); c.fill(); c.fillStyle="#ff8a5e"; c.beginPath(); c.arc(Wd/2,hz-20,sunR*0.76,0,Math.PI*2); c.fill();
+  const ridge=(base,amp,step,col,sd)=>{ const rr2=seeded(sd); c.fillStyle=col; c.beginPath(); c.moveTo(0,hz+30); let x=0; c.lineTo(0,base-rr2()*amp); while(x<Wd){ x+=step*(0.6+rr2()*0.8); c.lineTo(Math.min(x,Wd),base-rr2()*amp); } c.lineTo(Wd,hz+30); c.closePath(); c.fill(); };
+  ridge(hz-60,wide?150:170,wide?110:150,"#2a1458",3); ridge(hz-10,wide?90:100,wide?130:170,"#1b0c3d",9);
+  g=c.createLinearGradient(0,hz,0,Hd); g.addColorStop(0,"#2b1a5e"); g.addColorStop(1,"#0f0828"); c.fillStyle=g; c.fillRect(0,hz,Wd,Hd-hz);
+  c.fillStyle="rgba(255,255,255,.035)"; for(let y=hz+10;y<Hd;y+=10) c.fillRect(0,y,Wd,2);
   /* ป้ายใหญ่ */
   const F='"Prompt","IBM Plex Sans Thai","Segoe UI Emoji",sans-serif';
-  c.fillStyle="#5a3a1e"; c.fillRect(190,690,30,330); c.fillRect(860,690,30,330); c.fillStyle="#3b2412"; c.fillRect(190,690,10,330); c.fillRect(860,690,10,330);
-  const sx=70, sy=185, sw=940, sh=520; c.fillStyle="rgba(0,0,0,.35)"; rr(c,sx+10,sy+14,sw,sh,40); c.fill();
+  const sw=wide?1120:940, sh=wide?330:520, sx=(Wd-sw)/2, sy=wide?34:185, poleY=sy+sh-10, poleH=hz-poleY+30, poleX=[sx+sw*0.2,sx+sw*0.8];
+  c.fillStyle="#5a3a1e"; poleX.forEach(px0=>c.fillRect(px0,poleY,30,poleH)); c.fillStyle="#3b2412"; poleX.forEach(px0=>c.fillRect(px0,poleY,10,poleH));
+  c.fillStyle="rgba(0,0,0,.35)"; rr(c,sx+10,sy+14,sw,sh,40); c.fill();
   c.fillStyle="#1b0f3d"; rr(c,sx,sy,sw,sh,40); c.fill(); c.lineWidth=12; c.strokeStyle="#ffd23f"; rr(c,sx,sy,sw,sh,40); c.stroke(); c.lineWidth=3; c.strokeStyle="#1ed760"; rr(c,sx+24,sy+24,sw-48,sh-48,26); c.stroke();
   c.textAlign="center"; c.textBaseline="alphabetic";
-  const line=(t,y,px,col,w)=>{ c.font=(w||800)+" "+px+"px "+F; c.fillStyle=col; let p=px; while(c.measureText(t).width>sw-110&&p>20){ p-=4; c.font=(w||800)+" "+p+"px "+F; } c.fillText(t,sx+sw/2,y); };
-  line("90 DAY",sy+190,176,"#ffd23f"); line("ONE PERSON BUSINESS",sy+290,76,"#ffffff"); line("BOOTCAMP",sy+410,142,"#ffffff"); line("by BENZ ARNUN",sy+488,60,"#1ed760",700);
-  /* ภาพหมู่แบบไปเที่ยวแล้วถ่ายรูปรวม: ทุกคนตัวขนาดเท่ากัน ยืนเบียดกันเป็นกอง อจบ. (หัวหน้าโค้ช) ยืนกลางหน้าสุด คนที่เปิดดูยืนติดข้างอจบ. */
-  const list=crowdList(), n=list.length, me=W.m&&W.m.id, F2=F;
+  const line=(t,y,px0,col,w)=>{ c.font=(w||800)+" "+px0+"px "+F; c.fillStyle=col; let p=px0; while(c.measureText(t).width>sw-110&&p>20){ p-=4; c.font=(w||800)+" "+p+"px "+F; } c.fillText(t,sx+sw/2,y); };
+  if(wide){ line("90 DAY",sy+112,108,"#ffd23f"); line("ONE PERSON BUSINESS",sy+178,56,"#ffffff"); line("BOOTCAMP",sy+262,96,"#ffffff"); line("by BENZ ARNUN",sy+310,44,"#1ed760",700); }
+  else { line("90 DAY",sy+190,176,"#ffd23f"); line("ONE PERSON BUSINESS",sy+290,76,"#ffffff"); line("BOOTCAMP",sy+410,142,"#ffffff"); line("by BENZ ARNUN",sy+488,60,"#1ed760",700); }
+  /* ฝูงนักเรียน: ภาพหมู่แบบไปเที่ยวแล้วถ่ายรูปรวม · ทุกคนตัวขนาดเท่ากัน ยืนเบียดกันเป็นกอง · อจบ. (หัวหน้าโค้ช) กลางหน้าสุด · คนที่เปิดดูยืนติดข้างอจบ. */
+  const list=crowdList(), n=list.length, me=W.m&&W.m.id;
   const rsAll=(typeof S!=="undefined"&&S.runners)?S.runners:[];
   const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
   const meR=list.find(r=>r.id===me), others=list.filter(r=>r.id!==me);
   const shuf=others.slice(); const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
-  const px=n<=60?5:n<=110?4:3, sw1=16*px, gap=Math.round(sw1*0.62), hSp=28*px;
-  const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-120)), capFor=t=>Math.max(2,Math.floor(wFor(t)/gap)+1);
-  const feetTop=1010, feetBotMax=1370;
+  const px=wide?(n<=45?6:n<=100?5:4):(n<=60?5:n<=110?4:3), sw1=16*px, gap=Math.round(sw1*0.62), hSp=28*px;
+  const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120))), capFor=t=>Math.max(2,Math.floor(wFor(t)/gap)+1);
+  const feetTop=wide?hz+70:hz+10, feetBotMax=wide?hz+150:hz+240;
   let R=3; for(;R<=14;R++){ let cap=0; for(let r=0;r<R;r++) cap+=capFor(R>1?r/(R-1):1); if(cap>=shuf.length) break; } R=Math.min(R,14);
   const stepY=Math.min(Math.round(hSp*0.5),Math.floor((feetBotMax-feetTop)/Math.max(1,R-1)));
   const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
@@ -680,18 +687,22 @@ function crowdCanvas(W,L){
   const sp=c.createRadialGradient(cx,bFeet,10,cx,bFeet,bw*1.7); sp.addColorStop(0,"rgba(255,210,63,.55)"); sp.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=sp; c.fillRect(cx-bw*1.8,bFeet-bw*1.2,bw*3.6,bw*2.4);
   c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx,bFeet+1,bw*0.45,bpx*1.8,0,0,Math.PI*2); c.fill();
   if(boss){ try{ drawSpriteCanvas(c,bx,by,bpx,avOf(boss),"normal"); }catch(e){} }
-  /* คนที่เปิดดู ยืนติดข้างอจบ. */
   let youAt=null; if(meR&&meR.id!==(boss&&boss.id)){ const mx=bx-sw1*0.35-sw1, myFeet=bFeet-Math.round(hSp*0.1), my=myFeet-hSp; c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(mx+sw1/2,myFeet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill(); try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){} youAt=[mx+sw1/2,my,px]; }
-  if(youAt){ const [yx,yy,ypx]=youAt; c.fillStyle="#ffd23f"; c.font="800 "+Math.max(26,6*ypx)+"px "+F2; c.textAlign="center"; c.fillText(L==="en"?"YOU":"คุณ",yx,yy-4*ypx-10); c.beginPath(); c.moveTo(yx-9,yy-4*ypx); c.lineTo(yx+9,yy-4*ypx); c.lineTo(yx,yy-4*ypx+13); c.closePath(); c.fill(); }
-  if(boss){ c.fillStyle="#fff"; c.font="800 "+Math.max(28,5*bpx)+"px "+F2; c.textAlign="center"; c.fillText(boss.name,cx,bFeet+Math.max(38,6*bpx)); }
-  drawFallen(c,Wd);
-  const co=(W.raw&&W.raw.cohort)||{}, slainN=(typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
-  c.textAlign="center"; c.fillStyle="#fff"; c.font="800 54px "+F; c.fillText("OPB GANG #4",Wd/2,1590);
-  c.fillStyle="rgba(255,255,255,.82)"; c.font="600 38px "+F; c.fillText(L==="en"?(n+" people · "+(pieces?pieces+" pieces · ":"")+(slainN?slainN+" bosses slain · ":"")+"90 days · one map"):(n+" ชีวิต · "+(pieces?pieces+" ชิ้น · ":"")+(slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน"),Wd/2,1640);
+  if(youAt){ const [yx,yy,ypx]=youAt; c.fillStyle="#ffd23f"; c.font="800 "+Math.max(26,6*ypx)+"px "+F; c.textAlign="center"; c.fillText(L==="en"?"YOU":"คุณ",yx,yy-4*ypx-10); c.beginPath(); c.moveTo(yx-9,yy-4*ypx); c.lineTo(yx+9,yy-4*ypx); c.lineTo(yx,yy-4*ypx+13); c.closePath(); c.fill(); }
+  /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
+  const skins=deadBosses(), mpx=skins.length<=4?6:skins.length<=9?5:4; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
+  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(36,6*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(36,6*bpx)); }
+  /* คำบรรยายใต้ป้าย */
+  const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
+  const cap1="OPB GANG #4", cap2=L==="en"?(n+" people · "+(pieces?pieces+" pieces · ":"")+(slainN?slainN+" bosses slain · ":"")+"90 days · one map"):(n+" ชีวิต · "+(pieces?pieces+" ชิ้น · ":"")+(slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน");
+  const cy0=sy+sh+(wide?58:62), cw=Math.min(Wd-80,wide?980:960);
+  c.fillStyle="rgba(10,4,30,.62)"; rr(c,(Wd-cw)/2,cy0-44,cw,wide?96:110,24); c.fill();
+  c.textAlign="center"; c.fillStyle="#fff"; c.font="800 "+(wide?40:46)+"px "+F; c.fillText(cap1,Wd/2,cy0+2);
+  c.fillStyle="rgba(255,255,255,.88)"; c.font="600 "+(wide?28:32)+"px "+F; let t2=cap2, f2=wide?28:32; while(c.measureText(t2).width>cw-40&&f2>18){ f2-=2; c.font="600 "+f2+"px "+F; } c.fillText(t2,Wd/2,cy0+(wide?42:48));
   return cv;
 }
 function drawCard(sl,W,L,all){
-  if(sl.sec==="group") return crowdCanvas(W,L);
+  if(sl.sec==="group") return crowdCanvas(W,L,isWide());
   const Wd=1080, Hd=1920, u=Wd/100, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const ctx=cv.getContext("2d"), p=PAL[sl.sec]||PAL.intro, idx=W.idx||0;
   ctx.fillStyle=p.bg; ctx.fillRect(0,0,Wd,Hd);
   if(sl.rec){ ctx.save(); ctx.translate(Wd*0.15,Hd*0.12); for(let a=0;a<360;a+=18){ ctx.save(); ctx.rotate(a*Math.PI/180); ctx.globalAlpha=0.28; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Wd*1.3,-Wd*0.07); ctx.lineTo(Wd*1.3,Wd*0.07); ctx.closePath(); ctx.fill(); ctx.restore(); } ctx.restore(); ctx.globalAlpha=1; }
