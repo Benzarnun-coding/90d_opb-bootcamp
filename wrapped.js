@@ -647,8 +647,9 @@ function crowdCanvas(W,L,wide){
   const sunR=wide?200:250; c.fillStyle="#ffb347"; c.beginPath(); c.arc(Wd/2,hz-20,sunR,0,Math.PI*2); c.fill(); c.fillStyle="#ff8a5e"; c.beginPath(); c.arc(Wd/2,hz-20,sunR*0.76,0,Math.PI*2); c.fill();
   const ridge=(base,amp,step,col,sd)=>{ const rr2=seeded(sd); c.fillStyle=col; c.beginPath(); c.moveTo(0,hz+30); let x=0; c.lineTo(0,base-rr2()*amp); while(x<Wd){ x+=step*(0.6+rr2()*0.8); c.lineTo(Math.min(x,Wd),base-rr2()*amp); } c.lineTo(Wd,hz+30); c.closePath(); c.fill(); };
   ridge(hz-60,wide?150:170,wide?110:150,"#2a1458",3); ridge(hz-10,wide?90:100,wide?130:170,"#1b0c3d",9);
-  g=c.createLinearGradient(0,hz,0,Hd); g.addColorStop(0,"#2b1a5e"); g.addColorStop(1,"#0f0828"); c.fillStyle=g; c.fillRect(0,hz,Wd,Hd-hz);
-  c.fillStyle="rgba(255,255,255,.035)"; for(let y=hz+10;y<Hd;y+=10) c.fillRect(0,y,Wd,2);
+  g=c.createLinearGradient(0,hz,0,Hd); g.addColorStop(0,"#171040"); g.addColorStop(0.6,"#1e1550"); g.addColorStop(1,"#0f0a2a"); c.fillStyle=g; c.fillRect(0,hz,Wd,Hd-hz);
+  c.fillStyle="rgba(255,255,255,.045)"; for(let x=0;x<Wd;x+=5) c.fillRect(x,hz,2,Hd-hz);
+  const laneH=wide?96:110; for(let y=hz,li=0;y<Hd;y+=laneH,li++){ if(li%2){ c.fillStyle="rgba(255,255,255,.032)"; c.fillRect(0,y,Wd,laneH); } c.fillStyle="rgba(255,255,255,.07)"; c.fillRect(0,y+laneH-3,Wd,3); for(let x=0;x<Wd;x+=24){ c.fillStyle="#3a2f7a"; c.fillRect(x,y+laneH-8,12,5); c.fillStyle="#241c56"; c.fillRect(x+12,y+laneH-8,12,5); } }
   /* ป้ายใหญ่ */
   const F='"Prompt","IBM Plex Sans Thai","Segoe UI Emoji",sans-serif';
   const sw=wide?1120:940, sh=wide?330:520, sx=(Wd-sw)/2, sy=wide?34:185, poleY=sy+sh-10, poleH=hz-poleY+30, poleX=[sx+sw*0.2,sx+sw*0.8];
@@ -672,6 +673,10 @@ function crowdCanvas(W,L,wide){
   const stepY=Math.min(Math.round(hSp*0.5),Math.floor((feetBotMax-feetTop)/Math.max(1,R-1)));
   const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
   const capSum=caps.reduce((x,y)=>x+y,0); let left=shuf.length; const cnts=caps.map((cp,i)=>{ const v=i===R-1?left:Math.min(cp,Math.round(shuf.length*cp/capSum)); left-=v; return v; }); if(left>0) cnts[R-1]+=left;
+  { const fy=feetTop+(R-1)*stepY+12, sq=wide?11:12; for(let x=0,i=0;x<Wd;x+=sq,i++){ c.fillStyle=i%2?"#ffffff":"#151030"; c.fillRect(x,fy,sq,sq); c.fillStyle=i%2?"#151030":"#ffffff"; c.fillRect(x,fy+sq,sq,sq); }
+    c.fillStyle="rgba(255,255,255,.35)"; c.fillRect(0,fy-3,Wd,3);
+    const chip=(t,x,y,al)=>{ c.font="800 "+(wide?26:30)+"px "+F; const w=c.measureText(t).width+34, h=(wide?40:46), x0=al==="r"?x-w:x; const gg=c.createLinearGradient(0,y,0,y+h); gg.addColorStop(0,"#3d3490"); gg.addColorStop(1,"#231c60"); c.fillStyle=gg; c.fillRect(x0,y,w,h); c.lineWidth=4; c.strokeStyle="#a49ce0"; c.beginPath(); c.moveTo(x0,y+h); c.lineTo(x0,y); c.lineTo(x0+w,y); c.stroke(); c.strokeStyle="#150f3f"; c.beginPath(); c.moveTo(x0+w,y); c.lineTo(x0+w,y+h); c.lineTo(x0,y+h); c.stroke(); c.fillStyle="#e8e3ff"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(t,x0+w/2,y+h/2+2); c.textBaseline="alphabetic"; };
+    chip("FINISH",24,fy+2*sq+12,"l"); chip("DAY 90",Wd-24,fy+2*sq+12,"r"); }
   const cx=Wd/2; let k=0, frontFeet=feetTop;
   cnts.forEach((cnt,ri)=>{
     const t=R>1?ri/(R-1):1, feet=feetTop+ri*stepY, wid=wFor(t); frontFeet=feet;
@@ -696,7 +701,7 @@ function crowdCanvas(W,L,wide){
     c.fillStyle="#ffd23f"; c.font="800 "+Math.max(28,7*px)+"px "+F; c.textAlign="center"; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; const ty=my-6*px-8; c.strokeText(L==="en"?"YOU":"คุณ",cxm,ty); c.fillText(L==="en"?"YOU":"คุณ",cxm,ty); c.beginPath(); c.moveTo(cxm-10,ty+8); c.lineTo(cxm+10,ty+8); c.lineTo(cxm,ty+24); c.closePath(); c.fill(); }
   /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
   const skins=deadBosses(), mpx=skins.length<=4?6:skins.length<=9?5:4; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
-  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(36,6*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(36,6*bpx)); }
+  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(44,7*bpx)); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
   const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"90 days · one map"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน");
