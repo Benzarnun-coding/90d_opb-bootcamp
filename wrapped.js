@@ -663,8 +663,8 @@ function crowdCanvas(W,L,wide){
   const list=crowdList(), n=list.length, me=W.m&&W.m.id;
   const rsAll=(typeof S!=="undefined"&&S.runners)?S.runners:[];
   const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
-  const meR=list.find(r=>r.id===me), others=list.filter(r=>r.id!==me);
-  const shuf=others.slice(); const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
+  const meR=list.find(r=>r.id===me), others=list;
+  const shuf=others.slice(), spots=[]; let meAt=null; const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
   const px=wide?(n<=45?6:n<=100?5:4):(n<=60?5:n<=110?4:3), sw1=16*px, gap=Math.round(sw1*0.62), hSp=28*px;
   const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120))), capFor=t=>Math.max(2,Math.floor(wFor(t)/gap)+1);
   const feetTop=wide?hz+70:hz+10, feetBotMax=wide?hz+150:hz+240;
@@ -680,6 +680,7 @@ function crowdCanvas(W,L,wide){
       const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*5; x=Math.max(6,Math.min(Wd-sw1-6,x));
       const y=feet-hSp; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x+sw1/2,feet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill();
       try{ drawSpriteCanvas(c,x,y,px,avOf(r),"normal"); }catch(e){}
+      spots.push([x,y]); if(r.id===me) meAt=[x,y];
     }
   });
   /* อจบ. กลางหน้าสุด ตัวใหญ่กว่าหน่อย + แสงสปอตไลต์ */
@@ -687,14 +688,18 @@ function crowdCanvas(W,L,wide){
   const sp=c.createRadialGradient(cx,bFeet,10,cx,bFeet,bw*1.7); sp.addColorStop(0,"rgba(255,210,63,.55)"); sp.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=sp; c.fillRect(cx-bw*1.8,bFeet-bw*1.2,bw*3.6,bw*2.4);
   c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx,bFeet+1,bw*0.45,bpx*1.8,0,0,Math.PI*2); c.fill();
   if(boss){ try{ drawSpriteCanvas(c,bx,by,bpx,avOf(boss),"normal"); }catch(e){} }
-  let youAt=null; if(meR&&meR.id!==(boss&&boss.id)){ const mx=bx-sw1*0.35-sw1, myFeet=bFeet-Math.round(hSp*0.1), my=myFeet-hSp; c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(mx+sw1/2,myFeet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill(); try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){} youAt=[mx+sw1/2,my,px]; }
-  if(youAt){ const [yx,yy,ypx]=youAt; c.fillStyle="#ffd23f"; c.font="800 "+Math.max(26,6*ypx)+"px "+F; c.textAlign="center"; c.fillText(L==="en"?"YOU":"คุณ",yx,yy-4*ypx-10); c.beginPath(); c.moveTo(yx-9,yy-4*ypx); c.lineTo(yx+9,yy-4*ypx); c.lineTo(yx,yy-4*ypx+13); c.closePath(); c.fill(); }
+  /* อิโมตแบบ Ragnarok ลอยเหนือหัวบางคน (ตำแหน่งสุ่มแบบคงที่ ทุกคนเห็นเหมือนกัน) */
+  const emo=["💚","✨","😆","⭐","❗","🎉","❤️","🌟"], er=seeded(23); for(let i=0;i<Math.min(18,spots.length);i++){ const [ex,ey]=spots[Math.floor(er()*spots.length)]; const bx2=ex+sw1/2-24, by2=ey-52; c.fillStyle="#fff"; rr(c,bx2,by2,48,42,10); c.fill(); c.lineWidth=3; c.strokeStyle="#2b1a5e"; rr(c,bx2,by2,48,42,10); c.stroke(); c.font="30px "+F; c.textAlign="center"; c.fillStyle="#000"; c.fillText(emo[i%emo.length],bx2+24,by2+32); }
+  /* หน้า Wrap up ของเขาเอง: ยืนตรงที่ตัวเองยืนอยู่ + ไฮไลต์ให้เห็น */
+  if(meAt&&meR){ const [mx,my]=meAt, cxm=mx+sw1/2, cym=my+hSp*0.55; const gl=c.createRadialGradient(cxm,cym,4,cxm,cym,sw1*1.4); gl.addColorStop(0,"rgba(255,210,63,.8)"); gl.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=gl; c.fillRect(cxm-sw1*1.5,my-hSp*0.4,sw1*3,hSp*1.9);
+    try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){}
+    c.fillStyle="#ffd23f"; c.font="800 "+Math.max(28,7*px)+"px "+F; c.textAlign="center"; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; const ty=my-6*px-8; c.strokeText(L==="en"?"YOU":"คุณ",cxm,ty); c.fillText(L==="en"?"YOU":"คุณ",cxm,ty); c.beginPath(); c.moveTo(cxm-10,ty+8); c.lineTo(cxm+10,ty+8); c.lineTo(cxm,ty+24); c.closePath(); c.fill(); }
   /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
   const skins=deadBosses(), mpx=skins.length<=4?6:skins.length<=9?5:4; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
   if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(36,6*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(36,6*bpx)); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
-  const cap1="OPB GANG #4", cap2=L==="en"?(n+" people · "+(pieces?pieces+" pieces · ":"")+(slainN?slainN+" bosses slain · ":"")+"90 days · one map"):(n+" ชีวิต · "+(pieces?pieces+" ชิ้น · ":"")+(slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน");
+  const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"90 days · one map"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน");
   const cy0=sy+sh+(wide?58:62), cw=Math.min(Wd-80,wide?980:960);
   c.fillStyle="rgba(10,4,30,.62)"; rr(c,(Wd-cw)/2,cy0-44,cw,wide?96:110,24); c.fill();
   c.textAlign="center"; c.fillStyle="#fff"; c.font="800 "+(wide?40:46)+"px "+F; c.fillText(cap1,Wd/2,cy0+2);
