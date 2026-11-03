@@ -486,7 +486,8 @@ const MUS={a:null,on:true,site:false,_f:null};
 const musUrl=()=>String((window.CFG&&window.CFG.WRAPPED_BGM_URL)||"");
 function musFade(to,ms,done){ const a=MUS.a; if(!a) return; clearInterval(MUS._f); const from=a.volume, steps=Math.max(1,Math.round((ms||1500)/50)); let i=0;
   MUS._f=setInterval(()=>{ i++; a.volume=Math.max(0,Math.min(1,from+(to-from)*(i/steps))); if(i>=steps){ clearInterval(MUS._f); if(done) done(); } },50); }
-function musLevel(fin){ const a=MUS.a; if(a&&MUS.on&&!a.paused) musFade(fin?0.55:0.32,fin?2600:1200); }
+const musBase=()=>{ const v=+(window.CFG&&window.CFG.WRAPPED_BGM_VOLUME); return v>0&&v<=1?v:0.2; };
+function musLevel(fin){ const a=MUS.a; if(a&&MUS.on&&!a.paused) musFade(Math.min(1,musBase()*(fin?1.5:1)),fin?2600:1200); }
 function musBtns(){ if(!ST) return; ST.stage.querySelectorAll('[data-w="mus"]').forEach(b=>{ b.textContent=MUS.on?"🔊":"🔇"; }); }
 function musStart(){
   const url=musUrl(); if(!url||MUS.a) return;

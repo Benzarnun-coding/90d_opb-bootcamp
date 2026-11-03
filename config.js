@@ -109,8 +109,9 @@ window.CFG = {
   /* 🎁 Wrapped (สรุป 90 วัน): ปิดไว้ · นักเรียนจะเห็นแบนเนอร์ก็ต่อเมื่อตั้งเป็น true (ต้อง deploy) และหัวหน้าโค้ชเปิดสวิตช์ในหน้า admin ด้วย */
   WRAPPED_ENABLED: false,
   /* เพลงตอนดู Wrapped (ซึ้ง ๆ เล่นวน เบาลงตอนปิด) · ใส่ชื่อไฟล์ mp3 ที่รากเว็บ เช่น "wrapped-bgm.mp3" แล้วเพิ่มไฟล์ใน zip · ว่างไว้ = ไม่มีเพลง */
-  WRAPPED_BGM_URL: "",
-  WRAPPED_BGM_TITLE: "",
+  WRAPPED_BGM_URL: "https://cdn.jsdelivr.net/gh/Benzarnun-coding/90d_opb-bootcamp@63e76c6/music/wrapped-nostalgic.mp3",
+  WRAPPED_BGM_TITLE: "Nostalgic · NastelBom (Pixabay Content License)",
+  WRAPPED_BGM_VOLUME: 0.18,                     // เบามาก ฟังเป็นฉากหลัง · สไลด์จดหมาย/สรุปดังขึ้นอีกเล็กน้อย (x1.5)
   BGM_VOLUME: 0.2,                              // ความดังเริ่มต้น (0–1) เบา ๆ ไม่หนวกหู · เพลงดวล/บอสถูกลดลงอีก 40% ให้เท่ากับเพลงชิล
   BGM_CREDIT: "Pixabay Content License",
 

@@ -18,3 +18,5 @@
 **ที่มา:** Pixabay (https://pixabay.com/music/) ภายใต้ Pixabay Content License — ใช้ได้ฟรีรวมถึงเชิงพาณิชย์ ไม่ต้องให้เครดิต (แต่ใส่เครดิตไว้ในเกมให้) ดาวน์โหลดเมื่อ 8 ต.ค. 2026 · เพลงชุดแรกที่ใช้ FreePD (7 ต.ค.) ถูกถอดออกแล้ว เพราะไม่ใช่แนว Lofi
 
 **ข้อควรรู้:** license ของ Pixabay ห้ามนำเพลงไปขายหรือแจกจ่ายต่อแบบเป็นไฟล์เพลงเดี่ยว ๆ — repo นี้เก็บไว้เพื่อให้เกมเล่นเท่านั้น
+
+**เพลงปิดท้าย Wrapped:** wrapped-nostalgic.mp3 = Nostalgic · NastelBom (Pixabay Content License) · /music/modern-classical-nostalgic-464374/ · ตั้งค่า WRAPPED_BGM_URL ใน config.js
