@@ -229,6 +229,7 @@ const PAL={
  path:{bg:"#509bf5",fg:"#08142e",ac:"#ffffff",s1:"#a9d0ff",s2:"#7fb3f5"},
  streak:{bg:"#ff6437",fg:"#1a0800",ac:"#ffffff",s1:"#ffcd3c",s2:"#ff8a5e"},
  rhythm:{bg:"#b49bc8",fg:"#1a0f2a",ac:"#ffffff",s1:"#e3d3f0",s2:"#9a7fb3"},
+ group:{bg:"#10081f",fg:"#ffffff",ac:"#ffd23f",s1:"#3a1f5c",s2:"#ff8a5e"},
  letter:{bg:"#1a1030",fg:"#fff4e6",ac:"#ffb86b",s1:"#3a1f5c",s2:"#ff8a5e"},
  goal:{bg:"#ffcd3c",fg:"#1a1200",ac:"#ffffff",s1:"#ffe27a",s2:"#ffb400"},
  boss:{bg:"#e8115b",fg:"#ffffff",ac:"#ffcd3c",s1:"#7a0030",s2:"#ff5c93"},
@@ -312,6 +313,7 @@ function slides(W,L){
   }
   const co=raw.cohort, lc=[["👥",T(`${co.students} คนร่วมเดินทาง`,`${co.students} people on the journey`)]]; if(co.slain) lc.push(["🗡️",T(`ล้มบอสไปทั้งหมด ${co.slain} ตัว`,`${co.slain} bosses slain`)]); if(co.duels) lc.push(["⚔️",T(`ดวลกัน ${co.duels} ครั้ง`,`${co.duels} duels fought`)]); if(co.crit10) lc.push(["📖",T(`ติดคริ ×10 ไป ${co.crit10} ครั้ง`,`${co.crit10} ×10 crits landed`)]);
   add("cohort","cohort",{kick:T("ทั้งรุ่น","THE COHORT"),head:T("ทั้งรุ่นร่วมกันปล่อย","Together we published"),big:co.pieces,unit:T("ชิ้น","pieces"),lines:lc,sticker:"🌏"});
+  add("final","final",{kick:T("สรุป 90 วัน","YOUR 90 DAYS")+rl,head:m.p.name,big:m.tier&&role==="student"?`${m.tier.e} ${m.tier.n}`:"",unit:role==="student"&&m.tier?T("ระดับของคุณ","your tier"):"",lines:[["💚",T("ขอบคุณที่ร่วมเดินทางด้วยกัน 90 วัน","Thanks for the 90 days together.")]],viz:{t:"summary"},final:true});
   /* จดหมายจากเบ้น (ร่างเขียนด้วยภาษาเบ้น · แก้ถ้อยคำได้ที่ก้อนนี้) */
   [
    [T("วันแรก เบ้นบอกทุกคนไว้ว่า\nเส้นทางนี้ไม่มีแผนที่\nไม่มีเจ้านาย ไม่มี KPI","On day one I told you all:\nthis path has no map,\nno boss, no KPI."),T("มีเพียงตัวตนกับระบบ\nที่เราสร้างด้วยมือของเราเอง","Only who you are,\nand the system you build with your own hands.")],
@@ -319,10 +321,11 @@ function slides(W,L){
    [T("99% ของคนในสังคม\nยังตั้งคำถามกับเส้นทางนี้","99% of people\nstill question a path like this."),T("แต่คุณเลือกเดินมัน\nจนครบ 90 วัน","But you chose to walk it\nall 90 days.")],
    [T("ทั้งวันที่มีแรง\nและวันที่แค่อยากนอน\nคุณก็ยังส่งชิ้นต่อไป","On the days with energy,\nand the days you just wanted to sleep,\nyou still shipped the next piece."),T("ไม่มีใครปรบมือให้ทุกชิ้น\nไม่มีใครเห็นทุกครั้งที่คุณเกือบหยุด\nแต่ตัวเลขเห็น และมันไม่เคยโกหก","Nobody clapped for every piece.\nNobody saw every time you almost stopped.\nBut the numbers saw, and they never lie.")],
    [T("เบ้นเคยบอกว่า\nเบ้นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
+   [T("สำหรับเบ้น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
    [T("เบ้นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
    [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น\nขอบคุณที่เดินมาด้วยกัน 💚 — เบ้น","These 90 days are over,\nbut your North Star is still there.\nThank you for walking with me 💚 — Benz")]
-  ].forEach(([h,sub],i)=>add("letter"+i,"letter",{kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]}));
-  add("final","final",{kick:T("สรุป 90 วัน","YOUR 90 DAYS")+rl,head:m.p.name,big:m.tier&&role==="student"?`${m.tier.e} ${m.tier.n}`:"",unit:role==="student"&&m.tier?T("ระดับของคุณ","your tier"):"",lines:[["💚",T("ขอบคุณที่ร่วมเดินทางด้วยกัน 90 วัน","Thanks for the 90 days together.")]],viz:{t:"summary"},final:true});
+  ].forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
+  add("group","group",{kick:T("ทั้งรุ่น","THE WHOLE GANG"),final:true});
   return S;
 }
 
@@ -371,7 +374,7 @@ const CSS=`#wrapOv{position:fixed;inset:0;z-index:400;background:#000;display:fl
 .wBadges{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*2);font-size:calc(var(--u)*8);text-align:center}
 .wSum{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.2)}.wSum div{background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:calc(var(--u)*3);padding:calc(var(--u)*2.6) calc(var(--u)*3);font-size:calc(var(--u)*3.4);font-weight:600}.wSum b{display:block;font-weight:800;font-size:calc(var(--u)*9);line-height:1.15}
 .wSprite{display:flex;justify-content:flex-start;margin:calc(var(--u)*-2) 0}.wSprite .runner{position:relative!important;transform:none!important;width:auto!important}.wSprite svg{width:calc(var(--u)*36)!important;height:auto!important;image-rendering:pixelated;filter:drop-shadow(0 calc(var(--u)*1.4) 0 rgba(0,0,0,.35))}
-.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
+.wCrowd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10081f}.wSlide-group{background:#10081f}.wSlide-letter .wBig{font-size:calc(var(--u)*30);letter-spacing:.12em;color:var(--ac)}.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
 .wBtns{position:absolute;left:calc(var(--u)*8);right:calc(var(--u)*8);bottom:calc(var(--u)*7 + var(--nfy,0px));display:flex;gap:calc(var(--u)*2.4);z-index:9}
 .wBtns button{flex:1;font-family:inherit;font-weight:800;font-size:calc(var(--u)*3.8);padding:calc(var(--u)*3) calc(var(--u)*2);border:0;border-radius:99px;cursor:pointer;background:#fff;color:#000}
 .wBtns button.g{background:#000;color:#fff}
@@ -408,6 +411,7 @@ function shapesHTML(sl,idx){
   return (sl.rec?`<div class="wRays"></div>`:"")+`<div class="wShapes">${pre.map(([w,x,y,c,r,rot])=>`<i style="--rot:${rot}deg;width:calc(var(--u)*${w});height:calc(var(--u)*${w});left:calc(var(--u)*${x});top:calc(var(--u)*${y});border-radius:${r};background:${p[c]};opacity:${c==="ac"?.9:1};transform:rotate(${rot}deg)"></i>`).join("")}</div>`;
 }
 function slideHTML(sl,W,idx){
+  if(sl.sec==="group") return `<div class="wrapSlide wSlide-group" style="--bg:#10081f;--fg:#fff;--ac:#ffd23f"><img class="wCrowd" alt=""></div>`;
   const p=PAL[sl.sec]||PAL.intro, vz=vizHTML(sl,W), bigIsSprite=sl.viz&&sl.viz.t==="sprite";
   const big=(sl.big!==undefined&&sl.big!=="")?`<div class="wBig ${sl.bigEmoji?"emo":bigCls(sl.big)}" data-count="${typeof sl.big==="number"?sl.big:""}">${esc(sl.big)}</div>`:"";
   return `<div class="wrapSlide wSlide-${sl.sec}${sl.final?" wSlide-final":""}" style="--bg:${p.bg};--fg:${p.fg};--ac:${p.ac}">
@@ -433,9 +437,9 @@ function show(i){
   stage.querySelectorAll(".wrapSlide").forEach(e=>e.remove()); stage.insertAdjacentHTML("afterbegin",slideHTML(sl,ST.W,ST.i));
   stage.querySelectorAll(".wBig[data-count]").forEach(countUp);
   const bars=stage.querySelectorAll(".wrapBars i"); bars.forEach((b,k)=>{ b.className=k<ST.i?"done":k===ST.i?"cur":""; const cur=b.querySelector("b"); if(k===ST.i){ cur.style.animation="none"; void cur.offsetWidth; cur.style.animation=""; } });
-  musLevel(sl.final); stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
+  musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); if(sl.sec==="group"){ const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0).then(cv=>{ if(ST&&im&&im.isConnected) im.src=cv.toDataURL("image/jpeg",0.92); }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
   if(!sl.final) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
-  stage.querySelector(".wBtns").innerHTML=sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
+  stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์ภาพนี้","📸 Share this picture")}</button><button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
 }
 function setLang(L,keep){
   ST.lang=L; ST.W.L=L; ST.slides=slides(ST.W,L); const stage=ST.stage; const ls=stage.querySelector(".wLangScr"); if(ls) ls.remove();
@@ -591,7 +595,103 @@ function layoutCard(c,sl,W,L,y0,Wd,u,dry){
   (sl.lines||[]).forEach(([e,t])=>{ const lf=4.4*u; c.font=`600 ${lf}px ${FONT}`; const ls=wrapLines(c,t,maxW-9.5*u); const hgt=ls.length*lf*1.5+4.2*u; if(!dry){ c.globalAlpha=0.24; c.fillStyle=p.fg; c.fillRect(padX,y,maxW,0.35*u); c.globalAlpha=1; c.font=`${lf}px ${FONT}`; c.fillText(e,padX+0.4*u,y+2.1*u+lf*1.05); c.font=`600 ${lf}px ${FONT}`; ls.forEach((l,k)=>c.fillText(l,padX+9.5*u,y+2.1*u+lf*1.05+k*lf*1.5)); } y+=hgt; });
   return y-y0;
 }
+/* ---------------------------------------------------------------- หน้าจบ: นักเรียนทุกคน (ที่แต่งตัวละครแล้ว) ยืนอยู่บนแผนที่เดียวกัน + ป้ายใหญ่ ใช้แชร์ได้ (1080x1920) */
+/* บอสที่เราล้มไปแล้ว: นอนตายกองๆ ตากากบาท แลบลิ้น (ใช้ร่างปกติของแต่ละตัว หมุนให้นอน แล้วแปะตา X + ลิ้นทับ) */
+const DEAD_FACE={
+  dragon:{face:"B",x:"#0b0316",eyes:[[6,10],[6,14]],tongue:[[11,11],[11,12],[12,11],[12,12],[13,11],[13,12]]},
+  ogre:{face:"S",x:"#0b0316",eyes:[[7,4],[7,11]],tongue:[[10,7],[10,8],[11,7],[11,8]]},
+  ghost:{face:"G",x:"#0b0316",eyes:[[7,8],[7,16]],tongue:[[12,12],[12,13],[13,12],[13,13]]},
+  robot:{face:"m",x:"#ff3b5c",eyes:[[7,9],[7,14]],tongue:[[10,11],[10,12],[11,11],[11,12]]},
+  slime:{face:"G",x:"#0b0316",eyes:[[16,7],[16,16]],tongue:[[19,11],[19,12],[20,11],[20,12],[21,11],[21,12]]},
+  skull:{face:"K",x:"#ff3b5c",eyes:[[7,8],[7,16]],tongue:[[13,11],[13,12],[14,11],[14,12]]}
+};
+function drawDeadBoss(c,cx,cy,px,skinK,rot){
+  const sk=bossSkin(skinK), f=DEAD_FACE[sk.k]||DEAD_FACE.slime, base=bossGrid(sk,"idle",1), g=base.map(r=>r.split("")), pal=Object.assign({O:"#0b0316",1:f.x,2:"#ff6b9a",3:"#d93a72"},sk.pal);
+  f.eyes.forEach(([r,cc])=>{ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const y=r+dy,x=cc+dx; if(g[y]&&g[y][x]!==undefined&&g[y][x]!=="."&&g[y][x]!=="O") g[y][x]=f.face; }
+    [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].forEach(([dx,dy])=>{ const y=r+dy,x=cc+dx; if(g[y]&&g[y][x]!==undefined) g[y][x]="1"; }); });
+  f.tongue.forEach(([r,cc],i)=>{ if(g[r]&&g[r][cc]!==undefined) g[r][cc]=i>=f.tongue.length-2?"3":"2"; });
+  c.save(); c.translate(cx,cy); c.rotate((rot||0)*Math.PI/180);
+  c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(0,12*px,11*px,2.6*px,0,0,Math.PI*2); c.fill();
+  for(let r=0;r<24;r++) for(let cc=0;cc<24;cc++){ const col=pal[g[r][cc]]; if(!col) continue; c.fillStyle=col; c.fillRect((cc-12)*px,(r-12)*px,px,px); }
+  c.restore();
+}
+function drawFallen(c,Wd){
+  const dead=(typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)&&b.skin).sort((a,b)=>Number(a.id)-Number(b.id)).slice(0,12);
+  if(!dead.length || typeof bossSkin!=="function" || typeof bossGrid!=="function") return;
+  const px=dead.length>8?4:5, h=24*px, hw=Math.round(h*0.8), B=1512, x0=Math.round(hw*0.6)+10;
+  const pos=[[x0,B,90],[x0+hw,B,-90],[x0+2*hw,B,180],[x0+hw*0.5,B-h*0.55,-90],[x0+hw*1.5,B-h*0.55,90],[x0+hw,B-h*1.1,180]];
+  const posR=pos.map(([x,y,r])=>[Wd-x,y,-r]);
+  const spots=[]; for(let i=0;i<6;i++){ spots.push(pos[i]); spots.push(posR[i]); }
+  const order=[0,1,2,3,4,5,6,7,8,9,10,11], pick=[]; dead.forEach((b,i)=>pick.push([b,spots[order[i]]]));
+  pick.sort((a,b)=>a[1][1]-b[1][1]).forEach(([b,[x,y,rot]])=>drawDeadBoss(c,x,y,px,b.skin,rot));
+}
+function crowdList(){
+  const rs=(typeof S!=="undefined"&&S.runners)?S.runners:[];
+  return rs.filter(r=>r&&(!r.role||r.role==="student")&&r.avatar&&Object.keys(r.avatar).length>0).sort((a,b)=>String(a.id)<String(b.id)?-1:1);
+}
+const _crowdCache={};
+async function crowdFor(W,L){
+  try{ await document.fonts.load('800 150px "Prompt"'); await document.fonts.load('700 60px "Prompt"'); }catch(e){}
+  const k=L+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L));
+}
+function crowdCanvas(W,L){
+  const Wd=1080, Hd=1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
+  /* ฟ้า + ดาว + พระอาทิตย์ + ภูเขา + พื้น */
+  let g=c.createLinearGradient(0,0,0,1000); g.addColorStop(0,"#0b0630"); g.addColorStop(0.55,"#3a1a74"); g.addColorStop(1,"#e0567a"); c.fillStyle=g; c.fillRect(0,0,Wd,1000);
+  c.fillStyle="#fff"; for(let i=0;i<110;i++){ const x=rnd()*Wd, y=rnd()*760, z=rnd()<0.15?4:2; c.globalAlpha=0.35+rnd()*0.65; c.fillRect(x|0,y|0,z,z); } c.globalAlpha=1;
+  c.fillStyle="#ffb347"; c.beginPath(); c.arc(Wd/2,930,250,0,Math.PI*2); c.fill(); c.fillStyle="#ff8a5e"; c.beginPath(); c.arc(Wd/2,930,190,0,Math.PI*2); c.fill();
+  const mt=(pts,col)=>{ c.fillStyle=col; c.beginPath(); c.moveTo(0,1010); pts.forEach(([x,y])=>c.lineTo(x,y)); c.lineTo(Wd,1010); c.closePath(); c.fill(); };
+  mt([[0,880],[140,800],[300,900],[470,780],[650,910],[820,820],[960,900],[1080,830]],"#2a1458"); mt([[0,960],[180,900],[360,970],[560,890],[760,975],[930,915],[1080,965]],"#1b0c3d");
+  g=c.createLinearGradient(0,980,0,1920); g.addColorStop(0,"#2b1a5e"); g.addColorStop(1,"#0f0828"); c.fillStyle=g; c.fillRect(0,980,Wd,940);
+  c.fillStyle="rgba(255,255,255,.035)"; for(let y=990;y<1920;y+=10) c.fillRect(0,y,Wd,2);
+  /* ป้ายใหญ่ */
+  const F='"Prompt","IBM Plex Sans Thai","Segoe UI Emoji",sans-serif';
+  c.fillStyle="#5a3a1e"; c.fillRect(190,690,30,330); c.fillRect(860,690,30,330); c.fillStyle="#3b2412"; c.fillRect(190,690,10,330); c.fillRect(860,690,10,330);
+  const sx=70, sy=185, sw=940, sh=520; c.fillStyle="rgba(0,0,0,.35)"; rr(c,sx+10,sy+14,sw,sh,40); c.fill();
+  c.fillStyle="#1b0f3d"; rr(c,sx,sy,sw,sh,40); c.fill(); c.lineWidth=12; c.strokeStyle="#ffd23f"; rr(c,sx,sy,sw,sh,40); c.stroke(); c.lineWidth=3; c.strokeStyle="#1ed760"; rr(c,sx+24,sy+24,sw-48,sh-48,26); c.stroke();
+  c.textAlign="center"; c.textBaseline="alphabetic";
+  const line=(t,y,px,col,w)=>{ c.font=(w||800)+" "+px+"px "+F; c.fillStyle=col; let p=px; while(c.measureText(t).width>sw-110&&p>20){ p-=4; c.font=(w||800)+" "+p+"px "+F; } c.fillText(t,sx+sw/2,y); };
+  line("90 DAY",sy+190,176,"#ffd23f"); line("ONE PERSON BUSINESS",sy+290,76,"#ffffff"); line("BOOTCAMP",sy+410,142,"#ffffff"); line("by BENZ ARNUN",sy+488,60,"#1ed760",700);
+  /* ภาพหมู่แบบไปเที่ยวแล้วถ่ายรูปรวม: ทุกคนตัวขนาดเท่ากัน ยืนเบียดกันเป็นกอง อจบ. (หัวหน้าโค้ช) ยืนกลางหน้าสุด คนที่เปิดดูยืนติดข้างอจบ. */
+  const list=crowdList(), n=list.length, me=W.m&&W.m.id, F2=F;
+  const rsAll=(typeof S!=="undefined"&&S.runners)?S.runners:[];
+  const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
+  const meR=list.find(r=>r.id===me), others=list.filter(r=>r.id!==me);
+  const shuf=others.slice(); const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
+  const px=n<=60?5:n<=110?4:3, sw1=16*px, gap=Math.round(sw1*0.62), hSp=28*px;
+  const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-120)), capFor=t=>Math.max(2,Math.floor(wFor(t)/gap)+1);
+  const feetTop=1010, feetBotMax=1370;
+  let R=3; for(;R<=14;R++){ let cap=0; for(let r=0;r<R;r++) cap+=capFor(R>1?r/(R-1):1); if(cap>=shuf.length) break; } R=Math.min(R,14);
+  const stepY=Math.min(Math.round(hSp*0.5),Math.floor((feetBotMax-feetTop)/Math.max(1,R-1)));
+  const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
+  const capSum=caps.reduce((x,y)=>x+y,0); let left=shuf.length; const cnts=caps.map((cp,i)=>{ const v=i===R-1?left:Math.min(cp,Math.round(shuf.length*cp/capSum)); left-=v; return v; }); if(left>0) cnts[R-1]+=left;
+  const cx=Wd/2; let k=0, frontFeet=feetTop;
+  cnts.forEach((cnt,ri)=>{
+    const t=R>1?ri/(R-1):1, feet=feetTop+ri*stepY, wid=wFor(t); frontFeet=feet;
+    const step=cnt>1?Math.min(gap,wid/(cnt-1)):0, total=step*(cnt-1), x0=cx-total/2+(ri%2?step*0.5:0);
+    for(let i=0;i<cnt;i++,k++){
+      const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*5; x=Math.max(6,Math.min(Wd-sw1-6,x));
+      const y=feet-hSp; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x+sw1/2,feet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill();
+      try{ drawSpriteCanvas(c,x,y,px,avOf(r),"normal"); }catch(e){}
+    }
+  });
+  /* อจบ. กลางหน้าสุด ตัวใหญ่กว่าหน่อย + แสงสปอตไลต์ */
+  const bpx=px+2, bw=16*bpx, bh=28*bpx, bFeet=frontFeet+Math.round(hSp*0.9), bx=cx-bw/2, by=bFeet-bh;
+  const sp=c.createRadialGradient(cx,bFeet,10,cx,bFeet,bw*1.7); sp.addColorStop(0,"rgba(255,210,63,.55)"); sp.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=sp; c.fillRect(cx-bw*1.8,bFeet-bw*1.2,bw*3.6,bw*2.4);
+  c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx,bFeet+1,bw*0.45,bpx*1.8,0,0,Math.PI*2); c.fill();
+  if(boss){ try{ drawSpriteCanvas(c,bx,by,bpx,avOf(boss),"normal"); }catch(e){} }
+  /* คนที่เปิดดู ยืนติดข้างอจบ. */
+  let youAt=null; if(meR&&meR.id!==(boss&&boss.id)){ const mx=bx-sw1*0.35-sw1, myFeet=bFeet-Math.round(hSp*0.1), my=myFeet-hSp; c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(mx+sw1/2,myFeet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill(); try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){} youAt=[mx+sw1/2,my,px]; }
+  if(youAt){ const [yx,yy,ypx]=youAt; c.fillStyle="#ffd23f"; c.font="800 "+Math.max(26,6*ypx)+"px "+F2; c.textAlign="center"; c.fillText(L==="en"?"YOU":"คุณ",yx,yy-4*ypx-10); c.beginPath(); c.moveTo(yx-9,yy-4*ypx); c.lineTo(yx+9,yy-4*ypx); c.lineTo(yx,yy-4*ypx+13); c.closePath(); c.fill(); }
+  if(boss){ c.fillStyle="#fff"; c.font="800 "+Math.max(28,5*bpx)+"px "+F2; c.textAlign="center"; c.fillText(boss.name,cx,bFeet+Math.max(38,6*bpx)); }
+  drawFallen(c,Wd);
+  const co=(W.raw&&W.raw.cohort)||{}, slainN=(typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
+  c.textAlign="center"; c.fillStyle="#fff"; c.font="800 54px "+F; c.fillText("OPB GANG #4",Wd/2,1590);
+  c.fillStyle="rgba(255,255,255,.82)"; c.font="600 38px "+F; c.fillText(L==="en"?(n+" people · "+(pieces?pieces+" pieces · ":"")+(slainN?slainN+" bosses slain · ":"")+"90 days · one map"):(n+" ชีวิต · "+(pieces?pieces+" ชิ้น · ":"")+(slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"90 วัน · แผนที่เดียวกัน"),Wd/2,1640);
+  return cv;
+}
 function drawCard(sl,W,L,all){
+  if(sl.sec==="group") return crowdCanvas(W,L);
   const Wd=1080, Hd=1920, u=Wd/100, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const ctx=cv.getContext("2d"), p=PAL[sl.sec]||PAL.intro, idx=W.idx||0;
   ctx.fillStyle=p.bg; ctx.fillRect(0,0,Wd,Hd);
   if(sl.rec){ ctx.save(); ctx.translate(Wd*0.15,Hd*0.12); for(let a=0;a<360;a+=18){ ctx.save(); ctx.rotate(a*Math.PI/180); ctx.globalAlpha=0.28; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Wd*1.3,-Wd*0.07); ctx.lineTo(Wd*1.3,Wd*0.07); ctx.closePath(); ctx.fill(); ctx.restore(); } ctx.restore(); ctx.globalAlpha=1; }
@@ -604,9 +704,9 @@ function drawCard(sl,W,L,all){
 }
 async function shareSlide(all){
   if(!ST) return; try{ await document.fonts.load('800 60px "Prompt"'); await document.fonts.load('600 40px "Prompt"'); await document.fonts.load('700 40px "Prompt"'); }catch(e){}
-  const idx=all?ST.slides.length-1:ST.i, sl=ST.slides[idx], W=Object.assign({},ST.W,{idx}), cv=drawCard(sl,W,ST.lang,all?true:null);
+  const idx=all?Math.max(0,ST.slides.findIndex(x=>x.id==="final")):ST.i, sl=ST.slides[idx], W=Object.assign({},ST.W,{idx}), cv=drawCard(sl,W,ST.lang,all?true:null);
   const blob=await new Promise(r=>cv.toBlob(r,"image/png")), name=`wrapped-${ST.W.m.p.name}-${sl.id}.png`;
-  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:tr(ST.lang,"Wrapped 90 วันของฉัน 🎁","My 90-day Wrapped 🎁")}); return; } }catch(e){ if(e.name==="AbortError") return; }
+  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:sl.sec==="group"?"90 DAY ONE PERSON BUSINESS BOOTCAMP by BENZ ARNUN 🟢":tr(ST.lang,"Wrapped 90 วันของฉัน 🎁","My 90-day Wrapped 🎁")}); return; } }catch(e){ if(e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   if(typeof toast==="function") toast(tr(ST.lang,"เซฟรูปแล้ว 💾<br>เอาไปโพสต์ได้เลย","Saved 💾<br>Go post it!"));
 }
