@@ -648,7 +648,7 @@ async function crowdFor(W,L,ow){
 }
 /* QR ไปหน้า https://benzarnun.com/90day-one-person-business/ (v4, ECC M · สร้างครั้งเดียวฝังเป็นบิต ไม่พึ่งไลบรารี) */
 const QR_ROWS=["111111101010110011110111001111111","100000101101010010100011101000001","101110100011000101011000001011101","101110101110001010011010101011101","101110100100111000001010101011101","100000100100101001111110001000001","111111101010101010101010101111111","000000001011101001101000100000000","101101110111001011010101001001011","011011011001000010011101001101101","010100101100101011000101010111011","001111001001111000101001000101010","100100110100000000110011110111000","100110000010000010100110100000010","010100111101011110000100101001000","001110010110101010011100111011100","101100100001001100011110111010100","100100001001010111101001111011001","001110100011110111001000100110110","000100000101100000011010100010011","011011100110110100111111000001101","110101001111101100100101011000101","001010111111011011000011101111111","010010011010110010010001011101010","100010111001101111000010111111000","000000001100111111010101100011000","111111101011000000010101101010010","100000101000101100011111100011110","101110100000011001011001111110111","101110101101100000111111000100001","101110101111010000010011101101000","100000100101101111010000111110001","111111101011111111100111000010100"];
-function drawQR(c,x,y,size,F){ const n=QR_ROWS.length, pad=size*0.09, m=(size-pad*2)/n; c.fillStyle="#fff"; rr(c,x,y,size,size,size*0.07); c.fill(); c.fillStyle="#150f3f"; for(let r=0;r<n;r++) for(let q=0;q<n;q++) if(QR_ROWS[r][q]==="1") c.fillRect(Math.round(x+pad+q*m),Math.round(y+pad+r*m),Math.ceil(m),Math.ceil(m)); c.textAlign="center"; c.font="800 "+Math.round(size*0.13)+"px "+F; c.lineWidth=6; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText("SCAN ME",x+size/2,y+size+size*0.17); c.fillStyle="#ffd23f"; c.fillText("SCAN ME",x+size/2,y+size+size*0.17); }
+function drawQR(c,x,y,size,F){ const n=QR_ROWS.length, pad=size*0.09, m=(size-pad*2)/n; c.fillStyle="#fff"; rr(c,x,y,size,size,size*0.07); c.fill(); c.fillStyle="#150f3f"; for(let r=0;r<n;r++) for(let q=0;q<n;q++) if(QR_ROWS[r][q]==="1") c.fillRect(Math.round(x+pad+q*m),Math.round(y+pad+r*m),Math.ceil(m),Math.ceil(m)); c.textAlign="center"; c.font="800 "+Math.round(size*0.118)+"px "+F; c.lineWidth=6; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText("JOIN BOOTCAMP",x+size/2,y+size+size*0.17); c.fillStyle="#ffd23f"; c.fillText("JOIN BOOTCAMP",x+size/2,y+size+size*0.17); }
 function crowdCanvas(W,L,wide){
   const Wd=wide?1920:1080, Hd=wide?1080:1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
   const hz=wide?610:935;                                                    // เส้นขอบฟ้า (พื้นเริ่มตรงนี้)
@@ -679,19 +679,20 @@ function crowdCanvas(W,L,wide){
   const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
   const meR=list.find(r=>r.id===me), others=list;
   const shuf=others.slice(), spots=[]; let meAt=null; const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
-  const feetTop=wide?hz+60:hz+10, feetBotMax=wide?hz+190:hz+290, bandH=feetBotMax-feetTop;
+  const feetTop=wide?hz+60:hz+10, feetBotMax=wide?hz+230:hz+300, bandH=feetBotMax-feetTop;
   const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120)));
   let px=2, sw1=32, gap=35, hSp=56, R=3, capFor=null;
   for(const cand of (wide?[6,5,4,3,2]:[5,4,3,2])){
-    const sw=16*cand, gp=Math.round(sw*1.08), hs=28*cand, cf=t=>Math.max(2,Math.floor(wFor(t)/gp)+1);
+    const sw=16*cand, gp=Math.round(sw*1.3), hs=28*cand, cf=t=>Math.max(2,Math.floor(wFor(t)/gp)+1);
     let rr=3; for(;rr<=18;rr++){ let cp=0; for(let r=0;r<rr;r++) cp+=cf(rr>1?r/(rr-1):1); if(cp>=shuf.length) break; }
     px=cand; sw1=sw; gap=gp; hSp=hs; R=Math.min(rr,18); capFor=cf;
-    if((R-1)*Math.round(hs*0.5)<=bandH) break;
+    if((R-1)*Math.round(hs*0.62)<=bandH) break;
   }
-  const stepY=Math.min(Math.round(hSp*0.5),Math.floor(bandH/Math.max(1,R-1)));
+  const stepY=Math.min(Math.round(hSp*0.62),Math.floor(bandH/Math.max(1,R-1)));
   const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
   const capSum=caps.reduce((x,y)=>x+y,0); let left=shuf.length; const cnts=caps.map((cp,i)=>{ const v=i===R-1?left:Math.min(cp,Math.round(shuf.length*cp/capSum)); left-=v; return v; }); if(left>0) cnts[R-1]+=left;
-  { const fy=feetTop+(R-1)*stepY+12, sq=wide?11:12; for(let x=0,i=0;x<Wd;x+=sq,i++){ c.fillStyle=i%2?"#ffffff":"#151030"; c.fillRect(x,fy,sq,sq); c.fillStyle=i%2?"#151030":"#ffffff"; c.fillRect(x,fy+sq,sq,sq); }
+  let chipBot=0;
+  { const fy=feetTop+(R-1)*stepY+12, sq=wide?11:12; chipBot=fy+2*sq+12+(wide?40:46); for(let x=0,i=0;x<Wd;x+=sq,i++){ c.fillStyle=i%2?"#ffffff":"#151030"; c.fillRect(x,fy,sq,sq); c.fillStyle=i%2?"#151030":"#ffffff"; c.fillRect(x,fy+sq,sq,sq); }
     c.fillStyle="rgba(255,255,255,.35)"; c.fillRect(0,fy-3,Wd,3);
     const chip=(t,x,y,al)=>{ c.font="800 "+(wide?26:30)+"px "+F; const w=c.measureText(t).width+34, h=(wide?40:46), x0=al==="r"?x-w:x; const gg=c.createLinearGradient(0,y,0,y+h); gg.addColorStop(0,"#3d3490"); gg.addColorStop(1,"#231c60"); c.fillStyle=gg; c.fillRect(x0,y,w,h); c.lineWidth=4; c.strokeStyle="#a49ce0"; c.beginPath(); c.moveTo(x0,y+h); c.lineTo(x0,y); c.lineTo(x0+w,y); c.stroke(); c.strokeStyle="#150f3f"; c.beginPath(); c.moveTo(x0+w,y); c.lineTo(x0+w,y+h); c.lineTo(x0,y+h); c.stroke(); c.fillStyle="#e8e3ff"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(t,x0+w/2,y+h/2+2); c.textBaseline="alphabetic"; };
     chip("FINISH",24,fy+2*sq+12,"l"); chip("DAY 90",Wd-24,fy+2*sq+12,"r"); }
@@ -700,8 +701,8 @@ function crowdCanvas(W,L,wide){
     const t=R>1?ri/(R-1):1, feet=feetTop+ri*stepY, wid=wFor(t); frontFeet=feet;
     const step=cnt>1?Math.min(gap,wid/(cnt-1)):0, total=step*(cnt-1), x0=cx-total/2+(ri%2?step*0.5:0);
     for(let i=0;i<cnt;i++,k++){
-      const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*2; x=Math.max(6,Math.min(Wd-sw1-6,x));
-      const y=feet-hSp; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x+sw1/2,feet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill();
+      const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*4; x=Math.max(6,Math.min(Wd-sw1-6,x));
+      const y=feet-hSp+Math.round((rnd()-0.5)*5); c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x+sw1/2,feet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill();
       try{ drawSpriteCanvas(c,x,y,px,avOf(r),"normal"); }catch(e){}
       spots.push([x,y]); if(r.id===me) meAt=[x,y];
     }
@@ -720,9 +721,9 @@ function crowdCanvas(W,L,wide){
   if(meAt&&meR&&meR.name){ const [mx,my]=meAt, nm=String(meR.name).slice(0,16); c.textAlign="center"; c.font="800 "+Math.max(24,6*px)+"px "+F; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); c.fillStyle="#fff"; c.fillText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); }
   { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ff6bbd","#4ee1ff","#ff8a5e","#ffffff"]; for(let i=0;i<(wide?26:22);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
   /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
-  const skins=deadBosses(), mpx0=skins.length<=4?6:skins.length<=9?5:4, mpx=wide?Math.min(mpx0,4):mpx0; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
+  const skins=deadBosses(), mpx0=skins.length<=4?6:skins.length<=9?5:4, mpx=Math.min(mpx0,4); drawMound(c,Wd,wide?Hd-mpx*12-6:hz+545,mpx,skins);
   if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); }
-  { const qs=wide?150:170; drawQR(c,wide?30:36,wide?Hd-qs-52:1335,qs,F); }
+  { let qs=wide?150:150, qy=wide?Hd-qs-60:chipBot+12; if(!wide&&qy+qs+30>1565) qs=Math.max(110,1565-30-qy); drawQR(c,wide?210:36,qy,qs,F); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
   const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"Nobody walked alone · Graduation Day 6 Dec 2026"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"ไม่มีใครเดินคนเดียว · Graduation Day 6 ธ.ค. 2026");
