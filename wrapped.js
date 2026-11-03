@@ -721,7 +721,7 @@ function crowdCanvas(W,L,wide){
   { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ff6bbd","#4ee1ff","#ff8a5e","#ffffff"]; for(let i=0;i<(wide?26:22);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
   /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
   const skins=deadBosses(), mpx0=skins.length<=4?6:skins.length<=9?5:4, mpx=wide?Math.min(mpx0,4):mpx0; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
-  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(44,7*bpx)); }
+  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); }
   { const qs=wide?150:170; drawQR(c,wide?30:36,wide?Hd-qs-52:1335,qs,F); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
