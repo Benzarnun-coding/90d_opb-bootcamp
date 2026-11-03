@@ -637,7 +637,7 @@ function drawMound(c,Wd,yBase,px,skins){
 }
 function crowdList(){
   const rs=(typeof S!=="undefined"&&S.runners)?S.runners:[];
-  return rs.filter(r=>r&&(!r.role||r.role==="student")&&r.avatar&&Object.keys(r.avatar).length>0).sort((a,b)=>String(a.id)<String(b.id)?-1:1);
+  return rs.filter(r=>r&&(!r.role||r.role==="student")).sort((a,b)=>String(a.id)<String(b.id)?-1:1);
 }
 const _crowdCache={};
 const isWide=()=>(window.innerWidth||0)>(window.innerHeight||1)*1.2;
