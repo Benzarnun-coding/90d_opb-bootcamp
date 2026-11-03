@@ -265,9 +265,10 @@ function letterSlides(add,T,lite){
    [T("เบ้นเคยบอกว่า\nเบ้นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
    [T("สำหรับเบ้น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
    [T("เบ้นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
-   [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น\nขอบคุณที่เดินมาด้วยกัน 💚 — เบ้น","These 90 days are over,\nbut your North Star is still there.\nThank you for walking with me 💚 — Benz")]
+   [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น","These 90 days are over,\nbut your North Star is still there.")],
+   [T("ผมหวังว่า 90 วันนี้\nจะช่วยสร้างวันของคุณ : )","I hope these 90 days\nhelped make your day : )"),T("ขอบคุณที่เดินมาด้วยกัน 💚\n— เบ้น","Thank you for walking with me 💚\n— Benz")]
   ];
-  (lite?[0,1,4,5,7].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
+  (lite?[0,1,4,5,7,8].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
 }
 function slides(W,L){
   L=L||"th"; const m=W.m, raw=W.raw, role=m.p.role, hs=(typeof houseOf==="function")?houseOf(m.p.house):{name:"",emoji:"",color:"#fff"}, S=[], T=(a,b)=>tr(L,a,b);
@@ -645,6 +646,9 @@ async function crowdFor(W,L,ow){
   try{ await document.fonts.load('800 150px "Prompt"'); await document.fonts.load('700 60px "Prompt"'); }catch(e){}
   const wide=(typeof ow==="boolean")?ow:isWide(), k=L+":"+(wide?"w":"p")+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L,wide));
 }
+/* QR ไปหน้า https://benzarnun.com/90day-one-person-business/ (v4, ECC M · สร้างครั้งเดียวฝังเป็นบิต ไม่พึ่งไลบรารี) */
+const QR_ROWS=["111111101010110011110111001111111","100000101101010010100011101000001","101110100011000101011000001011101","101110101110001010011010101011101","101110100100111000001010101011101","100000100100101001111110001000001","111111101010101010101010101111111","000000001011101001101000100000000","101101110111001011010101001001011","011011011001000010011101001101101","010100101100101011000101010111011","001111001001111000101001000101010","100100110100000000110011110111000","100110000010000010100110100000010","010100111101011110000100101001000","001110010110101010011100111011100","101100100001001100011110111010100","100100001001010111101001111011001","001110100011110111001000100110110","000100000101100000011010100010011","011011100110110100111111000001101","110101001111101100100101011000101","001010111111011011000011101111111","010010011010110010010001011101010","100010111001101111000010111111000","000000001100111111010101100011000","111111101011000000010101101010010","100000101000101100011111100011110","101110100000011001011001111110111","101110101101100000111111000100001","101110101111010000010011101101000","100000100101101111010000111110001","111111101011111111100111000010100"];
+function drawQR(c,x,y,size,F){ const n=QR_ROWS.length, pad=size*0.09, m=(size-pad*2)/n; c.fillStyle="#fff"; rr(c,x,y,size,size,size*0.07); c.fill(); c.fillStyle="#150f3f"; for(let r=0;r<n;r++) for(let q=0;q<n;q++) if(QR_ROWS[r][q]==="1") c.fillRect(Math.round(x+pad+q*m),Math.round(y+pad+r*m),Math.ceil(m),Math.ceil(m)); c.textAlign="center"; c.font="800 "+Math.round(size*0.13)+"px "+F; c.lineWidth=6; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText("SCAN ME",x+size/2,y+size+size*0.17); c.fillStyle="#ffd23f"; c.fillText("SCAN ME",x+size/2,y+size+size*0.17); }
 function crowdCanvas(W,L,wide){
   const Wd=wide?1920:1080, Hd=wide?1080:1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
   const hz=wide?610:935;                                                    // เส้นขอบฟ้า (พื้นเริ่มตรงนี้)
@@ -675,11 +679,16 @@ function crowdCanvas(W,L,wide){
   const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
   const meR=list.find(r=>r.id===me), others=list;
   const shuf=others.slice(), spots=[]; let meAt=null; const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
-  const px=wide?(n<=45?6:n<=100?5:4):(n<=60?5:n<=110?4:3), sw1=16*px, gap=Math.round(sw1*0.62), hSp=28*px;
-  const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120))), capFor=t=>Math.max(2,Math.floor(wFor(t)/gap)+1);
-  const feetTop=wide?hz+70:hz+10, feetBotMax=wide?hz+150:hz+240;
-  let R=3; for(;R<=14;R++){ let cap=0; for(let r=0;r<R;r++) cap+=capFor(R>1?r/(R-1):1); if(cap>=shuf.length) break; } R=Math.min(R,14);
-  const stepY=Math.min(Math.round(hSp*0.5),Math.floor((feetBotMax-feetTop)/Math.max(1,R-1)));
+  const feetTop=wide?hz+60:hz+10, feetBotMax=wide?hz+190:hz+290, bandH=feetBotMax-feetTop;
+  const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120)));
+  let px=2, sw1=32, gap=35, hSp=56, R=3, capFor=null;
+  for(const cand of (wide?[6,5,4,3,2]:[5,4,3,2])){
+    const sw=16*cand, gp=Math.round(sw*1.08), hs=28*cand, cf=t=>Math.max(2,Math.floor(wFor(t)/gp)+1);
+    let rr=3; for(;rr<=18;rr++){ let cp=0; for(let r=0;r<rr;r++) cp+=cf(rr>1?r/(rr-1):1); if(cp>=shuf.length) break; }
+    px=cand; sw1=sw; gap=gp; hSp=hs; R=Math.min(rr,18); capFor=cf;
+    if((R-1)*Math.round(hs*0.5)<=bandH) break;
+  }
+  const stepY=Math.min(Math.round(hSp*0.5),Math.floor(bandH/Math.max(1,R-1)));
   const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
   const capSum=caps.reduce((x,y)=>x+y,0); let left=shuf.length; const cnts=caps.map((cp,i)=>{ const v=i===R-1?left:Math.min(cp,Math.round(shuf.length*cp/capSum)); left-=v; return v; }); if(left>0) cnts[R-1]+=left;
   { const fy=feetTop+(R-1)*stepY+12, sq=wide?11:12; for(let x=0,i=0;x<Wd;x+=sq,i++){ c.fillStyle=i%2?"#ffffff":"#151030"; c.fillRect(x,fy,sq,sq); c.fillStyle=i%2?"#151030":"#ffffff"; c.fillRect(x,fy+sq,sq,sq); }
@@ -691,7 +700,7 @@ function crowdCanvas(W,L,wide){
     const t=R>1?ri/(R-1):1, feet=feetTop+ri*stepY, wid=wFor(t); frontFeet=feet;
     const step=cnt>1?Math.min(gap,wid/(cnt-1)):0, total=step*(cnt-1), x0=cx-total/2+(ri%2?step*0.5:0);
     for(let i=0;i<cnt;i++,k++){
-      const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*5; x=Math.max(6,Math.min(Wd-sw1-6,x));
+      const r=shuf[k]; if(!r) break; let x=x0+i*step-sw1/2+(rnd()-0.5)*2; x=Math.max(6,Math.min(Wd-sw1-6,x));
       const y=feet-hSp; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x+sw1/2,feet+1,sw1*0.42,px*1.6,0,0,Math.PI*2); c.fill();
       try{ drawSpriteCanvas(c,x,y,px,avOf(r),"normal"); }catch(e){}
       spots.push([x,y]); if(r.id===me) meAt=[x,y];
@@ -703,16 +712,17 @@ function crowdCanvas(W,L,wide){
   c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx,bFeet+1,bw*0.45,bpx*1.8,0,0,Math.PI*2); c.fill();
   if(boss){ try{ drawSpriteCanvas(c,bx,by,bpx,avOf(boss),"normal"); }catch(e){} }
   /* อิโมตแบบ Ragnarok ลอยเหนือหัวบางคน (ตำแหน่งสุ่มแบบคงที่ ทุกคนเห็นเหมือนกัน) */
-  const emo=["💚","✨","😆","⭐","❗","🎉","❤️","🌟"], er=seeded(23); for(let i=0;i<Math.min(18,spots.length);i++){ const [ex,ey]=spots[Math.floor(er()*spots.length)]; const bx2=ex+sw1/2-24, by2=ey-52; c.fillStyle="#fff"; rr(c,bx2,by2,48,42,10); c.fill(); c.lineWidth=3; c.strokeStyle="#2b1a5e"; rr(c,bx2,by2,48,42,10); c.stroke(); c.font="30px "+F; c.textAlign="center"; c.fillStyle="#000"; c.fillText(emo[i%emo.length],bx2+24,by2+32); }
+  const emo=["💚","✨","😆","⭐","❗","🎉","❤️","🌟"], er=seeded(23); for(let i=0;i<Math.min(7,spots.length);i++){ const [ex,ey]=spots[Math.floor(er()*spots.length)]; const bx2=ex+sw1/2-24, by2=ey-52; c.fillStyle="#fff"; rr(c,bx2,by2,48,42,10); c.fill(); c.lineWidth=3; c.strokeStyle="#2b1a5e"; rr(c,bx2,by2,48,42,10); c.stroke(); c.font="30px "+F; c.textAlign="center"; c.fillStyle="#000"; c.fillText(emo[i%emo.length],bx2+24,by2+32); }
   /* หน้า Wrap up ของเขาเอง: ยืนตรงที่ตัวเองยืนอยู่ + ไฮไลต์ให้เห็น */
   if(meAt&&meR){ const [mx,my]=meAt, cxm=mx+sw1/2, cym=my+hSp*0.55; const gl=c.createRadialGradient(cxm,cym,4,cxm,cym,sw1*1.4); gl.addColorStop(0,"rgba(255,210,63,.8)"); gl.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=gl; c.fillRect(cxm-sw1*1.5,my-hSp*0.4,sw1*3,hSp*1.9);
     try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){}
     c.fillStyle="#ffd23f"; c.font="800 "+Math.max(28,7*px)+"px "+F; c.textAlign="center"; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; const ty=my-6*px-8; c.strokeText(L==="en"?"YOU":"คุณ",cxm,ty); c.fillText(L==="en"?"YOU":"คุณ",cxm,ty); c.beginPath(); c.moveTo(cxm-10,ty+8); c.lineTo(cxm+10,ty+8); c.lineTo(cxm,ty+24); c.closePath(); c.fill(); }
   if(meAt&&meR&&meR.name){ const [mx,my]=meAt, nm=String(meR.name).slice(0,16); c.textAlign="center"; c.font="800 "+Math.max(24,6*px)+"px "+F; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); c.fillStyle="#fff"; c.fillText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); }
-  { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ff6bbd","#4ee1ff","#ff8a5e","#ffffff"]; for(let i=0;i<(wide?70:60);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
+  { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ff6bbd","#4ee1ff","#ff8a5e","#ffffff"]; for(let i=0;i<(wide?26:22);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
   /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
-  const skins=deadBosses(), mpx=skins.length<=4?6:skins.length<=9?5:4; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
+  const skins=deadBosses(), mpx0=skins.length<=4?6:skins.length<=9?5:4, mpx=wide?Math.min(mpx0,4):mpx0; drawMound(c,Wd,wide?Hd-mpx*12-6:hz+535,mpx,skins);
   if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(44,7*bpx)); }
+  { const qs=wide?150:170; drawQR(c,wide?30:36,wide?Hd-qs-52:1335,qs,F); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
   const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"Nobody walked alone · Graduation Day 6 Dec 2026"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"ไม่มีใครเดินคนเดียว · Graduation Day 6 ธ.ค. 2026");
