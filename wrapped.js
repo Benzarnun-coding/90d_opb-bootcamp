@@ -374,7 +374,7 @@ const CSS=`#wrapOv{position:fixed;inset:0;z-index:400;background:#000;display:fl
 .wBadges{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*2);font-size:calc(var(--u)*8);text-align:center}
 .wSum{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.2)}.wSum div{background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:calc(var(--u)*3);padding:calc(var(--u)*2.6) calc(var(--u)*3);font-size:calc(var(--u)*3.4);font-weight:600}.wSum b{display:block;font-weight:800;font-size:calc(var(--u)*9);line-height:1.15}
 .wSprite{display:flex;justify-content:flex-start;margin:calc(var(--u)*-2) 0}.wSprite .runner{position:relative!important;transform:none!important;width:auto!important}.wSprite svg{width:calc(var(--u)*36)!important;height:auto!important;image-rendering:pixelated;filter:drop-shadow(0 calc(var(--u)*1.4) 0 rgba(0,0,0,.35))}
-.wrapStage.wide{width:min(100vw,calc(var(--u)*316.4))}.wrapStage.wide .wBtns{left:auto;right:calc(var(--u)*3);bottom:calc(var(--u)*3);gap:calc(var(--u)*1.4)}.wrapStage.wide .wBtns button{font-size:calc(var(--u)*2.7);height:calc(var(--u)*6.6);padding:0 calc(var(--u)*3)}.wSlide-group::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:wFlash 1.1s ease-out .15s both;pointer-events:none;z-index:3}@keyframes wFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}.wCrowd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10081f}.wSlide-group{background:#10081f}.wSlide-letter .wBig{font-size:calc(var(--u)*30);letter-spacing:.12em;color:var(--ac)}.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
+.wrapStage.wide{width:min(100vw,calc(var(--u)*316.4))}.wrapStage.wide .wBtns{left:auto;right:calc(var(--u)*3);bottom:calc(var(--u)*3);gap:calc(var(--u)*1.4)}.wrapStage.wide .wBtns button{font-size:calc(var(--u)*2.7);height:calc(var(--u)*6.6);padding:0 calc(var(--u)*3)}.wSlide-group::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:wFlash 1.1s ease-out .15s both;pointer-events:none;z-index:3}@keyframes wFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}.wPick{position:absolute;inset:0;z-index:20;background:rgba(8,4,24,.93);display:flex;align-items:center;justify-content:center}.wPickIn{width:min(92%,calc(var(--u)*92));display:flex;flex-direction:column;gap:calc(var(--u)*2.4)}.wPickIn h3{margin:0;font-size:calc(var(--u)*4.4);font-weight:800;text-align:center}.wPickRow{display:flex;flex-direction:column;gap:calc(var(--u)*2.4)}.wPickOpt{display:flex;align-items:center;gap:calc(var(--u)*3);padding:calc(var(--u)*2.4);border:calc(var(--u)*.5) solid rgba(255,255,255,.28);border-radius:calc(var(--u)*3);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;text-align:left;cursor:pointer}.wPickOpt:hover{border-color:#ffd23f;background:rgba(255,210,63,.12)}.wPickOpt .th{flex:0 0 auto;width:calc(var(--u)*14);height:calc(var(--u)*24.9);border-radius:calc(var(--u)*1.2);background:#1b0f3d center/cover no-repeat}.wPickOpt .th.w{width:calc(var(--u)*30);height:calc(var(--u)*16.9)}.wPickOpt .tx{display:flex;flex-direction:column;gap:calc(var(--u)*1)}.wPickOpt b{font-size:calc(var(--u)*3.6);font-weight:800}.wPickOpt i{font-style:normal;font-size:calc(var(--u)*3);opacity:.7}.wPickIn .x2{align-self:center;border:0;background:none;color:#fff;opacity:.75;font-family:inherit;font-size:calc(var(--u)*3.4);font-weight:700;padding:calc(var(--u)*1.6) calc(var(--u)*4);cursor:pointer}.wCrowd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10081f}.wSlide-group{background:#10081f}.wSlide-letter .wBig{font-size:calc(var(--u)*30);letter-spacing:.12em;color:var(--ac)}.wSlide-letter .wHead{font-size:calc(var(--u)*7.2);line-height:1.4;font-weight:700}.wSlide-letter .wList li b{display:none}.wSlide-letter .wList li span{font-size:calc(var(--u)*5.2);line-height:1.5;font-weight:600;color:var(--ac);white-space:pre-line}.wSlide-final .wHead{font-size:calc(var(--u)*11)}.wSlide-intro .wHead{font-size:calc(var(--u)*12);line-height:1.2}.wSlide-intro .wUnit{font-size:calc(var(--u)*6)}
 .wBtns{position:absolute;left:calc(var(--u)*8);right:calc(var(--u)*8);bottom:calc(var(--u)*7 + var(--nfy,0px));display:flex;gap:calc(var(--u)*2.4);z-index:9}
 .wBtns button{flex:1;font-family:inherit;font-weight:800;font-size:calc(var(--u)*3.8);padding:calc(var(--u)*3) calc(var(--u)*2);border:0;border-radius:99px;cursor:pointer;background:#fff;color:#000}
 .wBtns button.g{background:#000;color:#fff}
@@ -439,7 +439,7 @@ function show(i){
   const bars=stage.querySelectorAll(".wrapBars i"); bars.forEach((b,k)=>{ b.className=k<ST.i?"done":k===ST.i?"cur":""; const cur=b.querySelector("b"); if(k===ST.i){ cur.style.animation="none"; void cur.offsetWidth; cur.style.animation=""; } });
   musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); stage.classList.toggle("wide",sl.sec==="group"&&isWide()); if(sl.sec==="group"){ const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0).then(cv=>{ if(ST&&im&&im.isConnected) im.src=cv.toDataURL("image/jpeg",0.92); }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
   if(!sl.final) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
-  stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์ภาพนี้","📸 Share this picture")}</button><button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
+  stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="shareGroup">${tr(ST.lang,"📸 บันทึก / แชร์ภาพ","📸 Save / share picture")}</button><button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
 }
 function setLang(L,keep){
   ST.lang=L; ST.W.L=L; ST.slides=slides(ST.W,L); const stage=ST.stage; const ls=stage.querySelector(".wLangScr"); if(ls) ls.remove();
@@ -555,7 +555,7 @@ function mountW(W,opt,lang){
   ov.addEventListener("pointerup",e=>{ if(!ST||!ST.lang) return; clearTimeout(ST.holdT); const held=ST.hold; ST.hold=false; ST.stage.classList.remove("paused"); if(e.target.closest("button,select")) return; if(held){ show(ST.i); return; }
     const r=ST.stage.getBoundingClientRect(); (e.clientX-r.left)<r.width*0.3 ? show(ST.i-1) : (ST.i<ST.slides.length-1?show(ST.i+1):null); });
   ov.addEventListener("click",e=>{ const b=e.target.closest("[data-w]"); if(!b||!ST) return; const a=b.dataset.w;
-    if(a==="mus") musToggle(); else if(a==="close") close(); else if(a==="prev"){ if(ST.lang) show(ST.i-1); } else if(a==="share") shareSlide(false); else if(a==="shareAll") shareSlide(true); else if(a==="pick") setLang(b.dataset.l,false); else if(a==="lang"){ if(ST.lang!==b.dataset.l) setLang(b.dataset.l,true); } });
+    if(a==="mus") musToggle(); else if(a==="shareGroup") groupPick(); else if(a==="gpick") shareGroup(b.dataset.o==="w"); else if(a==="gcancel"){ const p=ST.stage.querySelector(".wPick"); if(p) p.remove(); } else if(a==="close") close(); else if(a==="prev"){ if(ST.lang) show(ST.i-1); } else if(a==="share") shareSlide(false); else if(a==="shareAll") shareSlide(true); else if(a==="pick") setLang(b.dataset.l,false); else if(a==="lang"){ if(ST.lang!==b.dataset.l) setLang(b.dataset.l,true); } });
   ov.addEventListener("change",async e=>{ if(e.target.dataset&&e.target.dataset.w==="who"){ const id=e.target.value, pk=ST.opt.picker, L=ST.lang; let W2=null; try{ W2=await pk.load(id); }catch(er){ if(typeof toast==="function") toast(er.message); }
     if(!W2){ e.target.value=pk.cur; return; } const o2=Object.assign({},ST.opt,{picker:Object.assign({},pk,{cur:id})}); mountW(W2,o2,L); } });
   document.addEventListener("keydown",keys);
@@ -634,9 +634,9 @@ function crowdList(){
 }
 const _crowdCache={};
 const isWide=()=>(window.innerWidth||0)>(window.innerHeight||1)*1.2;
-async function crowdFor(W,L){
+async function crowdFor(W,L,ow){
   try{ await document.fonts.load('800 150px "Prompt"'); await document.fonts.load('700 60px "Prompt"'); }catch(e){}
-  const wide=isWide(), k=L+":"+(wide?"w":"p")+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L,wide));
+  const wide=(typeof ow==="boolean")?ow:isWide(), k=L+":"+(wide?"w":"p")+":"+(W.m&&W.m.id); return _crowdCache[k]||(_crowdCache[k]=crowdCanvas(W,L,wide));
 }
 function crowdCanvas(W,L,wide){
   const Wd=wide?1920:1080, Hd=wide?1080:1920, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd; const c=cv.getContext("2d"), rnd=seeded(7);
@@ -726,6 +726,23 @@ function drawCard(sl,W,L,all){
   layoutCard(ctx,sl,W,L,top,Wd,u,false);
   ctx.textAlign="left"; ctx.fillStyle=p.fg; ctx.globalAlpha=0.8; ctx.font=`700 ${2.8*u}px ${FONT}`; ctx.fillText("90 DAY ONE PERSON BUSINESS BOOTCAMP · WRAPPED",8*u,Hd-8.4*u); ctx.font=`500 ${2.6*u}px ${FONT}`; ctx.fillText(`${W.m.p.name} · By Benz Arnun`,8*u,Hd-4.8*u); ctx.globalAlpha=1;
   return cv;
+}
+async function groupPick(){
+  if(!ST||!ST.stage) return; const L=ST.lang, old=ST.stage.querySelector(".wPick"); if(old) old.remove();
+  const box=document.createElement("div"); box.className="wPick"; box.innerHTML='<div class="wPickIn"><h3>'+tr(L,"เลือกขนาดภาพที่จะบันทึก","Choose picture size")+'</h3><div class="wPickRow"></div><button class="x2" data-w="gcancel">'+tr(L,"ยกเลิก","Cancel")+'</button></div>';
+  ST.stage.appendChild(box); const row=box.querySelector(".wPickRow");
+  const opts=[[false,"📱",tr(L,"แนวตั้ง · Story / Reels","Portrait · Story / Reels"),"9:16"],[true,"🖥",tr(L,"แนวนอน · โพสต์ Facebook","Landscape · Facebook post"),"16:9"]];
+  for(const [w,ic,t,r] of opts){ const b=document.createElement("button"); b.className="wPickOpt"; b.dataset.w="gpick"; b.dataset.o=w?"w":"p"; b.innerHTML='<span class="th'+(w?" w":"")+'"></span><span class="tx"><b>'+ic+" "+t+'</b><i>'+r+'</i></span>'; row.appendChild(b);
+    crowdFor(ST.W,L,w).then(cv=>{ const tc=document.createElement("canvas"); tc.width=Math.round(cv.width/(w?5:6)); tc.height=Math.round(cv.height/(w?5:6)); tc.getContext("2d").drawImage(cv,0,0,tc.width,tc.height); const sp=b.querySelector(".th"); if(sp) sp.style.backgroundImage="url("+tc.toDataURL("image/jpeg",0.7)+")"; }); }
+}
+async function shareGroup(wide){
+  if(!ST) return; const L=ST.lang; try{ await document.fonts.load('800 60px "Prompt"'); await document.fonts.load('700 40px "Prompt"'); }catch(e){}
+  const cv=await crowdFor(ST.W,L,wide), blob=await new Promise(r=>cv.toBlob(r,"image/png")), name="opb-gang-4-"+(wide?"landscape":"portrait")+".png";
+  const p=ST.stage&&ST.stage.querySelector(".wPick"); if(p) p.remove();
+  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:GROUP_CAPTION}); return; } }catch(e){ if(e.name==="AbortError") return; }
+  try{ navigator.clipboard.writeText(GROUP_CAPTION); }catch(e){}
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  if(typeof toast==="function") toast(tr(L,"เซฟรูปแล้ว 💾<br>คัดลอกแคปชันให้แล้ว วางโพสต์ได้เลย","Saved 💾<br>Caption copied, just paste"));
 }
 const GROUP_CAPTION="90 DAY ONE PERSON BUSINESS BOOTCAMP by BENZ ARNUN 🟢 #90DayOnePersonBusiness #OPBGang4 #สีเขียวคือสีที่โปรดปราน";
 async function shareSlide(all){
