@@ -253,10 +253,27 @@ const tr=(L,th,en)=>L==="en"?en:th;
 
 /* ---------------------------------------------------------------- สร้างสไลด์ (โครงเดียวกันทั้งหน้าจอและรูปแชร์) */
 function badgeMeta(k){ return (typeof BADGES!=="undefined"?BADGES:[]).find(b=>b.k===k)||{e:"🏅",n:k,th:""}; }
+const BSn=String.fromCharCode(92)+"n";
+function letterSlides(add,T,lite){
+  /* จดหมายจากเบ้น (ร่างเขียนด้วยภาษาเบ้น · แก้ถ้อยคำได้ที่ก้อนนี้) */
+
+  const LROWS=[
+   [T("วันแรก เบ้นบอกทุกคนไว้ว่า\nเส้นทางนี้ไม่มีแผนที่\nไม่มีเจ้านาย ไม่มี KPI","On day one I told you all:\nthis path has no map,\nno boss, no KPI."),T("มีเพียงตัวตนกับระบบ\nที่เราสร้างด้วยมือของเราเอง","Only who you are,\nand the system you build with your own hands.")],
+   [T("วันนั้น ไม่มีใครบอกได้เลย\nว่าปลายทางของ 90 วันนี้\nจะเป็นอะไร","That day, nobody could say\nwhat the end of these 90 days\nwould be."),T("วันนี้\nคุณเดินมาถึงปลายทางนั้นแล้ว","Today,\nyou've arrived at that end.")],
+   [T("99% ของคนในสังคม\nยังตั้งคำถามกับเส้นทางนี้","99% of people\nstill question a path like this."),T("แต่คุณเลือกเดินมัน\nจนครบ 90 วัน","But you chose to walk it\nall 90 days.")],
+   [T("ทั้งวันที่มีแรง\nและวันที่แค่อยากนอน\nคุณก็ยังส่งชิ้นต่อไป","On the days with energy,\nand the days you just wanted to sleep,\nyou still shipped the next piece."),T("ไม่มีใครปรบมือให้ทุกชิ้น\nไม่มีใครเห็นทุกครั้งที่คุณเกือบหยุด\nแต่ตัวเลขเห็น และมันไม่เคยโกหก","Nobody clapped for every piece.\nNobody saw every time you almost stopped.\nBut the numbers saw, and they never lie.")],
+   [T("เบ้นเคยบอกว่า\nเบ้นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
+   [T("สำหรับเบ้น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
+   [T("เบ้นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
+   [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น\nขอบคุณที่เดินมาด้วยกัน 💚 — เบ้น","These 90 days are over,\nbut your North Star is still there.\nThank you for walking with me 💚 — Benz")]
+  ];
+  (lite?[0,1,4,5,7].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
+}
 function slides(W,L){
   L=L||"th"; const m=W.m, raw=W.raw, role=m.p.role, hs=(typeof houseOf==="function")?houseOf(m.p.house):{name:"",emoji:"",color:"#fff"}, S=[], T=(a,b)=>tr(L,a,b);
   const add=(id,sec,o)=>S.push(Object.assign({id,sec},o));
   const rl=role==="student"?"":(role==="ta"?" · TA":T(" · หัวหน้าโค้ช"," · HEAD COACH"));
+  if(!m.n){ add("intro","intro",{kick:"WRAPPED"+rl,head:T("90 วันของ"+BSn+m.p.name,m.p.name+"'s"+BSn+"90 days"),lines:[["💚",T("ขอบคุณที่เดินทางมาด้วยกัน","Thank you for walking together")],["📸",T("ทุกคนมีที่ยืนในรูปหมู่ของรุ่นนี้","Everyone has a place in this class photo")]]}); letterSlides(add,T,true); add("group","group",{kick:T("ทั้งรุ่น","THE WHOLE GANG"),final:true}); return S; }
   add("intro","intro",{kick:"WRAPPED"+rl,head:T(`90 วันของ\n${m.p.name}`,`${m.p.name}'s\n90 days`),unit:T(`บ้าน ${hs.name} ${hs.emoji}`,`House ${hs.name} ${hs.emoji}`),lines:[["👉",T("ไปดูกันว่าคุณสร้างอะไรไว้บ้าง","Let's see what you built.")]],viz:{t:"sprite"}});
   if(m.n>0){
     const lines=[["🗓️",T(`ใน ${m.activeDays} วัน จาก 90 วัน`,`across ${m.activeDays} of 90 days`)]];
@@ -314,17 +331,7 @@ function slides(W,L){
   const co=raw.cohort, lc=[]; if(co.slain) lc.push(["🗡️",T(`ล้มบอสไปทั้งหมด ${co.slain} ตัว`,`${co.slain} bosses slain`)]); if(co.duels) lc.push(["⚔️",T(`ดวลกัน ${co.duels} ครั้ง`,`${co.duels} duels fought`)]); if(co.crit10) lc.push(["📖",T(`ติดคริ ×10 ไป ${co.crit10} ครั้ง`,`${co.crit10} ×10 crits landed`)]);
   add("cohort","cohort",{kick:T("ทั้งรุ่น","THE COHORT"),head:T("ทั้งรุ่นร่วมกันปล่อย","Together we published"),big:co.pieces,unit:T("ชิ้น","pieces"),lines:lc,sticker:"🌏"});
   add("final","final",{kick:T("สรุป 90 วัน","YOUR 90 DAYS")+rl,head:m.p.name,big:m.tier&&role==="student"?`${m.tier.e} ${m.tier.n}`:"",unit:role==="student"&&m.tier?T("ระดับของคุณ","your tier"):"",lines:[["💚",T("ขอบคุณที่ร่วมเดินทางด้วยกัน 90 วัน","Thanks for the 90 days together.")]],viz:{t:"summary"},final:true});
-  /* จดหมายจากเบ้น (ร่างเขียนด้วยภาษาเบ้น · แก้ถ้อยคำได้ที่ก้อนนี้) */
-  [
-   [T("วันแรก เบ้นบอกทุกคนไว้ว่า\nเส้นทางนี้ไม่มีแผนที่\nไม่มีเจ้านาย ไม่มี KPI","On day one I told you all:\nthis path has no map,\nno boss, no KPI."),T("มีเพียงตัวตนกับระบบ\nที่เราสร้างด้วยมือของเราเอง","Only who you are,\nand the system you build with your own hands.")],
-   [T("วันนั้น ไม่มีใครบอกได้เลย\nว่าปลายทางของ 90 วันนี้\nจะเป็นอะไร","That day, nobody could say\nwhat the end of these 90 days\nwould be."),T("วันนี้\nคุณเดินมาถึงปลายทางนั้นแล้ว","Today,\nyou've arrived at that end.")],
-   [T("99% ของคนในสังคม\nยังตั้งคำถามกับเส้นทางนี้","99% of people\nstill question a path like this."),T("แต่คุณเลือกเดินมัน\nจนครบ 90 วัน","But you chose to walk it\nall 90 days.")],
-   [T("ทั้งวันที่มีแรง\nและวันที่แค่อยากนอน\nคุณก็ยังส่งชิ้นต่อไป","On the days with energy,\nand the days you just wanted to sleep,\nyou still shipped the next piece."),T("ไม่มีใครปรบมือให้ทุกชิ้น\nไม่มีใครเห็นทุกครั้งที่คุณเกือบหยุด\nแต่ตัวเลขเห็น และมันไม่เคยโกหก","Nobody clapped for every piece.\nNobody saw every time you almost stopped.\nBut the numbers saw, and they never lie.")],
-   [T("เบ้นเคยบอกว่า\nเบ้นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
-   [T("สำหรับเบ้น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
-   [T("เบ้นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
-   [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น\nขอบคุณที่เดินมาด้วยกัน 💚 — เบ้น","These 90 days are over,\nbut your North Star is still there.\nThank you for walking with me 💚 — Benz")]
-  ].forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
+  letterSlides(add,T,false);
   add("group","group",{kick:T("ทั้งรุ่น","THE WHOLE GANG"),final:true});
   return S;
 }
@@ -439,7 +446,7 @@ function show(i){
   const bars=stage.querySelectorAll(".wrapBars i"); bars.forEach((b,k)=>{ b.className=k<ST.i?"done":k===ST.i?"cur":""; const cur=b.querySelector("b"); if(k===ST.i){ cur.style.animation="none"; void cur.offsetWidth; cur.style.animation=""; } });
   musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); stage.classList.toggle("wide",sl.sec==="group"&&isWide()); if(sl.sec==="group"){ const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0).then(cv=>{ if(ST&&im&&im.isConnected) im.src=cv.toDataURL("image/jpeg",0.92); }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
   if(!sl.final) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
-  stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="shareGroup">${tr(ST.lang,"📸 บันทึก / แชร์ภาพ","📸 Save / share picture")}</button><button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
+  stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="shareGroup">${tr(ST.lang,"📸 บันทึก / แชร์ภาพ","📸 Save / share picture")}</button>${ST.slides.some(x=>x.id==="final")?`<button data-w="shareAll">${tr(ST.lang,"💾 การ์ดสรุปของฉัน","💾 My summary card")}</button>`:""}`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
 }
 function setLang(L,keep){
   ST.lang=L; ST.W.L=L; ST.slides=slides(ST.W,L); const stage=ST.stage; const ls=stage.querySelector(".wLangScr"); if(ls) ls.remove();
@@ -529,7 +536,7 @@ async function openLive(pid){
     if(!head&&!x.open) return {closed:true}; if(!x.data) return {empty:true}; return wFromD(x.data); };
   const me=(typeof meId==="function")?meId():null, id0=pid||(head?me:null), W=await getW(id0);
   if(W.closed){ tst("Wrapped ยังไม่เปิด"); return; }
-  if(W.empty&&!head){ tst("ยังไม่มีสถิติ Wrapped ของคุณ"); return; }
+  if(W.empty&&!head){ const r0=(typeof meR==="function")?meR():null, nm=(r0&&r0.name)||"", W0={m:{id:me,n:0,p:{name:nm,role:"student",house:(r0&&r0.house)||0},days:[],hours:[],badges:[],records:[],wk:[]},P:{},raw:{today:(typeof curDay==="function"?curDay():90),cohort:{}},hideNames:false,L:"th"}; mountW(W0,{}); return; }
   const opt={}; if(head){ const rs=(typeof S!=="undefined"?S.runners:[]).slice().sort((a,b)=>N(b.st&&b.st.contents)-N(a.st&&a.st.contents));
     opt.picker={cur:id0,note:"พรีวิวโค้ช",list:rs.map(r=>({id:r.id,label:r.name+" · "+(r.role==="coach"?(r.house?"TA":"โค้ช"):"นักเรียน")+" · "+N(r.st&&r.st.contents)+" ชิ้น"})),
       load:async id=>{ const w=await getW(id); if(w.empty){ tst("คนนี้ไม่มีข้อมูล Wrapped (ไม่เคยส่ง หรือยังไม่ได้กดคำนวณ)"); return null; } return w; }}; }
@@ -708,7 +715,7 @@ function crowdCanvas(W,L,wide){
   if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText(boss.name,cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText(boss.name,cx,bFeet+Math.max(44,7*bpx)); }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, pieces=co.pieces?Number(co.pieces).toLocaleString("en-US"):"";
-  const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"Graduation Day 6 Dec 2026 · one map"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"Graduation Day 6 ธ.ค. 2026 · แผนที่เดียวกัน");
+  const cap1="OPB GANG #4", cap2=L==="en"?((slainN?slainN+" bosses slain · ":"")+"Nobody walked alone · Graduation Day 6 Dec 2026"):((slainN?"ล้มบอส "+slainN+" ตัว · ":"")+"ไม่มีใครเดินคนเดียว · Graduation Day 6 ธ.ค. 2026");
   const cy0=sy+sh+(wide?58:62), cw=Math.min(Wd-80,wide?980:960);
   c.fillStyle="rgba(10,4,30,.62)"; rr(c,(Wd-cw)/2,cy0-44,cw,wide?96:110,24); c.fill();
   c.textAlign="center"; c.fillStyle="#fff"; c.font="800 "+(wide?40:46)+"px "+F; c.fillText(cap1,Wd/2,cy0+2);
@@ -739,18 +746,20 @@ async function shareGroup(wide){
   if(!ST) return; const L=ST.lang; try{ await document.fonts.load('800 60px "Prompt"'); await document.fonts.load('700 40px "Prompt"'); }catch(e){}
   const cv=await crowdFor(ST.W,L,wide), blob=await new Promise(r=>cv.toBlob(r,"image/png")), name="opb-gang-4-"+(wide?"landscape":"portrait")+".png";
   const p=ST.stage&&ST.stage.querySelector(".wPick"); if(p) p.remove();
-  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:GROUP_CAPTION}); return; } }catch(e){ if(e.name==="AbortError") return; }
-  try{ navigator.clipboard.writeText(GROUP_CAPTION); }catch(e){}
+  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:groupCaption()}); return; } }catch(e){ if(e.name==="AbortError") return; }
+  try{ navigator.clipboard.writeText(groupCaption()); }catch(e){}
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   if(typeof toast==="function") toast(tr(L,"เซฟรูปแล้ว 💾<br>คัดลอกแคปชันให้แล้ว วางโพสต์ได้เลย","Saved 💾<br>Caption copied, just paste"));
 }
-const GROUP_CAPTION="90 DAY ONE PERSON BUSINESS BOOTCAMP by BENZ ARNUN 🟢 #90DayOnePersonBusiness #OPBGang4 #สีเขียวคือสีที่โปรดปราน";
+const GROUP_TAIL="90 DAY ONE PERSON BUSINESS BOOTCAMP by BENZ ARNUN 🟢 #90DayOnePersonBusiness #OPBGang4 #สีเขียวคือสีที่โปรดปราน";
+function groupCaption(){ const L=(ST&&ST.lang)||"th", did=!!(ST&&ST.W&&ST.W.m&&ST.W.m.n>0);
+  return (L==="en"?(did?"For 90 days I chose to take action. ":"I walked this path with everyone. "):(did?"90 วันที่ผ่านมา ฉันเลือกลงมือทำ ":"ฉันเดินเส้นทางนี้ไปพร้อมกับทุกคน "))+GROUP_TAIL; }
 async function shareSlide(all){
   if(!ST) return; try{ await document.fonts.load('800 60px "Prompt"'); await document.fonts.load('600 40px "Prompt"'); await document.fonts.load('700 40px "Prompt"'); }catch(e){}
   const idx=all?Math.max(0,ST.slides.findIndex(x=>x.id==="final")):ST.i, sl=ST.slides[idx], W=Object.assign({},ST.W,{idx}), cv=drawCard(sl,W,ST.lang,all?true:null);
   const blob=await new Promise(r=>cv.toBlob(r,"image/png")), name=`wrapped-${ST.W.m.p.name}-${sl.id}.png`;
-  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:sl.sec==="group"?GROUP_CAPTION:tr(ST.lang,"Wrapped 90 วันของฉัน 🎁","My 90-day Wrapped 🎁")}); return; } }catch(e){ if(e.name==="AbortError") return; }
-  if(sl.sec==="group"){ try{ navigator.clipboard.writeText(GROUP_CAPTION); }catch(e){} } const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  try{ const f=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:sl.sec==="group"?groupCaption():tr(ST.lang,"Wrapped 90 วันของฉัน 🎁","My 90-day Wrapped 🎁")}); return; } }catch(e){ if(e.name==="AbortError") return; }
+  if(sl.sec==="group"){ try{ navigator.clipboard.writeText(groupCaption()); }catch(e){} } const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   if(typeof toast==="function") toast(sl.sec==="group"?tr(ST.lang,"เซฟรูปแล้ว 💾<br>คัดลอกแคปชันให้แล้ว วางโพสต์ได้เลย","Saved 💾<br>Caption copied, just paste"):tr(ST.lang,"เซฟรูปแล้ว 💾<br>เอาไปโพสต์ได้เลย","Saved 💾<br>Go post it!"));
 }
 
