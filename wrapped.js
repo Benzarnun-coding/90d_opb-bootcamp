@@ -311,7 +311,7 @@ function slides(W,L){
     });
     if(m.style&&role==="student") add("style","style",{kick:T("สไตล์ของคุณ","YOUR STYLE"),head:T("คุณคือสาย","You are a"),big:m.style.e,bigEmoji:true,unit:m.style.n,lines:[["✨",(L==="en"?STYLE_EN:STYLE_TH)[m.style.k]||m.style.th]]});
   }
-  const co=raw.cohort, lc=[["👥",T(`${co.students} คนร่วมเดินทาง`,`${co.students} people on the journey`)]]; if(co.slain) lc.push(["🗡️",T(`ล้มบอสไปทั้งหมด ${co.slain} ตัว`,`${co.slain} bosses slain`)]); if(co.duels) lc.push(["⚔️",T(`ดวลกัน ${co.duels} ครั้ง`,`${co.duels} duels fought`)]); if(co.crit10) lc.push(["📖",T(`ติดคริ ×10 ไป ${co.crit10} ครั้ง`,`${co.crit10} ×10 crits landed`)]);
+  const co=raw.cohort, lc=[]; if(co.slain) lc.push(["🗡️",T(`ล้มบอสไปทั้งหมด ${co.slain} ตัว`,`${co.slain} bosses slain`)]); if(co.duels) lc.push(["⚔️",T(`ดวลกัน ${co.duels} ครั้ง`,`${co.duels} duels fought`)]); if(co.crit10) lc.push(["📖",T(`ติดคริ ×10 ไป ${co.crit10} ครั้ง`,`${co.crit10} ×10 crits landed`)]);
   add("cohort","cohort",{kick:T("ทั้งรุ่น","THE COHORT"),head:T("ทั้งรุ่นร่วมกันปล่อย","Together we published"),big:co.pieces,unit:T("ชิ้น","pieces"),lines:lc,sticker:"🌏"});
   add("final","final",{kick:T("สรุป 90 วัน","YOUR 90 DAYS")+rl,head:m.p.name,big:m.tier&&role==="student"?`${m.tier.e} ${m.tier.n}`:"",unit:role==="student"&&m.tier?T("ระดับของคุณ","your tier"):"",lines:[["💚",T("ขอบคุณที่ร่วมเดินทางด้วยกัน 90 วัน","Thanks for the 90 days together.")]],viz:{t:"summary"},final:true});
   /* จดหมายจากเบ้น (ร่างเขียนด้วยภาษาเบ้น · แก้ถ้อยคำได้ที่ก้อนนี้) */
