@@ -3,7 +3,7 @@
    key อ่านจากตัวแปร APIFY_TOKEN หรือไฟล์ backend/war/.env (บรรทัดเดียว: APIFY_TOKEN=...) · ไฟล์นี้ไม่ถูก commit
    ไม่พิมพ์ URL หรือชื่อใครออกหน้าจอ · ผลดิบเก็บใน backend/war/out/ (ไม่ถูก commit) */
 const fs = require("fs"), path = require("path");
-try { fs.readFileSync(path.join(__dirname, ".env"), "utf8").split(/\r?\n/).forEach(l => { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.+?)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }); } catch (e) {}
+try { fs.readFileSync(path.join(__dirname, ".env"), "utf8").split(/\r?\n/).forEach(l => { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.+?)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; else if (/^\s*apify_api_\S+\s*$/.test(l) && !process.env.APIFY_TOKEN) process.env.APIFY_TOKEN = l.trim(); }); } catch (e) {}  /* รับทั้ง APIFY_TOKEN=... และไฟล์ที่มีแต่รหัสล้วน */
 const TOKEN = process.env.APIFY_TOKEN;
 if (!TOKEN) { console.error("ยังไม่มี APIFY_TOKEN — สร้างไฟล์ backend/war/.env ที่มีบรรทัด APIFY_TOKEN=... ก่อน"); process.exit(1); }
 const ACTOR = (process.argv[2] || "morph_coder/facebook-scraper").replace("/", "~");
