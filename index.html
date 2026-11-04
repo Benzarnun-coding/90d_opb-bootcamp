@@ -976,6 +976,29 @@
   .duelBar select{font-size:12px; padding:4px 6px; margin:0 4px}
   /* ---- Boss Hall: ห้องโถงบอสตัวใหญ่เหนือแถบแท็บ (มือถือ ≤640 · แท็บเล็ต 641–1023 · คอม ≥1024) ---- */
   .bossHero{margin:0 0 10px}
+  .bossHero>.hall,.bossHero>.hbArena{margin-bottom:10px}
+  /* ห้องบอส 4 บ้าน: ช่องเล็กช่องละบ้าน */
+  .hbArena{padding:10px 10px 12px; background:linear-gradient(180deg,#171040,#0f0b2e)}
+  .hbHd{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; padding:0 2px 8px}
+  .hbHd b{font-family:var(--f-px); font-size:14px; color:var(--gold); letter-spacing:.5px} .hbHd span{font-size:11px; color:var(--dim)}
+  .hbGrid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
+  .hbCell{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 6px 8px; cursor:pointer; color:#fff; font:inherit; text-align:center;
+    background:linear-gradient(180deg,#0b0820,#1a1444); border:3px solid #2c2668; border-top-color:var(--hc,#5a51b8); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 3px 0 #05030f}
+  .hbCell:hover{border-color:var(--hc,#5a51b8)} .hbCell.sel{border-color:var(--hc,#ffd23f); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 0 0 2px var(--hc,#ffd23f), 0 3px 0 #05030f; background:linear-gradient(180deg,#120d34,#241a58)}
+  .hbCell.hurt{animation:bossAlert 1s steps(2) infinite} .hbCell.dead{border-color:#2f8f56; background:linear-gradient(180deg,#07150e,#0f2a1c)}
+  .hbHouse{font-family:var(--f-px); font-weight:700; font-size:12px; color:var(--hc,#fff); display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center}
+  .hbHouse i{font-style:normal; font-family:var(--f-th); font-size:9px; background:var(--gold); color:#2a1a00; padding:1px 5px}
+  .hbSprite{display:flex; align-items:center; justify-content:center; width:100%; height:104px; background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.07),transparent 65%)}
+  .hbSprite svg{width:auto; height:100%; max-width:100%; animation:none; filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+  .hbCell.dead .hbSprite svg:not(.own){filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
+  .hbCell.hurt .hbSprite svg{filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 8px #ff2d55)}
+  .hbName{font-family:var(--f-px); font-weight:700; font-size:13px; line-height:1.15; min-height:30px; display:flex; align-items:center}
+  .hbHp{position:relative; width:100%; height:18px; background:#0b0316; border:2px solid #3a3280; overflow:hidden}
+  .hbHp i{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#ff2d55,#ff8a00)} .hbCell.dead .hbHp i{background:linear-gradient(90deg,#20c060,#8dff9d)}
+  .hbHp b{position:relative; display:block; font-family:var(--f-px); font-size:11px; line-height:14px; color:#fff; text-shadow:0 1px 0 #000}
+  .hbMeta{display:flex; justify-content:space-between; gap:6px; width:100%; font-size:11px; color:var(--dim)}
+  .hbMeta .ok{color:var(--green)} .hbMeta .warn{color:#ffb74d}
+  @media (max-width:760px){ .hbGrid{grid-template-columns:repeat(2,minmax(0,1fr))} .hbSprite{height:92px} .hbName{font-size:12px} }
   .hall{position:relative; padding:0; overflow:hidden}
   .hall.hurt{border-color:#ff6b86 #3a0a14 #3a0a14 #ff6b86; animation:bossAlert 1s steps(2) infinite}
   .hall.dead{border-color:#9dffc4 #0d5c2c #0d5c2c #9dffc4}

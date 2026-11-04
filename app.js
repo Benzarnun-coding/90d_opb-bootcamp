@@ -2240,12 +2240,12 @@ $("pushBtn").onclick=async()=>{
     const mult=Math.max(1,(subRes&&+subRes.crit)||1);
     $("url").value=""; $("platHint").textContent=""; $("note").value="";
     S.postedToday=true;
-    { const m=meR(); if(bossFighter(m)) curBosses().forEach(b=>{ b.damage+=mult; }); renderBoss(); }   // เลือดบอสลดทันที ของจริงตามมาตอน refresh
+    { const m=meR(); if(bossFighter(m)) myBosses().forEach(b=>{ b.damage+=mult; }); renderBoss(); }   // เลือดบอสลดทันที ของจริงตามมาตอน refresh
     await refresh();
     S.submitting=false;
     const after=stats(meR());
     sprintMe();
-    if(mult>1 && curBosses().length && bossFighter(meR())) setTimeout(()=>{ if(mult>=10) c10OnHit(); else bigPop(`💥 CRITICAL ×${mult}!`, `ดาเมจใส่บอส +${mult} ในชิ้นเดียว · โชคดีมาก!`, "pass"); try{ SFX.fanfare(); }catch(e){} }, 450);
+    if(mult>1 && myBosses().length && bossFighter(meR())) setTimeout(()=>{ if(mult>=10) c10OnHit(); else bigPop(`💥 CRITICAL ×${mult}!`, `ดาเมจใส่บอส +${mult} ในชิ้นเดียว · โชคดีมาก!`, "pass"); try{ SFX.fanfare(); }catch(e){} }, 450);
     const todayN=Math.max(S.todayCount||0, (after.byDay||{})[S.today]||0);
     if(todayN>=2) setTimeout(()=>comboPop(todayN), 350);
     const passed=(S.lastPass&&S.lastPass.iPassed)||[];
@@ -3570,10 +3570,14 @@ function starBoardHTML(){
     <ul>${list}</ul>${mine?`<div class="sbMe">คุณส่งไป ${mine} ชิ้นแล้ว 🏅 เหรียญติดตัวบนสนามและในสกอร์บอร์ด</div>`:isVacation()?`<div class="sbMe dim">ส่งชิ้นเดียวก็ได้เหรียญ 🏅 และป้าย STAR STUDENT</div>`:""}</div>`;
 }
 /* บอสสัปดาห์นี้ที่คนนี้เห็น (บอสทั้งรุ่น + บอสบ้านตัวเอง · คนดูเห็นทุกตัว) */
+/* ทุกคนเห็นบอสของทุกบ้าน (Benz 4 พ.ย.) · เรียง: บอสรวม → บอสบ้านตัวเอง → บ้านอื่นตามเลขบ้าน */
 function curBosses(){
-  const me=meR(), cw=curWeek();
-  return (S.bosses||[]).filter(b=>b.week_no===cw && (b.house_id==null || (me && b.house_id===me.house) || S.spectator));
+  const me=meR(), cw=curWeek(), mh=me?me.house:-1;
+  const rank=b=>b.house_id==null?0:b.house_id===mh?1:2+b.house_id;
+  return (S.bosses||[]).filter(b=>b.week_no===cw).sort((a,c)=>rank(a)-rank(c)||a.id-c.id);
 }
+/* บอสที่ "ดาเมจของฉันไหลเข้า" = บอสรวม + บอสบ้านตัวเอง (ใช้กับเลือดที่ลดทันทีตอนส่งงานและป๊อปคริ) */
+function myBosses(){ const me=meR(); return curBosses().filter(b=>b.house_id==null || (me && b.house_id===me.house)); }
 /* รางวัล: บรรทัดละรางวัล "ชื่อ — รายละเอียด" */
 const bossRewards = b => (b.reward||"").split("\n").map(x=>x.trim()).filter(Boolean);
 const REW_IMG = /\s*\[img:([\w][\w.\-]*\.(?:jpg|jpeg|png|webp))\]/i;      // ชื่อไฟล์ล้วน ๆ ไม่มี / หรือ .. กันชี้ออกนอกเว็บ
@@ -3630,9 +3634,31 @@ function toggleHall(id){
   el.classList.toggle("min", min);
 }
 
-function bossHTML(){
+/* ---- ห้องบอส 4 บ้าน: ช่องเล็ก ๆ ช่องละ 1 บ้าน ทุกคนเห็นบอสของทุกบ้าน · แตะช่อง = เปิดห้องโถงเต็มของบอสตัวนั้นด้านล่าง ---- */
+const bossNeed = b => { const m=(b.reward||"").match(/อย่างน้อย\s*(\d+)\s*คน/); return m?+m[1]:0; };
+function hbSelected(hb){
+  const me=meR(), ids=hb.map(b=>b.id);
+  if(S.hbSel && ids.includes(S.hbSel)) return hb.find(b=>b.id===S.hbSel);
+  return hb.find(b=>me && b.house_id===me.house) || hb[0];
+}
+function houseArenaHTML(hb, sel){
   const me=meR();
-  return curBosses().map(b=>{
+  return `<div class="hbArena bevel"><div class="hbHd"><b>🏰 BOSS ARENA · บอสประจำบ้าน</b><span>แตะช่องเพื่อดูห้องโถงของบอสแต่ละบ้าน · ทุกบ้านสู้พร้อมกัน</span></div>
+    <div class="hbGrid">${hb.map(b=>{
+      const left=Math.max(0,b.hp-b.damage), pct=Math.min(100,b.damage/b.hp*100), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3;
+      const st=dead?"dead":hurt?"hurt":"idle", h=houseOf(b.house_id), mine=!!(me && b.house_id===me.house), need=bossNeed(b);
+      const okF=!need || b.fighters>=need, unlocked=dead && okF;
+      return `<button type="button" class="hbCell ${st}${mine?" mine":""}${b.id===sel.id?" sel":""}" data-hb="${b.id}" style="--hc:${h.color}" aria-label="${h.name} ${b.name} HP ${left}/${b.hp}">
+        <span class="hbHouse">${h.emoji} ${h.name}${mine?`<i>บ้านคุณ</i>`:""}</span>
+        <span class="hbSprite">${bossSprite(b.skin, 4, st, left/b.hp)}</span>
+        <span class="hbName">${b.name}</span>
+        <span class="hbHp"><i style="width:${pct}%"></i><b>${dead?"ล้มแล้ว!":`HP ${left}/${b.hp}`}</b></span>
+        <span class="hbMeta"><span>⚔️ ${b.fighters}${need?`/${need}`:""} คน</span><span class="${unlocked?"ok":dead?"warn":""}">${unlocked?"🔓 ปลดล็อก":dead?"ขาดคน":"🔒 Hot Seat"}</span></span>
+      </button>`; }).join("")}</div></div>`;
+}
+function bossHTML(list){
+  const me=meR();
+  return (list||curBosses()).map(b=>{
     const left=Math.max(0,b.hp-b.damage), pct=Math.min(100, b.damage/b.hp*100), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3;
     const h=b.house_id?houseOf(b.house_id):null, state=dead?"dead":hurt?"hurt":"idle";
     const ph=!dead && bossPhase(b.skin, left/b.hp), ownDead=dead && !!bossSkin(b.skin).dead;
@@ -3725,6 +3751,7 @@ function openFighterPop(el, pin){
   if(pin) _hallPin=el;
 }
 document.addEventListener("click", e=>{
+  const hc=e.target.closest(".hbCell[data-hb]"); if(hc){ S.hbSel=+hc.dataset.hb; try{ localStorage.setItem("hall."+S.hbSel,"max"); }catch(x){} renderBoss(); return; }
   const tg=e.target.closest("[data-hall-toggle]"); if(tg){ toggleHall(tg.dataset.hallToggle); return; }
   const hf=e.target.closest(".hf[data-fid]"); if(hf){ e.stopPropagation(); if(_hallPin===hf) closeFighterPop(); else openFighterPop(hf, true); return; }
   if(e.target.closest(".hallPop, #bossSheetCard")){ const a=e.target.closest("[data-prof]"); if(a){ closeFighterPop(); openProfile(a.dataset.prof); } return; }
@@ -3930,8 +3957,10 @@ function bossRoomHTML(){
   }).join("");
 }
 function renderBoss(){
-  const has=curBosses().length>0;
-  $("bossHero").hidden=!has; $("bossHero").innerHTML=has?bossHTML():""; if(typeof closeFighterPop==="function") closeFighterPop(); closeCritTip();
+  const all=curBosses(), has=all.length>0, gl=all.filter(b=>b.house_id==null), hb=all.filter(b=>b.house_id!=null);
+  let hero="";
+  if(has){ hero=bossHTML(gl); if(hb.length){ const sel=hbSelected(hb); hero+=houseArenaHTML(hb, sel)+bossHTML([sel]); } }
+  $("bossHero").hidden=!has; $("bossHero").innerHTML=hero; if(typeof closeFighterPop==="function") closeFighterPop(); closeCritTip();
   $("stBoss").hidden=!has;
   if(has){
     $("bossRoom").innerHTML=bossRoomHTML();
