@@ -594,7 +594,11 @@ function bossGrid(sk, state, frac){
 
 /* วาดบอสเป็น SVG · state: idle | hurt (HP ≤ 30%) | dead
    บอสที่มีร่างตาย (dead) ของตัวเอง จะไม่ถูกกลับหัว/ทำสีเทา แต่โชว์ร่างนอนแผ่ + สมบัติแทน */
+/* บอสประจำบ้านมีภาพวาดละเอียด (พื้นโปร่ง · webp ~15 KB) — ใช้แทนพิกเซลในหน้าเกม · การ์ดแชร์/แคนวาสยังใช้พิกเซล */
+const BOSS_ART = { owl:"boss-owl.webp", scales:"boss-scales.webp", lion:"boss-lion.webp", clock:"boss-clock.webp" };
 function bossSprite(k, px=4, state="idle", frac){
+  if(BOSS_ART[k]){ const S=BOSS_W*px;
+    return `<img class="bossSprite art ${state}" src="${BOSS_ART[k]}" width="${S}" height="${S}" alt="" decoding="async" draggable="false">`; }
   const sk = bossSkin(k), g = bossGrid(sk, state, frac);
   const pal = Object.assign({O:"#0b0316"}, sk.pal);
   if(state==="hurt") pal.E = "#ff2d55";             // ตาแดงตอนใกล้ตาย

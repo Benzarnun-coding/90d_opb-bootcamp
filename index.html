@@ -989,9 +989,9 @@
   .hbHouse{font-family:var(--f-px); font-weight:700; font-size:12px; color:var(--hc,#fff); display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center}
   .hbHouse i{font-style:normal; font-family:var(--f-th); font-size:9px; background:var(--gold); color:#2a1a00; padding:1px 5px}
   .hbSprite{display:flex; align-items:center; justify-content:center; width:100%; height:104px; background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.07),transparent 65%)}
-  .hbSprite svg{width:auto; height:100%; max-width:100%; animation:none; filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
-  .hbCell.dead .hbSprite svg:not(.own){filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
-  .hbCell.hurt .hbSprite svg{filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 8px #ff2d55)}
+  .hbSprite :is(svg,img.bossSprite){width:auto; height:100%; max-width:100%; animation:none; filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+  .hbCell.dead .hbSprite :is(svg,img.bossSprite):not(.own){filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
+  .hbCell.hurt .hbSprite :is(svg,img.bossSprite){filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 8px #ff2d55)}
   .hbName{font-family:var(--f-px); font-weight:700; font-size:13px; line-height:1.15; min-height:30px; display:flex; align-items:center}
   .hbHp{position:relative; width:100%; height:18px; background:#0b0316; border:2px solid #3a3280; overflow:hidden}
   .hbHp i{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#ff2d55,#ff8a00)} .hbCell.dead .hbHp i{background:linear-gradient(90deg,#20c060,#8dff9d)}
@@ -1041,10 +1041,10 @@
   .hallChest .chip{background:#0b0316}
   .hallShadow{position:absolute; left:50%; top:362px; width:300px; height:22px; transform:translateX(-50%); background:rgba(0,0,0,.55); border-radius:50%}
   .hallBoss{position:absolute; left:50%; top:74px; transform:translateX(-50%)}
-  .hallBoss svg{display:block; width:312px; height:312px; filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)); animation:bossBob 1.2s steps(2) infinite}
+  .hallBoss :is(svg,img.bossSprite){display:block; width:312px; height:312px; filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)); animation:bossBob 1.2s steps(2) infinite}
   .hallBoss .banim{transform-box:fill-box; transform-origin:50% 100%; animation:bossFlap .5s steps(2) infinite alternate}
-  .hall.hurt .hallBoss svg{animation:bossHurt .45s steps(2) infinite; filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)) drop-shadow(0 0 10px #ff2d55)}
-  .hall.dead .hallBoss svg{animation:none; filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
+  .hall.hurt .hallBoss :is(svg,img.bossSprite){animation:bossHurt .45s steps(2) infinite; filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)) drop-shadow(0 0 10px #ff2d55)}
+  .hall.dead .hallBoss :is(svg,img.bossSprite){animation:none; filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
   .hall.dead .hallBoss.own svg{filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,210,63,.6)); transform:none}
   .hall.dead .hallBoss.own .banim{animation:bossTwinkle .7s steps(2) infinite alternate}
   .hall.hit .hallBoss{animation:bossHit .5s steps(4) 1}
@@ -1081,7 +1081,7 @@
   /* บอสล้ม: ทุกจอเรียงแนวตั้ง — ร่างตาย+หีบ › ชื่อ+หลอด › ฉายา › กล่องรางวัล › นักรบ (ไม่มีอะไรซ้อนกัน) */
   .hall.dead .hallStage{height:auto; display:flex; flex-direction:column; align-items:center; gap:14px; padding:44px 0 10px}
   .hall.dead .hallBoss,.hall.dead .hallMid,.hall.dead .hallLine,.hall.dead .hallLoot{position:relative; left:auto; right:auto; top:auto; bottom:auto; transform:none; margin-left:0}
-  .hall.dead .hallBoss svg{width:432px; height:auto}
+  .hall.dead .hallBoss :is(svg,img.bossSprite){width:432px; height:auto}
   .hall.dead .hallMid{width:100%; max-width:760px; box-sizing:border-box; padding:0 16px}
   .hall.dead .hallLoot{width:auto; max-width:620px; align-self:center; margin:0 16px}
   .hall.dead .hallShadow,.hall.dead .hallHit{display:none}
@@ -1114,12 +1114,12 @@
   @media (max-width:1023px){
     .hallStage{height:540px} .torch{top:44px} .torch.l{left:28px} .torch.r{right:28px}
     .hallChest{top:16px} .hallChest svg{width:54px; height:auto}
-    .hallBoss{top:72px} .hallBoss svg{width:240px; height:240px} .hallShadow{top:296px; width:230px}
+    .hallBoss{top:72px} .hallBoss :is(svg,img.bossSprite){width:240px; height:240px} .hallShadow{top:296px; width:230px}
     .hallHit{top:90px; margin-left:110px} .hallHit b{font-size:26px}
     .hallMid{left:60px; right:60px; top:318px} .hallName{font-size:26px} .hallHp{height:30px} .hallHp span{font-size:14px}
     .hf{flex-basis:70px} .hf svg{width:40px} .hf .ring{width:54px}
     .hall .hallLoot{right:16px; top:170px; width:250px}
-    .hall.dead .hallBoss svg{width:336px} .hall.dead .wallEdge{top:190px} .hall.dead .floorLines{top:196px}
+    .hall.dead .hallBoss :is(svg,img.bossSprite){width:336px} .hall.dead .wallEdge{top:190px} .hall.dead .floorLines{top:196px}
     .hallFoot{grid-template-columns:repeat(4,1fr)} .hallHouses{display:none}
   }
   /* มือถือ */
@@ -1128,7 +1128,7 @@
     .hallHdR .btn:nth-child(3){display:none}
     .hallStage{height:470px} .torch{top:40px} .torch.l{left:14px} .torch.r{right:14px}
     .hallChest{top:12px} .hallChest svg{width:48px; height:auto} .hallChest .chip{font-size:9px}
-    .hallBoss{top:56px} .hallBoss svg{width:192px; height:192px} .hallShadow{top:230px; width:190px; height:16px}
+    .hallBoss{top:56px} .hallBoss :is(svg,img.bossSprite){width:192px; height:192px} .hallShadow{top:230px; width:190px; height:16px}
     .hallHit{top:76px; margin-left:80px} .hallHit b{font-size:22px} .hallHit small{display:none}
     .hallMid{left:12px; right:12px; top:248px; gap:4px} .hallName{font-size:22px} .hallName small{display:none}
     .hallHp{height:28px} .hallHp span{font-size:13px} .hallSum{font-size:11px; gap:10px}
@@ -1137,14 +1137,14 @@
     .hf.more{flex-basis:50px; height:86px}
     .hall .hallLoot{position:relative; top:auto; right:auto; width:auto; margin:0 12px}
     .hall.dead .hallStage{gap:10px; padding:28px 0 8px}
-    .hall.dead .hallBoss svg{width:264px}
+    .hall.dead .hallBoss :is(svg,img.bossSprite){width:264px}
     .hall.dead .wallEdge{top:150px} .hall.dead .floorLines{top:156px}
     .hall.dead .hallLoot{align-self:stretch; margin:0 12px}
     .hall.dead .hallChips{gap:5px} .hall.dead .hallChips .chip{font-size:10px; padding:3px 6px; white-space:normal; text-align:left}
     .hallFoot{grid-template-columns:repeat(2,1fr); padding:10px} .hallFoot .statBox{padding:8px} .hallHouses{display:none}
     .hallMini svg{flex-basis:40px; width:40px; height:40px} .hmName{font-size:13px} .hmName small{display:none} .hallMini .chip{display:none}
   }
-  @media (prefers-reduced-motion:reduce){ .hallBoss svg,.hallBoss .banim,.torch::before,.hall.hurt,.hallHp i{animation:none !important; transition:none !important} }
+  @media (prefers-reduced-motion:reduce){ .hallBoss :is(svg,img.bossSprite),.hallBoss .banim,.torch::before,.hall.hurt,.hallHp i{animation:none !important; transition:none !important} }
   .bossLoot{position:relative; margin-top:10px; padding:8px 10px; border:2px solid #ffd23f; background:rgba(255,210,63,.08); display:grid; gap:6px}
   .lootHd{font-family:var(--f-px); font-size:12px; color:#ffd23f; letter-spacing:.5px}
   .lootIt{display:grid; gap:2px; font-size:13px; line-height:1.4}
