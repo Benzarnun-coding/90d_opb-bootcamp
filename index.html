@@ -977,28 +977,46 @@
   /* ---- Boss Hall: ห้องโถงบอสตัวใหญ่เหนือแถบแท็บ (มือถือ ≤640 · แท็บเล็ต 641–1023 · คอม ≥1024) ---- */
   .bossHero{margin:0 0 10px}
   .bossHero>.hall,.bossHero>.hbArena{margin-bottom:10px}
-  /* ห้องบอส 4 บ้าน: ช่องเล็กช่องละบ้าน */
+  /* Boss Arena: 4 ห้อง 2×2 ห้องละบ้าน */
   .hbArena{padding:10px 10px 12px; background:linear-gradient(180deg,#171040,#0f0b2e)}
-  .hbHd{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; padding:0 2px 8px}
-  .hbHd b{font-family:var(--f-px); font-size:14px; color:var(--gold); letter-spacing:.5px} .hbHd span{font-size:11px; color:var(--dim)}
-  .hbGrid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
-  .hbCell{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 6px 8px; cursor:pointer; color:#fff; font:inherit; text-align:center;
-    background:linear-gradient(180deg,#0b0820,#1a1444); border:3px solid #2c2668; border-top-color:var(--hc,#5a51b8); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 3px 0 #05030f}
-  .hbCell:hover{border-color:var(--hc,#5a51b8)} .hbCell.sel{border-color:var(--hc,#ffd23f); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 0 0 2px var(--hc,#ffd23f), 0 3px 0 #05030f; background:linear-gradient(180deg,#120d34,#241a58)}
-  .hbCell.hurt{animation:bossAlert 1s steps(2) infinite} .hbCell.dead{border-color:#2f8f56; background:linear-gradient(180deg,#07150e,#0f2a1c)}
-  .hbHouse{font-family:var(--f-px); font-weight:700; font-size:12px; color:var(--hc,#fff); display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center}
-  .hbHouse i{font-style:normal; font-family:var(--f-th); font-size:9px; background:var(--gold); color:#2a1a00; padding:1px 5px}
-  .hbSprite{display:flex; align-items:center; justify-content:center; width:100%; height:104px; background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.07),transparent 65%)}
-  .hbSprite :is(svg,img.bossSprite){width:auto; height:100%; max-width:100%; animation:none; filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
-  .hbCell.dead .hbSprite :is(svg,img.bossSprite):not(.own){filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
-  .hbCell.hurt .hbSprite :is(svg,img.bossSprite){filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 8px #ff2d55)}
-  .hbName{font-family:var(--f-px); font-weight:700; font-size:13px; line-height:1.15; min-height:30px; display:flex; align-items:center}
-  .hbHp{position:relative; width:100%; height:18px; background:#0b0316; border:2px solid #3a3280; overflow:hidden}
-  .hbHp i{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#ff2d55,#ff8a00)} .hbCell.dead .hbHp i{background:linear-gradient(90deg,#20c060,#8dff9d)}
-  .hbHp b{position:relative; display:block; font-family:var(--f-px); font-size:11px; line-height:14px; color:#fff; text-shadow:0 1px 0 #000}
-  .hbMeta{display:flex; justify-content:space-between; gap:6px; width:100%; font-size:11px; color:var(--dim)}
-  .hbMeta .ok{color:var(--green)} .hbMeta .warn{color:#ffb74d}
-  @media (max-width:760px){ .hbGrid{grid-template-columns:repeat(2,minmax(0,1fr))} .hbSprite{height:92px} .hbName{font-size:12px} }
+  .hbHd{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:0 2px 10px}
+  .hbHd b{font-family:var(--f-px); font-size:14px; color:var(--gold); letter-spacing:.5px; flex:1 1 auto}
+  .hbHd span{font-size:12px; color:var(--dim)} .hbHd span b{color:#fff; font-family:inherit; font-size:inherit; letter-spacing:0}
+  .hbHd .btn.xs{margin:0; min-height:34px; padding:5px 10px; background:linear-gradient(180deg,#2a2468,#1a1444 60%,#130f33); border-color:#5a51b8 #0a0722 #0a0722 #5a51b8; color:#dcd6ff}
+  .hbGrid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  .hbRoom{position:relative; min-width:0; display:flex; flex-direction:column; background:linear-gradient(180deg,#0b0820,#17123f); border:3px solid #2c2668; border-top:4px solid var(--hc,#5a51b8); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 3px 0 #05030f}
+  .hbRoom.mine{border-color:var(--hc,#ffd23f); box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), 0 0 0 2px var(--hc,#ffd23f), 0 3px 0 #05030f}
+  .hbRoom.hurt{animation:bossAlert 1s steps(2) infinite} .hbRoom.dead{border-color:#2f8f56; background:linear-gradient(180deg,#07150e,#0f2a1c)}
+  .hbRoomHd{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:7px 10px; background:rgba(0,0,0,.4)}
+  .hbHouse{font-family:var(--f-px); font-weight:700; font-size:13px; color:var(--hc,#fff); display:flex; align-items:center; gap:6px}
+  .hbHouse i{font-style:normal; font-family:var(--f-th); font-size:10px; background:var(--gold); color:#2a1a00; padding:1px 6px}
+  .hbLock{font-size:11px; color:var(--dim)} .hbLock.ok{color:var(--green)} .hbLock.warn{color:#ffb74d}
+  .hbStage{position:relative; display:flex; align-items:flex-end; justify-content:center; height:230px; padding:0; cursor:pointer; border:0; color:inherit; font:inherit; overflow:hidden;
+    background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 35%),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 2px,transparent 2px 48px),linear-gradient(180deg,#1a1450 0%,#241a66 56%,#2e2278 57%,#3a2c8c 100%)}
+  .hbRoom.dead .hbStage{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 35%),linear-gradient(180deg,#0c2a1c 0%,#0f3a26 56%,#14472e 57%,#185234 100%)}
+  .hbStage .floorLines{position:absolute; left:0; right:0; top:57%; bottom:0; background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 22px); pointer-events:none}
+  .hbShadow{position:absolute; left:50%; bottom:16px; width:150px; height:16px; transform:translateX(-50%); border-radius:50%; background:rgba(0,0,0,.5)}
+  .hbBoss{position:relative; display:block; margin-bottom:14px}
+  .hbBoss :is(svg,img.bossSprite){display:block; width:190px; height:190px; animation:bossBob 1.2s steps(2) infinite; filter:drop-shadow(0 5px 0 rgba(0,0,0,.55))}
+  .hbRoom.hurt .hbBoss :is(svg,img.bossSprite){animation:bossHurt .45s steps(2) infinite; filter:drop-shadow(0 5px 0 rgba(0,0,0,.55)) drop-shadow(0 0 10px #ff2d55)}
+  .hbRoom.dead .hbBoss :is(svg,img.bossSprite){animation:none; filter:grayscale(1) brightness(.55); transform:rotate(180deg)}
+  .hbRoom.dead .hbBoss :is(svg,img.bossSprite).own{filter:drop-shadow(0 5px 0 rgba(0,0,0,.55)); transform:none}
+  .hbInfo{display:flex; flex-direction:column; gap:6px; padding:9px 10px 4px}
+  .hbName{font-family:var(--f-px); font-weight:700; font-size:16px; color:#fff; text-align:center}
+  .hbHp{position:relative; height:22px; background:#0b0316; border:2px solid #3a3280; overflow:hidden}
+  .hbHp i{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#ff2d55,#ff8a00)} .hbRoom.dead .hbHp i{background:linear-gradient(90deg,#20c060,#8dff9d)}
+  .hbHp b{position:relative; display:block; font-family:var(--f-px); font-size:12px; line-height:18px; text-align:center; color:#fff; text-shadow:0 1px 0 #000}
+  .hbMeta{display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 10px; font-size:12px; color:var(--dim)} .hbMeta b{color:#fff} .hbMeta b.hot{color:#ff8fa3}
+  .hbMeta .mine{color:var(--gold)} .hbMeta .critStat{color:var(--gold); cursor:pointer}
+  .hbLine{position:relative; display:flex; align-items:flex-end; gap:4px; min-height:92px; padding:4px 8px 8px; overflow-x:auto; scrollbar-width:none}
+  .hbLine::-webkit-scrollbar{display:none}
+  .hbLine .hallEmpty{margin:auto; font-size:12px; color:var(--dim); text-align:center}
+  @media (max-width:760px){
+    .hbGrid{gap:6px} .hbStage{height:150px} .hbBoss :is(svg,img.bossSprite){width:124px; height:124px} .hbShadow{width:100px}
+    .hbRoomHd{padding:5px 6px} .hbHouse{font-size:11px} .hbLock{font-size:10px} .hbName{font-size:12px}
+    .hbHp{height:18px} .hbHp b{font-size:10px; line-height:14px} .hbMeta{font-size:10px}
+    .hbLine .hf{flex-basis:56px} .hbLine .hf svg{width:34px} .hbLine .hf .dmg{font-size:13px} .hbLine .hf .nm{font-size:9px; max-width:54px}
+  }
   .hall{position:relative; padding:0; overflow:hidden}
   .hall.hurt{border-color:#ff6b86 #3a0a14 #3a0a14 #ff6b86; animation:bossAlert 1s steps(2) infinite}
   .hall.dead{border-color:#9dffc4 #0d5c2c #0d5c2c #9dffc4}

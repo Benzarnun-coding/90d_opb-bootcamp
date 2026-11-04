@@ -3634,27 +3634,38 @@ function toggleHall(id){
   el.classList.toggle("min", min);
 }
 
-/* ---- ห้องบอส 4 บ้าน: ช่องเล็ก ๆ ช่องละ 1 บ้าน ทุกคนเห็นบอสของทุกบ้าน · แตะช่อง = เปิดห้องโถงเต็มของบอสตัวนั้นด้านล่าง ---- */
+/* ---- Boss Arena: 4 ห้อง (2×2) ห้องละบ้าน ทุกคนเห็นบอสของทุกบ้าน · แต่ละห้องมีบอส + HP + นักรบ + สถานะรางวัล Hot Seat ---- */
 const bossNeed = b => { const m=(b.reward||"").match(/อย่างน้อย\s*(\d+)\s*คน/); return m?+m[1]:0; };
-function hbSelected(hb){
-  const me=meR(), ids=hb.map(b=>b.id);
-  if(S.hbSel && ids.includes(S.hbSel)) return hb.find(b=>b.id===S.hbSel);
-  return hb.find(b=>me && b.house_id===me.house) || hb[0];
+function hbRoomHTML(b){
+  const me=meR(), left=Math.max(0,b.hp-b.damage), pct=Math.min(100,b.damage/b.hp*100), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3;
+  const st=dead?"dead":hurt?"hurt":"idle", h=houseOf(b.house_id), mine=!!(me && b.house_id===me.house), need=bossNeed(b);
+  const okF=!need || b.fighters>=need, unlocked=dead && okF, bd=bossBoard(b), show=bd.slice(0,6), more=bd.length-show.length;
+  const myI=me?bd.findIndex(x=>x.r.id===me.id):-1;
+  const fighters=show.map((x,i)=>`<button class="hf${i===0?" mvp":""}${me&&x.r.id===me.id?" me":""}" data-fid="${x.r.id}" data-boss="${b.id}" aria-label="${x.r.name} ${x.hits} ดาเมจ">
+      ${i===0?'<span class="tag mvpT">MVP</span>':me&&x.r.id===me.id?'<span class="tag youT">YOU</span>':""}
+      <span class="dmg">${x.hits}</span><span class="ring"></span>${sprite(avOf(x.r),4,"normal")}<span class="nm">${x.r.name}</span></button>`).join("")
+    + (more>0?`<button class="hf more" data-boss-go aria-label="ดูนักรบทั้งหมด"><span class="px">+${more}</span><small>นักรบอีก</small></button>`:"");
+  return `<div class="hbRoom ${st}${mine?" mine":""}" data-boss="${b.id}" style="--hc:${h.color}">
+    <div class="hbRoomHd"><span class="hbHouse">${h.emoji} ${h.name}${mine?`<i>บ้านคุณ</i>`:""}</span>
+      <span class="hbLock ${unlocked?"ok":dead?"warn":""}">${unlocked?"🔓 Hot Seat ปลดล็อก":dead?"⚠ ล้มแล้ว แต่ขาดคน":"🔒 Hot Seat"}</span></div>
+    <button type="button" class="hbStage" data-boss-go aria-label="เปิดห้องบอส ${b.name}">
+      <i class="floorLines"></i><span class="hbShadow"></span>
+      <span class="hbBoss">${bossSprite(b.skin, 8, st, left/b.hp)}</span>
+    </button>
+    <div class="hbInfo">
+      <div class="hbName">${b.emoji} ${b.name}</div>
+      <div class="hbHp"><i style="width:${pct}%"></i><b>${dead?"💥 ล้มแล้ว!":`HP ${left} / ${b.hp}`}</b></div>
+      <div class="hbMeta"><span>⚔️ ผู้ร่วมตี <b>${b.fighters}${need?`/${need}`:""}</b> คน</span><span>${dead?"ล้มสำเร็จ":hurt?`<b class="hot">อีก ${left} ชิ้นล้ม!</b>`:`ดาเมจ ${b.damage}`}</span>${+b.crits?`<span class="critStat" data-crit-boss="${b.id}" tabindex="0">💥 คริ <b>${b.crits}</b> ครั้ง ⓘ</span>`:""}${myI>=0?`<span class="mine">คุณ ${bd[myI].hits} · #${myI+1}</span>`:""}</div>
+    </div>
+    <div class="hbLine">${fighters||`<div class="hallEmpty">ยังไม่มีใครตี — ส่งงานชิ้นแรกเลย!</div>`}</div>
+  </div>`;
 }
-function houseArenaHTML(hb, sel){
-  const me=meR();
-  return `<div class="hbArena bevel"><div class="hbHd"><b>🏰 BOSS ARENA · บอสประจำบ้าน</b><span>แตะช่องเพื่อดูห้องโถงของบอสแต่ละบ้าน · ทุกบ้านสู้พร้อมกัน</span></div>
-    <div class="hbGrid">${hb.map(b=>{
-      const left=Math.max(0,b.hp-b.damage), pct=Math.min(100,b.damage/b.hp*100), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3;
-      const st=dead?"dead":hurt?"hurt":"idle", h=houseOf(b.house_id), mine=!!(me && b.house_id===me.house), need=bossNeed(b);
-      const okF=!need || b.fighters>=need, unlocked=dead && okF;
-      return `<button type="button" class="hbCell ${st}${mine?" mine":""}${b.id===sel.id?" sel":""}" data-hb="${b.id}" style="--hc:${h.color}" aria-label="${h.name} ${b.name} HP ${left}/${b.hp}">
-        <span class="hbHouse">${h.emoji} ${h.name}${mine?`<i>บ้านคุณ</i>`:""}</span>
-        <span class="hbSprite">${bossSprite(b.skin, 4, st, left/b.hp)}</span>
-        <span class="hbName">${b.name}</span>
-        <span class="hbHp"><i style="width:${pct}%"></i><b>${dead?"ล้มแล้ว!":`HP ${left}/${b.hp}`}</b></span>
-        <span class="hbMeta"><span>⚔️ ${b.fighters}${need?`/${need}`:""} คน</span><span class="${unlocked?"ok":dead?"warn":""}">${unlocked?"🔓 ปลดล็อก":dead?"ขาดคน":"🔒 Hot Seat"}</span></span>
-      </button>`; }).join("")}</div></div>`;
+function houseArenaHTML(hb){
+  const wk=hb[0].week_no, dl=bossDaysLeft(hb[0]);
+  return `<div class="hbArena bevel"><div class="hbHd"><b>🏰 BOSS ARENA · บอสประจำบ้าน · WEEK ${wk}</b>
+    <span>ตัดรอบ พุธ ${S.weekCut||C.WEEK_CUTOFF_TIME||"20:30"} · เหลือ <b>${dl} วัน</b></span>
+    <button class="btn xs" data-boss-go>ห้องบอส ▸</button></div>
+    <div class="hbGrid">${hb.map(hbRoomHTML).join("")}</div></div>`;
 }
 function bossHTML(list){
   const me=meR();
@@ -3742,7 +3753,7 @@ function openFighterPop(el, pin){
   const html=fighterCardHTML(b, bd[i], i+1);
   closeFighterPop();
   if(window.innerWidth<=640){ $("bossSheetCard").innerHTML=html; $("bossSheet").hidden=false; _hallPin=el; return; }
-  const stage=el.closest(".hallStage"), pop=document.createElement("div"); pop.className="hallPop"; pop.innerHTML=html; stage.appendChild(pop);
+  const stage=el.closest(".hallStage,.hbRoom"), pop=document.createElement("div"); pop.className="hallPop"; pop.innerHTML=html; stage.appendChild(pop);
   /* วัดจากขอบเวที (ตัวนักรบอยู่ในแถวเลื่อน offsetTop จึงใช้ไม่ได้) */
   const sr=stage.getBoundingClientRect(), er=el.getBoundingClientRect(), w=pop.offsetWidth;
   const cx=er.left-sr.left+er.width/2, x=Math.max(8, Math.min(stage.clientWidth-w-8, cx-w/2));
@@ -3751,7 +3762,6 @@ function openFighterPop(el, pin){
   if(pin) _hallPin=el;
 }
 document.addEventListener("click", e=>{
-  const hc=e.target.closest(".hbCell[data-hb]"); if(hc){ S.hbSel=+hc.dataset.hb; try{ localStorage.setItem("hall."+S.hbSel,"max"); }catch(x){} renderBoss(); return; }
   const tg=e.target.closest("[data-hall-toggle]"); if(tg){ toggleHall(tg.dataset.hallToggle); return; }
   const hf=e.target.closest(".hf[data-fid]"); if(hf){ e.stopPropagation(); if(_hallPin===hf) closeFighterPop(); else openFighterPop(hf, true); return; }
   if(e.target.closest(".hallPop, #bossSheetCard")){ const a=e.target.closest("[data-prof]"); if(a){ closeFighterPop(); openProfile(a.dataset.prof); } return; }
@@ -3959,7 +3969,7 @@ function bossRoomHTML(){
 function renderBoss(){
   const all=curBosses(), has=all.length>0, gl=all.filter(b=>b.house_id==null), hb=all.filter(b=>b.house_id!=null);
   let hero="";
-  if(has){ hero=bossHTML(gl); if(hb.length){ const sel=hbSelected(hb); hero+=houseArenaHTML(hb, sel)+bossHTML([sel]); } }
+  if(has){ hero=bossHTML(gl); if(hb.length) hero+=houseArenaHTML(hb); }
   $("bossHero").hidden=!has; $("bossHero").innerHTML=hero; if(typeof closeFighterPop==="function") closeFighterPop(); closeCritTip();
   $("stBoss").hidden=!has;
   if(has){
