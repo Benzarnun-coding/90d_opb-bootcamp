@@ -5,3 +5,6 @@ backend/ops/warm-verify.log
 bgm.mp3
 bgm-battle.mp3
 bgm-boss.mp3
+
+backend/war/.env
+backend/war/out/
