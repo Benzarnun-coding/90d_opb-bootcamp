@@ -699,7 +699,7 @@ const LiveDB = (()=>{
     }
     throw new Error(label+" โหลดไม่ได้ — "+((last&&last.message)||last));
   }
-  const soft = (fn, label) => must(fn, label, 2).catch(()=>({data:[]}));
+  const soft = (fn, label) => must(fn, label, 2).catch(()=>({data:null}));      // ล้มเหลว = null (ไม่ใช่ []) → applyExtras เก็บของเดิมไว้ ไม่เขียนทับด้วยค่าว่าง
 
   /* ทยอยยิงทีละไม่กี่ตัว ห้ามยิงรวดเดียวทั้งหมด
      วัดจริง 2026-09-09: ยิง 19 query พร้อมกันแล้ว "ทุกตัว" หมดเวลาที่ 12 วินาที
@@ -899,15 +899,16 @@ const LiveDB = (()=>{
       ], 3).then(([{data:burn},{data:weakRows},{data:cups},{data:kingRows},{data:taKingRows},{data:cheerRows},
                    {data:cheerWeeks},{data:duelRows},{data:bossRows},{data:killRows},{data:reachRows},
                    {data:kudosRows},{data:sessRows},{data:ckRows},{data:holRows},{data:cheerStatRows},{data:nudgeRows},{data:hitRows},{data:buddyRows},{data:heartRows},{data:heartCountRows},{data:critRows},{data:endedRows},{data:hwRows}])=>({
-        cheerStats: cheerStatRows||[], nudges: nudgeRows||[],
-        burnIds: (burn||[]).map(b=>b.profile_id),
-        weakIds: (weakRows||[]).map(b=>b.profile_id),
-        cups: cups||[],
-        kings: (kingRows||[]).concat(taKingRows||[]),      // King ของบ้าน + King of TA (TA มีรางวัลของตัวเอง)
-        cheers: cheerRows||[], cheerWeeks: cheerWeeks||[], duels: duelRows||[],
-        bosses: bossRows||[], bossKills: killRows||[], bossHits: hitRows||[], buddies: buddyRows||[], hearts: heartRows||[], heartCounts: heartCountRows||[], critLog: critRows||[], buddiesEnded: endedRows||[], houseWeeks: hwRows||[],
-        reach: reachRows||[], kudos: kudosRows||[], holiday: holRows||[],
-        sessions: sessRows||[], myCheckins: (ckRows||[]).map(c=>c.session_id)
+        /* null = query นั้นล้มเหลว/หมดเวลา → applyExtras เก็บค่าเดิมไว้ (เดิมกลายเป็น [] แล้วเขียนทับ: XP/เลเวลหล่น, บอสหาย, ป้ายหาย จนกว่าจะรีเฟรชรอบถัดไป) */
+        cheerStats: cheerStatRows, nudges: nudgeRows,
+        burnIds: burn==null?null:burn.map(b=>b.profile_id),
+        weakIds: weakRows==null?null:weakRows.map(b=>b.profile_id),
+        cups: cups,
+        kings: (kingRows==null && taKingRows==null) ? null : (kingRows||[]).concat(taKingRows||[]),      // King ของบ้าน + King of TA (TA มีรางวัลของตัวเอง)
+        cheers: cheerRows, cheerWeeks: cheerWeeks, duels: duelRows,
+        bosses: bossRows, bossKills: killRows, bossHits: hitRows, buddies: buddyRows, hearts: heartRows, heartCounts: heartCountRows, critLog: critRows, buddiesEnded: endedRows, houseWeeks: hwRows,
+        reach: reachRows, kudos: kudosRows, holiday: holRows,
+        sessions: sessRows, myCheckins: ckRows==null?null:ckRows.map(c=>c.session_id)
       }));
       if(typeof onExtras === "function") extrasReady.then(onExtras).catch(e=>console.warn("ของประดับสนามโหลดไม่ครบ", e));
       return {
@@ -2240,8 +2241,8 @@ $("pushBtn").onclick=async()=>{
     const mult=Math.max(1,(subRes&&+subRes.crit)||1);
     $("url").value=""; $("platHint").textContent=""; $("note").value="";
     S.postedToday=true;
-    { const m=meR(); if(bossFighter(m)) myBosses().forEach(b=>{ b.damage+=mult; }); renderBoss(); }   // เลือดบอสลดทันที ของจริงตามมาตอน refresh
-    await refresh();
+    { const m=meR(); if(bossFighter(m)) myBosses().forEach(b=>{ b.damage+=mult; }); S._minGen=(refresh._gen||0)+1; renderBoss(); }   // เลือดบอสลดทันที · ทิ้งของประดับรอบเก่าที่ยังไม่เห็นงานชิ้นนี้ ของจริงตามมาตอน refreshFresh
+    await refreshFresh();
     S.submitting=false;
     const after=stats(meR());
     sprintMe();
@@ -2280,7 +2281,7 @@ $("plSave").onclick=async()=>{
   $("plSave").disabled=true;
   try{
     await DB.setPledge(curWeek(), pickPledge, S.platLimit ? pickPlats : null);
-    await refresh();
+    await refreshFresh();
     closeModal($("pledgeModal"));
     const o=optOf(pickPledge);
     toast(o.style==="flame" ? `💚 ${o.name}<br>ตัวละครติดไฟเขียวแล้ว`
@@ -2638,7 +2639,7 @@ function liveHTML(){
 document.addEventListener("click", async e=>{
   const b=e.target.closest("button[data-checkin]"); if(!b) return;
   b.disabled=true;
-  try{ await DB.checkin(+b.dataset.checkin); SFX.coin(); toast("เช็คอินแล้ว ✅ ขอให้สนุกกับคาบเรียน"); await refresh(); }
+  try{ await DB.checkin(+b.dataset.checkin); SFX.coin(); toast("เช็คอินแล้ว ✅ ขอให้สนุกกับคาบเรียน"); await refreshFresh(); }
   catch(err){ toast(err.message); b.disabled=false; }
 });
 /* ---- +1 ลอยเหนือหัวตัวเอง ---- */
@@ -2796,7 +2797,7 @@ $("drSave").onclick=async()=>{
   const av={}; AV_KEYS.forEach(k=>{ av[k]=drAv[k]; });
   if(drMode==="select"){ pickAv=av; pickColor=drAv.color; drawSelect(); $("dressModal").classList.remove("on"); return; }
   $("drSave").disabled=true;
-  try{ await DB.updateAvatar(av, drAv.color); await refresh(); $("dressModal").classList.remove("on"); toast("เปลี่ยนชุดแล้ว 👕"); }
+  try{ await DB.updateAvatar(av, drAv.color); await refreshFresh(); $("dressModal").classList.remove("on"); toast("เปลี่ยนชุดแล้ว 👕"); }
   catch(err){ toast(err.message); }
   $("drSave").disabled=false;
 };
@@ -3157,7 +3158,7 @@ $("myFeed").onclick=async e=>{
     if(v===null) return;
     const url=v.trim(); if(!url) return;
     eb.disabled=true;
-    try{ await DB.fixUrl(id, url); toast("แก้ลิงก์แล้ว 🔗"); await refresh(); renderStatus(); }
+    try{ await DB.fixUrl(id, url); toast("แก้ลิงก์แล้ว 🔗"); await refreshFresh(); renderStatus(); }
     catch(err){ toast(err.message); eb.disabled=false; }
     return;
   }
@@ -3165,7 +3166,7 @@ $("myFeed").onclick=async e=>{
   if(!confirm("ลบงานชิ้นนี้? (ส่งใหม่ได้ทีหลัง)")) return;
   b.disabled=true;
   const id = isNaN(+b.dataset.delsub) ? b.dataset.delsub : +b.dataset.delsub;
-  try{ await DB.deleteSub(id); toast("ลบแล้ว"); await refresh(); renderStatus(); }
+  try{ await DB.deleteSub(id); toast("ลบแล้ว"); await refreshFresh(); renderStatus(); }
   catch(err){ toast(err.message); b.disabled=false; }
 };
 /* แก้ชื่อตัวเองจากหน้า MY STATUS */
@@ -3176,7 +3177,7 @@ $("renameBtn").onclick=async()=>{
   const name=v.trim().toUpperCase().slice(0,10);
   if(!name) return toast("ใส่ชื่อก่อน");
   if(name===cur.name) return;
-  try{ await DB.rename(name); await refresh(); toast(`เปลี่ยนชื่อเป็น ${name} แล้ว`); }
+  try{ await DB.rename(name); await refreshFresh(); toast(`เปลี่ยนชื่อเป็น ${name} แล้ว`); }
   catch(err){ toast(err.message); }
 };
 $("myFeed").onchange=async e=>{
@@ -3194,7 +3195,7 @@ $("myFeed").onchange=async e=>{
   const s=e.target.closest("select[data-fix]"); if(!s) return;
   const id = isNaN(+s.dataset.fix) ? s.dataset.fix : +s.dataset.fix;
   s.disabled=true;
-  try{ await DB.fixPlatform(id, s.value); toast(`เปลี่ยนเป็น ${s.value} แล้ว`); await refresh(); }
+  try{ await DB.fixPlatform(id, s.value); toast(`เปลี่ยนเป็น ${s.value} แล้ว`); await refreshFresh(); }
   catch(err){ toast(err.message); }
   s.disabled=false;
 };
@@ -3221,7 +3222,7 @@ document.addEventListener("click", async e=>{
   b.disabled=true;
   try{ await DB.cheer(b.dataset.to, b.dataset.cheer); SFX.coin(); toast(`ส่ง ${b.dataset.cheer} ให้แล้ว`);
     (S.cheers=S.cheers||[]).push({from_id:meId(), to_id:b.dataset.to, emoji:b.dataset.cheer, day_index:S.today}); if(S.myCheersToday!=null) S.myCheersToday++; renderAll();   // ติ๊กภารกิจทันที เซิร์ฟเวอร์ยืนยันซ้ำตอน refresh
-    await refresh();
+    await refreshFresh();
     const r=S.runners.find(x=>x.id===b.dataset.to); if(r && $("modal").classList.contains("on")) $("mCheer").innerHTML=profileActionsHTML(r); }
   catch(err){ toast(err.message); b.disabled=false; }
 });
@@ -3316,7 +3317,7 @@ document.addEventListener("click", async e=>{
     else if(t.dataset.buddyAccept){ await DB.buddyRespond(+t.dataset.buddyAccept, true); SFX.fanfare(); toast("🤝 เป็นบัดดี้กันแล้ว!<br>วันไหนส่งงานทั้งคู่ = streak คู่ +1"); }
     else if(t.dataset.buddyDecline){ await DB.buddyRespond(+t.dataset.buddyDecline, false); toast("ไม่รับคำชวนแล้ว"); }
     else if(t.dataset.buddyEnd){ if(!confirm("เลิกเป็นบัดดี้? streak คู่จะหายไป")) { t.disabled=false; return; } await DB.buddyEnd(+t.dataset.buddyEnd); toast("เลิกเป็นบัดดี้แล้ว"); }
-    await refresh(); refreshProfileActions();
+    await refreshFresh(); refreshProfileActions();
   }catch(err){ toast(err.message); t.disabled=false; }
 });
 /* ส่งครบคู่วันนี้ → toast ครั้งเดียวต่อคู่ต่อวัน · ถึงหลัก 3/7/14/30… → ฉลองใหญ่ */
@@ -3400,7 +3401,7 @@ document.addEventListener("click", async e=>{
   const r=S.runners.find(x=>x.id===b.dataset.duel); if(!r) return;
   if(!confirm(`ท้าดวล ${r.name} 7 วัน?\nใครส่งมากกว่าชนะ ผู้แพ้ต้องใส่หมวกที่ผู้ชนะเลือกให้ 7 วัน`)) return;
   b.disabled=true;
-  try{ await DB.duelCreate(r.id); SFX.fanfare(); toast(`ส่งคำท้าให้ ${r.name} แล้ว ⚔️<br>รอเขากดรับ`); await refresh(); $("modal").classList.remove("on"); }
+  try{ await DB.duelCreate(r.id); SFX.fanfare(); toast(`ส่งคำท้าให้ ${r.name} แล้ว ⚔️<br>รอเขากดรับ`); await refreshFresh(); $("modal").classList.remove("on"); }
   catch(err){ toast(err.message); b.disabled=false; }
 });
 /* ---- สถิติดวลของแต่ละคน: ชนะ/แพ้/เสมอ + ประวัติทุกนัด (จาก S.duels ที่โหลดมาอยู่แล้ว) ---- */
@@ -3472,7 +3473,7 @@ document.addEventListener("click", async e=>{
     else await DB.duelUpdate(id,{status:act});
     if(act==="active"){ SFX.fanfare(); toast("รับคำท้าแล้ว ⚔️ เริ่มนับตั้งแต่วันนี้ 7 วัน"); }
     if(act==="done"){ SFX.fanfare(); }
-    await refresh();
+    await refreshFresh();
     if(act==="done"){ const d=(S.duels||[]).find(x=>x.id===id); if(d){ const me=meId(); toast(d.winner===me?"🏆 คุณชนะ! เลือกหมวกให้ผู้แพ้ได้เลย":d.winner?"แพ้แล้ว 😵 ต้องใส่หมวกที่เขาเลือก 7 วัน":"เสมอ ไม่มีใครต้องใส่หมวก"); } }
     if(act==="prize"){ toast("ส่งหมวกให้ผู้แพ้แล้ว 😈"); }
     if(act==="declined"){ toast("ปฏิเสธคำท้าแล้ว"); }
@@ -4191,23 +4192,28 @@ function computeKingsNow(){
 /* เติมของประดับสนามที่ตามมาทีหลัง แล้ววาดใหม่อีกรอบ */
 function applyExtras(e){
   if(!e) return;
+  /* ค่าที่ query ล้มเหลวมาเป็น null/undefined → เก็บของเดิม · ตารางที่ว่างจริงมาเป็น [] → เขียนทับตามจริง
+     (เดิมล้มเหลวกลายเป็น [] แล้วเขียนทับ ทำให้เลเวลหล่น/บอสหาย/ป้ายหายหลังกดส่งตอนฐานข้อมูลช้า จนกว่าจะรีเฟรชใหม่) */
+  const pick=(nu,old,def)=>Array.isArray(nu)?nu:(old!==undefined&&old!==null?old:def);
+  const pickNE=(nu,old)=>(Array.isArray(nu)&&nu.length)?nu:pick(null,old,[]);     // ตัวนี้ว่าง = ถือว่ายังไม่มี → เก็บของเดิม (บอส/ตารางที่ไม่ควรว่างกลางสัปดาห์)
   /* โหมดทดลองคิด burnout/weak เองใน computeStats ไม่มีสองก้อนนี้มา จึงต้องไม่ไปล้างของเขา */
-  if(Array.isArray(e.burnIds) || Array.isArray(e.weakIds)) markStyles(e.burnIds, e.weakIds);
-  S.cups=e.cups||[];
-  S.kings=e.kings||[];                        // ประวัติ King of the Week (สัปดาห์ที่จบแล้ว) จากเซิร์ฟเวอร์
-  const keep=(nu,old)=>(Array.isArray(nu)&&nu.length)?nu:(old&&old.length?old:(nu||[]));
-  S.cheers=keep(e.cheers,S.cheers); S.cheerWeeks=e.cheerWeeks||[]; S.duels=e.duels||[];
-  S.nudges=e.nudges||[];
+  if(Array.isArray(e.burnIds) && Array.isArray(e.weakIds)) markStyles(e.burnIds, e.weakIds);
+  S.cups=pick(e.cups,S.cups,[]);
+  S.kings=pick(e.kings,S.kings,[]);           // ประวัติ King of the Week (สัปดาห์ที่จบแล้ว) จากเซิร์ฟเวอร์
+  S.cheers=pickNE(e.cheers,S.cheers); S.cheerWeeks=pick(e.cheerWeeks,S.cheerWeeks,[]); S.duels=pick(e.duels,S.duels,[]);
+  S.nudges=pick(e.nudges,S.nudges,[]);
   if(Array.isArray(e.buddies)) S.buddies=e.buddies;
-  S.hearts=e.hearts||[]; S.heartN={}; (e.heartCounts||[]).forEach(x=>{ S.heartN[x.profile_id]=+x.n; });
+  if(Array.isArray(e.hearts)) S.hearts=e.hearts; else if(!S.hearts) S.hearts=[];
+  if(Array.isArray(e.heartCounts)){ S.heartN={}; e.heartCounts.forEach(x=>{ S.heartN[x.profile_id]=+x.n; }); } else if(!S.heartN) S.heartN={};
   setTimeout(maybeShowHeart, 600);
-  S.cheerStats=null; if(Array.isArray(e.cheerStats) && e.cheerStats.length){ S.cheerStats={}; e.cheerStats.forEach(x=>{ S.cheerStats[x.profile_id]=x; }); }
-  S.bosses=keep(e.bosses,S.bosses); S.bossKills=e.bossKills||[]; S.bossHits=keep(e.bossHits,S.bossHits);
-  S.houseWeeks=keep(e.houseWeeks,S.houseWeeks); S.critLog=keep(e.critLog,S.critLog); S.buddiesEnded=keep(e.buddiesEnded,S.buddiesEnded);
-  S.reach={};   (e.reach||[]).forEach(r=>{ S.reach[r.profile_id]=r; });
-  S.kudos={};   (e.kudos||[]).forEach(k=>{ S.kudos[k.profile_id]=+k.n; });
-  S.holiday={}; (e.holiday||[]).forEach(k=>{ S.holiday[k.profile_id]=+k.n; });
-  S.sessions=e.sessions||[]; S.myCheckins=new Set(e.myCheckins||[]);
+  if(Array.isArray(e.cheerStats)){ S.cheerStats=null; if(e.cheerStats.length){ S.cheerStats={}; e.cheerStats.forEach(x=>{ S.cheerStats[x.profile_id]=x; }); } }
+  S.bosses=pickNE(e.bosses,S.bosses); S.bossKills=pick(e.bossKills,S.bossKills,[]); S.bossHits=pickNE(e.bossHits,S.bossHits);
+  S.houseWeeks=pickNE(e.houseWeeks,S.houseWeeks); S.critLog=pickNE(e.critLog,S.critLog); S.buddiesEnded=pickNE(e.buddiesEnded,S.buddiesEnded);
+  if(Array.isArray(e.reach)){ S.reach={}; e.reach.forEach(r=>{ S.reach[r.profile_id]=r; }); }
+  if(Array.isArray(e.kudos)){ S.kudos={}; e.kudos.forEach(k=>{ S.kudos[k.profile_id]=+k.n; }); }
+  if(Array.isArray(e.holiday)){ S.holiday={}; e.holiday.forEach(k=>{ S.holiday[k.profile_id]=+k.n; }); }
+  if(Array.isArray(e.sessions)) S.sessions=e.sessions;
+  if(Array.isArray(e.myCheckins)) S.myCheckins=new Set(e.myCheckins);
   computeKingsNow();
   renderAll();
   duelWatch();
@@ -4215,22 +4221,39 @@ function applyExtras(e){
 
 /* โหลดใหม่ทั้งสนาม — กันโหลดซ้อน เพราะ realtime สั่งมารัว ๆ ตอนไลฟ์
    ถ้ามีคำสั่งเข้ามาระหว่างกำลังโหลด จะจำไว้แล้วโหลดอีกรอบเดียวตอนจบ */
+/* ของประดับ (extras) ตามมาทีหลังชุดหลักและมาไม่เรียงลำดับ: รอบเก่าที่ช้ากว่าอาจมาถึงหลังรอบใหม่แล้วเขียนทับด้วยข้อมูลเก่า
+   (ดาเมจบอสไม่ขึ้น / เลเวลไม่ตรง จนกว่าจะรีเฟรชเอง) → ติดเลขรุ่นให้แต่ละรอบ แล้วรับเฉพาะรุ่นที่ใหม่กว่าที่รับไปแล้ว และไม่เก่ากว่ารอบหลังกดส่งงาน */
+function applyExtrasGen(gen, e){
+  if(gen < (S._extGen||0) || gen < (S._minGen||0)) return;
+  S._extGen = gen; applyExtras(e);
+}
 async function refresh(){
-  if(refresh._busy){ refresh._again=true; return; }
+  if(refresh._busy){ refresh._again=true; return refresh._p; }
   refresh._busy=true;
-  try{
-    const d=await DB.fetchAll(applyExtras);        // ของประดับตามมาทีหลัง วาดซ้ำเองตอนถึง
-    S.today=d.today; S.me=S.spectator?null:d.me; S.runners=d.runners; S.subs=d.subs; S.postedToday=!!d.postedToday;
-    S.todayCount=d.todayCount||0; S.todaySubs=d.todaySubs||[]; S.myCheersToday=d.myCheersToday==null?null:d.myCheersToday;
-    S.started = d.started !== false; S.daysUntil = d.daysUntil||0; S.startDate = d.startDate||null;
-    if(DB.mode==="demo"){ S.runners.forEach(r=>{ r.st=computeStats(r); }); applyExtras(d); }  // โหมดทดลองคำนวณในเครื่อง ได้ครบมาพร้อมกันอยู่แล้ว
-    computeKingsNow();
-    S.lastPass=trackOvertakes();
-    renderAll();
-  } finally {
-    refresh._busy=false;
-    if(refresh._again){ refresh._again=false; setTimeout(()=>refresh().catch(e=>console.warn("โหลดรอบตามไม่ผ่าน", e)), 300); }
-  }
+  const gen=refresh._gen=(refresh._gen||0)+1;
+  refresh._p=(async()=>{
+    try{
+      const d=await DB.fetchAll(e=>applyExtrasGen(gen,e));        // ของประดับตามมาทีหลัง วาดซ้ำเองตอนถึง
+      S.today=d.today; S.me=S.spectator?null:d.me; S.runners=d.runners; S.subs=d.subs; S.postedToday=!!d.postedToday;
+      S.todayCount=d.todayCount||0; S.todaySubs=d.todaySubs||[]; S.myCheersToday=d.myCheersToday==null?null:d.myCheersToday;
+      S.started = d.started !== false; S.daysUntil = d.daysUntil||0; S.startDate = d.startDate||null;
+      if(DB.mode==="demo"){ S.runners.forEach(r=>{ r.st=computeStats(r); }); applyExtras(d); }  // โหมดทดลองคำนวณในเครื่อง ได้ครบมาพร้อมกันอยู่แล้ว
+      computeKingsNow();
+      S.lastPass=trackOvertakes();
+      renderAll();
+    } finally {
+      refresh._busy=false;
+      if(refresh._again){ refresh._again=false; setTimeout(()=>refresh().catch(e=>console.warn("โหลดรอบตามไม่ผ่าน", e)), 300); }
+    }
+  })();
+  return refresh._p;
+}
+/* โหลดรอบใหม่ที่เริ่ม "หลัง" เรียก (ใช้หลังกดส่งงาน) — ถ้ากำลังโหลดอยู่ รอให้จบก่อนแล้วเริ่มรอบใหม่ แทนที่จะคืนค่าทันทีแล้วใช้ข้อมูลเก่า */
+async function refreshFresh(){
+  if(refresh._busy){ try{ await refresh._p; }catch(e){} }
+  refresh._again=false;
+  S._minGen=(refresh._gen||0)+1;           // ทิ้งของประดับที่เริ่มโหลดก่อนจุดนี้ (ยังไม่เห็นงานที่เพิ่งส่ง)
+  return refresh();
 }
 /* โหมดคนดู — ไม่ต้องล็อกอิน เห็นสนามแบบเรียลไทม์ แต่ส่งงานไม่ได้ (ฐานข้อมูลกันอยู่แล้ว)
    เปิดลิงก์ #watch ไปฉายบนจอในห้องเรียนได้เลย */
