@@ -2162,13 +2162,17 @@ $("authBtn").onclick=async()=>{
 $("pass").onkeydown=e=>{ if(e.key==="Enter") $("authBtn").click(); };
 /* กด Enter ในช่องกรอกหลัก = กดปุ่มถัดไป (เดิมไม่มี form กด Enter แล้วเงียบ) */
 [["url","pushBtn"],["myName","joinBtn"],["email","authBtn"]].forEach(([i,b])=>{ const el=$(i); if(el) el.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $(b).click(); } }; });
+/* ชื่อบนสนามถูกแปะลงหน้าเว็บตรง ๆ หลายจุด → ห้ามมีอักขระที่เป็น HTML · ตัดที่ 10 "ตัวอักษร" นับเป็นจุดรหัส (ฐานข้อมูลนับแบบนี้) ไม่ใช่ UTF-16 ที่หั่นอีโมจิครึ่งตัวได้ */
+const NAME_BAD=/[<>"'`\\]/;
+const cleanName=v=>Array.from((v||"").trim().toUpperCase()).slice(0,10).join("").trim();
 $("joinBtn").onclick=async()=>{
   const nm=$("myName").value.trim();
   if(!nm) return toast("ใส่ชื่อก่อน");
+  if(NAME_BAD.test(nm)) return toast("ชื่อห้ามมีเครื่องหมาย < > \" ' หรือ `");
   $("joinBtn").disabled=true;
   try{
     /* handle ไม่ต้องกรอกแล้ว ฐานข้อมูลเติมให้จากอีเมลที่ล็อกอิน */
-    await DB.createProfile({name:nm.toUpperCase().slice(0,10),
+    await DB.createProfile({name:cleanName(nm),
       color:pickColor, avatar:pickAv, joined:ALL_SPRINTS, house:1+((Date.now())%4)});
   }catch(err){ toast(err.message); $("joinBtn").disabled=false; return; }
   /* โปรไฟล์สร้างแล้ว ถ้าโหลดสนามพลาด (ฐานข้อมูลเย็น) ต้องให้ลองโหลดใหม่ ไม่ใช่ให้กดเข้าร่วมซ้ำจนเจอ "มีโปรไฟล์อยู่แล้ว" */
@@ -2442,6 +2446,29 @@ function trackOvertakes(){
 
 /* ---- PWA: ลงทะเบียน service worker + ปุ่มติดตั้ง ---- */
 if("serviceWorker" in navigator && location.protocol==="https:"){ navigator.serviceWorker.register("/sw.js").catch(()=>{}); }
+/* คนที่เปิดแอปค้างข้าม deploy จะถือโค้ดรุ่นเก่า (เช่น เห็นบอสตัวใหม่เป็นมังกร) → เช็ครุ่นเป็นระยะ แล้วชวนรีเฟรช
+   รุ่นของหน้านี้ = รุ่น sw.js ที่อ่านได้ตอนเปิดหน้า · ถ้ารุ่นบนเซิร์ฟเวอร์เปลี่ยนทีหลัง = มี deploy ใหม่ */
+(function versionWatch(){
+  if(location.protocol!=="https:" || !window.fetch) return;
+  let base=null, shown=false;
+  const ver=async()=>{ try{ const t=await fetch("/sw.js?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/CACHE\s*=\s*"([^"]+)"/); return m?m[1]:null; }catch(e){ return null; } };
+  const check=async()=>{
+    if(shown || document.visibilityState!=="visible") return;
+    const v=await ver(); if(!v) return;
+    if(base===null){ base=v; return; }
+    if(v!==base){ shown=true; showUpdateBar(); }
+  };
+  function showUpdateBar(){
+    const b=document.createElement("div"); b.id="updBar"; b.setAttribute("role","status");
+    b.style.cssText="position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9998;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:10px;padding:10px 14px;background:#2a2468;color:#fff;border:3px solid #a79dff;box-shadow:0 6px 0 rgba(0,0,0,.5);font:14px/1.3 var(--f-th,sans-serif)";
+    b.innerHTML='<span>✨ มีเวอร์ชันใหม่แล้ว</span><button type="button" style="font:inherit;font-weight:700;padding:6px 12px;background:#ffd23f;color:#2a1a00;border:0;cursor:pointer">รีเฟรช</button><button type="button" aria-label="ปิด" style="font:inherit;background:none;border:0;color:#cfc9ff;cursor:pointer;padding:4px">✕</button>';
+    b.children[1].onclick=()=>location.reload();
+    b.children[2].onclick=()=>b.remove();
+    document.body.appendChild(b);
+  }
+  check(); setInterval(check, 10*60e3);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") check(); });
+})();
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredInstall=e; $("installBtn").hidden=false; });
 window.addEventListener("appinstalled", ()=>{ $("installBtn").hidden=true; toast("ติดตั้งแอปแล้ว 📲 เปิดจากหน้าจอโฮมได้เลย"); });
@@ -3174,7 +3201,9 @@ $("renameBtn").onclick=async()=>{
   const cur=meR(); if(!cur) return;
   const v=prompt("ชื่อใหม่บนสนาม (ไม่เกิน 10 ตัวอักษร ห้ามซ้ำกับคนอื่น)", cur.name);
   if(v===null) return;
-  const name=v.trim().toUpperCase().slice(0,10);
+  if(v.trim().toUpperCase()===cur.name) return;
+  if(NAME_BAD.test(v)) return toast("ชื่อห้ามมีเครื่องหมาย < > \" ' หรือ `");
+  const name=cleanName(v);
   if(!name) return toast("ใส่ชื่อก่อน");
   if(name===cur.name) return;
   try{ await DB.rename(name); await refreshFresh(); toast(`เปลี่ยนชื่อเป็น ${name} แล้ว`); }
