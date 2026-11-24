@@ -107,9 +107,9 @@ window.CFG = {
     { url:"https://cdn.jsdelivr.net/gh/Benzarnun-coding/90d_opb-bootcamp@cafb4a1b69bf9094c8804b0aff7a41fad1e0756d/music/cozy-cafe-moments.mp3", title:"Cozy Cafe Moments", credit:"DesiFreeMusic · Pixabay" },
   ],
   /* 🎁 Wrapped (สรุป 90 วัน): ปิดไว้ · นักเรียนจะเห็นแบนเนอร์ก็ต่อเมื่อตั้งเป็น true (ต้อง deploy) และหัวหน้าโค้ชเปิดสวิตช์ในหน้า admin ด้วย */
-  WRAPPED_ENABLED: false,
+  WRAPPED_ENABLED: true,   // 16 พ.ย.: เปิดฝั่งเว็บไว้ (Benz ตกลง) · นักเรียนยังไม่เห็นจนกว่าหัวหน้าโค้ชกด "เปิดให้นักเรียนดู" ในหน้า admin + คำนวณสถิติแล้ว
   /* เพลงตอนดู Wrapped (ซึ้ง ๆ เล่นวน เบาลงตอนปิด) · ใส่ชื่อไฟล์ mp3 ที่รากเว็บ เช่น "wrapped-bgm.mp3" แล้วเพิ่มไฟล์ใน zip · ว่างไว้ = ไม่มีเพลง */
-  WRAPPED_BGM_URL: "https://cdn.jsdelivr.net/gh/Benzarnun-coding/90d_opb-bootcamp@63e76c6/music/wrapped-nostalgic.mp3",
+  WRAPPED_BGM_URL: "music/wrapped-nostalgic.mp3",
   WRAPPED_BGM_TITLE: "Nostalgic · NastelBom (Pixabay Content License)",
   WRAPPED_BGM_VOLUME: 0.18,                     // เบามาก ฟังเป็นฉากหลัง · สไลด์จดหมาย/สรุปดังขึ้นอีกเล็กน้อย (x1.5)
   BGM_VOLUME: 0.2,                              // ความดังเริ่มต้น (0–1) เบา ๆ ไม่หนวกหู · เพลงดวล/บอสถูกลดลงอีก 40% ให้เท่ากับเพลงชิล

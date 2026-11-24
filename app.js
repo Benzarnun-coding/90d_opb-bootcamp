@@ -801,7 +801,11 @@ const LiveDB = (()=>{
       /* ---- ชุดที่ 1: ขาดไม่ได้ ต้องได้ครบถึงจะเปิดสนาม แค่ 4 ตัว ---- */
       const [{data:co},{data:board},{data:feed},{data:pls}]=await pool([
         ()=>must(()=>sb.from("cohort").select("*").eq("id",1).single(), "cohort"),
-        ()=>must(()=>sb.from("v_leaderboard").select("*"), "กระดานคะแนน"),
+        /* 080: อ่านกระดานที่คำนวณไว้ล่วงหน้า (mv_leaderboard อัปเดตทุก 15 วิ) · ยังไม่มี = อ่าน v_leaderboard ตัวเต็ม */
+        ()=>must(async()=>{ if(!S._noMv){ const r=await sb.from("mv_leaderboard").select("*");
+              if(!r.error && Array.isArray(r.data) && r.data.length) return r;
+              if(r.error && /mv_leaderboard|does not exist|schema cache|relation/i.test(r.error.message)) S._noMv=true; }
+            return sb.from("v_leaderboard").select("*"); }, "กระดานคะแนน"),
         ()=>soft(()=>sb.from("v_feed").select("*").limit(50), "v_feed"),
         ()=>uidNow ? soft(()=>sb.from("pledges").select("week_no,target").eq("profile_id",uidNow), "pledges") : Promise.resolve({data:[]})
       ], 4);
@@ -1125,8 +1129,8 @@ function loaderStart(){
   clearInterval(_ldTimer);
   _ldTimer=setInterval(()=>{
     const s=Math.round((Date.now()-t0)/1000), m=$("ldMsg"); if(!m) return;
-    if(s>=8)  m.textContent="กำลังปลุกเซิร์ฟเวอร์… ("+s+" วิ)";
-    if(s>=20) m.textContent="เซิร์ฟเวอร์เพิ่งตื่น รอบแรกช้าหน่อย… ("+s+" วิ)";
+    if(s>=8)  m.textContent="กำลังโหลดข้อมูล… ("+s+" วิ)";
+    if(s>=20) m.textContent="คนเข้าเยอะ กำลังโหลด… ("+s+" วิ)";
   }, 1000);
 }
 function loaderFail(msg, retry){
@@ -1221,8 +1225,10 @@ function renderPledge(){
       + '<div class="pledgeTxt"><span class="big normal">จบ ' + TOTAL + ' วันแล้ว</span><br>'
       + 'ปล่อยไปทั้งหมด ' + st.contents + ' ชิ้น'
       + (hit ? ' · ครบเป้า ' + FINISH + ' ชิ้น' : ' จากเป้า ' + FINISH)
-      + '<br><span style="color:var(--dim)">ใบประกาศอยู่ที่หน้า MY STATUS กดแชร์ได้เลย</span></div>'
-      + '<button class="btn gold" style="padding:13px 18px" onclick="showPage(&quot;pgStatus&quot;)">🎓 ดูใบประกาศ</button>';
+      + (certShow()
+          ? '<br><span style="color:var(--dim)">ใบประกาศอยู่ที่หน้า MY STATUS กดแชร์ได้เลย</span></div>'
+            + '<button class="btn gold" style="padding:13px 18px" onclick="showPage(&quot;pgStatus&quot;)">🎓 ดูใบประกาศ</button>'
+          : '<br><span style="color:var(--dim)">' + (lateOpen() ? 'ยังส่งงานเก็บได้ถึง 31 ธ.ค. · ' : '') + 'ใบประกาศออกเมื่อผ่านครบ 4 ข้อ (ดูการ์ด 🏁 FINAL หน้าสนาม)</span></div>');
     return;
   }
   const st=stats(r), cw=curWeek();
@@ -1296,7 +1302,7 @@ function renderPledge(){
   const d=myDuel(); const needAct = d && ((d.status==="pending" && d.opponent===r.id) || (d.status==="done" && d.winner===r.id && d.prize_hat==null));
   const key="pledgeOpen."+r.id; let open=false; try{ open=localStorage.getItem(key)==="1"; }catch(e){}
   if(needAct) open=true;
-  const bossList=(S.bosses||[]).filter(b=>b.week_no===cw && (b.house_id==null || b.house_id===r.house));
+  const bossList=(S.bosses||[]).filter(b=>b.week_no===cw && (b.house_id==null || b.house_id===r.house)).map(bv);
   const chips = bossList.map(b=>`<span class="pchip ${b.hp-b.damage<=b.hp*.3&&b.damage<b.hp?"hot":""}">${b.damage>=b.hp?"💥 บอสล้มแล้ว":`👹 บอส HP ${Math.max(0,b.hp-b.damage)}/${b.hp}`}</span>`).join("")
     + (d ? `<span class="pchip hot">⚔️ ${d.status==="pending"?"รอรับคำท้า":d.status==="active"?`ดวล ${d.challenger===r.id?d.challenger_score:d.opponent_score}:${d.challenger===r.id?d.opponent_score:d.challenger_score}`:"เลือกหมวกให้ผู้แพ้"}</span>` : "")
     + (cheersToday(r.id).length ? `<span class="pchip">👏 ${cheersToday(r.id).length}</span>` : "");
@@ -1905,24 +1911,24 @@ function shareTextOf(){
 }
 async function renderStatus(){
   const r=meR(); if(!r) return;
-  document.fonts.ready.then(function(){ finished() ? drawCert() : drawCard(); });
+  document.fonts.ready.then(function(){ certShow() ? drawCert() : drawCard(); });
   const s=stats(r), h=houseOf(r.house);
   const rp=rankPair(r);                                    // กลุ่มเดียวกับสกอร์บอร์ด ตัวตั้งกับตัวหารต้องเป็นกลุ่มเดียวกัน
-  (finished() ? drawCert() : drawCard());
-  $("shTitle").textContent = (finished() ? "🎓 ใบประกาศ · " : "") + r.name + " · " + (r.house ? h.emoji + " " + h.name : "🎓 หัวหน้าโค้ช");
+  (certShow() ? drawCert() : drawCard());
+  $("shTitle").textContent = (certShow() ? "🎓 ใบประกาศ · " : "") + r.name + " · " + (r.house ? h.emoji + " " + h.name : "🎓 หัวหน้าโค้ช");
   $("shSub").textContent=`อันดับ ${rp.all} จาก ${rp.allN} คน · ปล่อยไปแล้ว ${s.contents} จาก ${FINISH} ชิ้น ใน ${s.activeDays} วัน`
     + (s.contents>=FINISH ? ` · ถึงเส้นชัยแล้ว 🏆` : ` · เหลืออีก ${FINISH-s.contents}`);
   $("shStats").innerHTML=[
     [`CONTENTS / ${FINISH}`, s.contents],["วันที่ปล่อยงาน", s.activeDays],
     ["STREAK สัปดาห์", s.weekStreak],["ห่างจากเป้า", (s.pace>0?"+":"")+s.pace]
   ].map(([l,v])=>`<div class="statBox"><b>${v}</b><span>${l}</span></div>`).join("");
-  $("shareText").value = finished() ? certText() : shareTextOf();
+  $("shareText").value = certShow() ? certText() : shareTextOf();
   $("mMap").innerHTML=`<div class="noJoin">กำลังโหลด…</div>`;
   $("shBadges").innerHTML = S.myDet ? badgesHTML(earnedBadges(r,S.myDet), true) : "";
   try{ const det=await DB.detail(r); S.myDet=det; $("mMap").innerHTML=mapHTML(r, det.byDay);
     $("shBadges").innerHTML=badgesHTML(earnedBadges(r,det), true);
     renderMyFeed(det.recent||[]);
-    (finished() ? drawCert() : drawCard());          // วาดใหม่ให้มีป้ายบนการ์ด
+    (certShow() ? drawCert() : drawCard());          // วาดใหม่ให้มีป้ายบนการ์ด
   }catch(e){ console.error(e); $("mMap").innerHTML=`<div class="noJoin">โหลดแผนที่ไม่สำเร็จ</div>`; }
 }
 function canvasBlob(){
@@ -2014,7 +2020,7 @@ function renderHud(){
      เซิร์ฟเวอร์กันอยู่แล้ว แต่บอกล่วงหน้าดีกว่าปล่อยให้กดแล้วเด้ง error */
   const joinedNow = inOvertime() ? r.joined.length > 0 : joinedIn(r, curSp());
   const blocked = !S.started ? "▶ รุ่นยังไม่เปิด"
-                : finished()  ? "▶ จบหลักสูตรแล้ว"
+                : finished() && !lateOpen() ? "▶ ปิดรับงานแล้ว"
                 : !joinedNow  ? "▶ ไม่ได้ลงสปรินต์นี้" : null;
   $("pushBtn").disabled = !!blocked;
   $("pushBtn").textContent = blocked || "▶ SUBMIT";
@@ -2034,7 +2040,7 @@ function renderAll(){
   try{ crit10Init(); }catch(e){}
   /* แถบเตือนโหมดทดลอง — กันคนเข้าใจผิดว่าส่งงานจริงแล้ว */
   $("demoBar").style.display = DB.mode==="demo" ? "" : "none";
-  renderFilters(); renderPledge(); renderBoss(); renderTrack(); renderFeed(); renderHud(); renderQuests();
+  renderFilters(); renderPledge(); renderBoss(); try{ renderFinal(); }catch(e){ console.error(e); } try{ renderWar(); }catch(e){ console.error(e); } renderTrack(); renderFeed(); renderHud(); renderQuests();
   if($("pgBoard").classList.contains("on")) renderBoard();
   if($("pgStatus").classList.contains("on")) renderStatus();
 }
@@ -2499,7 +2505,7 @@ function myEvents(){
     if(d.status==="done" && d.winner===id && d.prize_hat==null) ev.push({k:"dw"+d.id, i:"🏆", t:`คุณชนะดวลกับ ${other}!`, s:"เลือกหมวกให้ผู้แพ้ที่การ์ดเป้า", go:()=>showPage("pgRace")});
     if(d.status==="done" && d.winner && d.winner!==id && d.prize_hat!=null && S.today<=d.end_day+7) ev.push({k:"dl"+d.id, i:"😵", t:`แพ้ดวล ${other} — ใส่หมวกที่เขาเลือกอีก ${d.end_day+7-S.today+1} วัน`, s:"", go:()=>showPage("pgStatus")});
   });
-  (S.bosses||[]).filter(b=>b.week_no===cw && (b.house_id==null||b.house_id===me.house)).forEach(b=>{
+  (S.bosses||[]).filter(b=>b.week_no===cw && (b.house_id==null||b.house_id===me.house)).map(bv).forEach(b=>{
     if(b.damage<b.hp && new Date().getHours()>=20) ev.push({k:"bd"+b.id+"-"+S.today, i:b.emoji||"👹", t:`สถานะบอสวันนี้: ${b.name} HP ${b.hp-b.damage}/${b.hp}`, s:`โดนไปแล้ว ${b.damage} จาก ${b.fighters} คน · แตะเพื่อเซฟรูปแชร์`, go:()=>{ showPage("pgRace"); openBossRoom(); }});
     if(b.damage>=b.hp) ev.push({k:"bk"+b.id, i:"💥", t:`ล้มบอส ${b.name} แล้ว!`, s:"ทุกคนที่ส่งงานสัปดาห์นี้ได้ป้าย BOSS SLAYER", go:()=>showPage("pgRace")});
     else if(b.hp-b.damage<=Math.ceil(b.hp*0.2)) ev.push({k:"bh"+b.id+b.damage, i:"👹", t:`บอส ${b.name} เหลือ HP ${b.hp-b.damage}`, s:"อีกนิดเดียว ส่งงานช่วยบ้าน!", go:()=>showPage("pgRace")});
@@ -3010,7 +3016,7 @@ function bgmApplyVol(instant){
 function bgmMode(){
   const cw=curWeek(), lim=+C.BGM_BOSS_HP||200;
   /* "ใกล้ล้ม" = เหลือต่ำกว่า BGM_BOSS_HP และไม่เกิน 30% ของเลือดเต็ม (บอสตัวเล็กในโหมดทดลองจะได้ไม่ติดเพลงบอสตลอด) */
-  if((S.bosses||[]).some(b=>b.week_no===cw && b.damage<b.hp && (b.hp-b.damage)<lim && (b.hp-b.damage)<=b.hp*.3)) return "boss";
+  if((S.bosses||[]).map(bv).some(b=>b.week_no===cw && b.damage<b.hp && (b.hp-b.damage)<lim && (b.hp-b.damage)<=b.hp*.3)) return "boss";
   const me=meId && meId(); const d=me ? duelOf(me) : null;
   if(d && d.status==="active") return "battle";
   return "calm";
@@ -3604,7 +3610,9 @@ function starBoardHTML(){
 function curBosses(){
   const me=meR(), cw=curWeek(), mh=me?me.house:-1;
   const rank=b=>b.house_id==null?0:b.house_id===mh?1:2+b.house_id;
-  return (S.bosses||[]).filter(b=>b.week_no===cw).sort((a,c)=>rank(a)-rank(c)||a.id-c.id);
+  /* บอสที่ยังมีชีวิตขึ้นก่อนบอสที่ล้มแล้ว (16 พ.ย.: มังกรร่างแรกที่ล้มแล้วบังร่างสุดท้ายอยู่ด้านบน) */
+  const gone=b=>+b.damage>=+b.hp?1:0;
+  return (S.bosses||[]).filter(b=>b.week_no===cw).sort((a,c)=>rank(a)-rank(c)||gone(a)-gone(c)||a.id-c.id);
 }
 /* บอสที่ "ดาเมจของฉันไหลเข้า" = บอสรวม + บอสบ้านตัวเอง (ใช้กับเลือดที่ลดทันทีตอนส่งงานและป๊อปคริ) */
 function myBosses(){ const me=meR(); return curBosses().filter(b=>b.house_id==null || (me && b.house_id===me.house)); }
@@ -3640,8 +3648,6 @@ function bossTitles(bd){
     combo && {k:"combo", i:"⚡", t:"คอมโบแรงสุด", n:names(combo.who), v:`${combo.v} ชิ้นในวันเดียว`},
     grind && {k:"grind", i:"🗓️", t:"ตีไม่หยุด", n:names(grind.who), v:`ตีมาแล้ว ${grind.v} วัน`},
     (()=>{ const m=Math.max(1,...bd.map(x=>x.bestCrit||1)); if(m<2) return null; const w=bd.filter(x=>x.bestCrit===m); return {k:"crit", i:"💥", t:"CRITICAL แรงสุด", n:names(w), v:`ติด ×${m}`}; })(),
-    fb    && {k:"first", i:"🩸", t:"FIRST BLOOD", n:fb.r.name, v:"ดาเมจแรกของบอส"},
-    lh    && {k:"last",  i:"💥", t:"LAST HIT", n:lh.r.name, v:"ตีดาเมจสุดท้ายจนบอสล้ม"}
   ].filter(Boolean);
 }
 const bossDaysLeft = b => S.weekEndsAt ? Math.max(0, Math.ceil((S.weekEndsAt-Date.now())/864e5)) : Math.max(0, weekEnd(b.week_no)-S.today+1);
@@ -3697,9 +3703,31 @@ function houseArenaHTML(hb){
     <button class="btn xs" data-boss-go>ห้องบอส ▸</button></div>
     <div class="hbGrid">${hb.map(hbRoomHTML).join("")}</div></div>`;
 }
+/* บอสที่แจกหนังสือตามด่าน (075): ข้อความรางวัลเขียนว่า "หนังสือ N เล่ม — ทุก X ดาเมจ" → ขีดด่านบนแถบ HP + บอกระยะถึงด่านถัดไป */
+function bossMiles(b){
+  const t=b.reward||"", ev=t.match(/ทุก\s*([\d,]+)\s*ดาเมจ/), nb=t.match(/หนังสือ\s*(\d+)\s*เล่ม/);
+  const every=ev?+ev[1].replace(/,/g,""):0; if(!every || !b.hp) return null;
+  const n=Math.min(nb?+nb[1]:99, Math.floor(b.hp/every)); if(n<1) return null;
+  const marks=Array.from({length:n},(_,i)=>(i+1)*every), k=marks.findIndex(m=>b.damage<m);
+  return {every, n, marks, next:k<0?null:{k:k+1, at:marks[k], left:marks[k]-b.damage}};
+}
+function bossMilesHTML(b){
+  const ms=bossMiles(b); if(!ms) return "";
+  return `<div class="hallMiles" aria-label="ด่านจับสลากหนังสือ">${ms.marks.map((m,i)=>`<span class="ml${b.damage>=m?" got":""}" style="left:${m/b.hp*100}%" title="ด่านที่ ${i+1}: ${m} ดาเมจ"><em>📖</em><small>${m}</small></span>`).join("")}</div>`;
+}
+/* มังกรหลายร่าง: ข้อความรางวัลมี "ร่างละ N HP" → นักเรียนเห็นทีละร่าง (HP x/N) ไม่เห็นเลือดรวม ไม่รู้ว่ามีกี่ร่าง
+   ฐานข้อมูลยังเก็บ HP รวม · ล้มครบ N ดาเมจ = จับสลากหนังสือ 1 เล่ม (075 book_every) · ล้มร่างสุดท้าย = บอสล้มจริง */
+function bossForms(b){
+  const m=(b.reward||"").match(/ร่างละ\s*([\d,]+)\s*HP/), size=m?+m[1].replace(/,/g,""):0;
+  if(!size || !b.hp || b.hp<=size) return null;
+  const n=Math.ceil(b.hp/size), dead=b.damage>=b.hp, k=dead?n:Math.min(n, Math.floor(b.damage/size)+1);
+  return {size, n, k, killed:dead?n:k-1, dead, inForm:dead?size:b.damage-(k-1)*size};
+}
+const bv=b=>{ const f=bossForms(b); return f?Object.assign({}, b, {hp:f.size, damage:f.inForm, _f:f, _dmg:b.damage}):b; };
 function bossHTML(list){
   const me=meR();
-  return (list||curBosses()).map(b=>{
+  return (list||curBosses()).map(b0=>{
+    const b=bv(b0);
     const left=Math.max(0,b.hp-b.damage), pct=Math.min(100, b.damage/b.hp*100), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3;
     const h=b.house_id?houseOf(b.house_id):null, state=dead?"dead":hurt?"hurt":"idle";
     const ph=!dead && bossPhase(b.skin, left/b.hp), ownDead=dead && !!bossSkin(b.skin).dead;
@@ -3707,8 +3735,12 @@ function bossHTML(list){
     const myI=me?bd.findIndex(x=>x.r.id===me.id):-1, my=myI>=0?bd[myI]:null;
     const dayLeft=bossDaysLeft(b);
     /* ดาเมจใหม่ตั้งแต่เปิดครั้งก่อน → ตัวเลขเด้งข้างบอส + สะเทือน */
-    const key="bossDmg."+b.id; let prev=null; try{ prev=localStorage.getItem(key); localStorage.setItem(key,String(b.damage)); }catch(e){}
-    const delta=prev==null?0:b.damage-(+prev);
+    const realD=b._f?b._dmg:b.damage;
+    const key="bossDmg."+b.id; let prev=null; try{ prev=localStorage.getItem(key); localStorage.setItem(key,String(realD)); }catch(e){}
+    const delta=prev==null?0:realD-(+prev);
+    /* มังกรหลายร่าง: เปิดมาแล้วร่างเปลี่ยนไปจากครั้งก่อน → ป๊อปอัป "ลุกขึ้นมาอีกร่าง" (ครั้งเดียวต่อร่าง) */
+    if(b._f && !b._f.dead){ const fk="bossForm."+b.id; let pf=0; try{ pf=+localStorage.getItem(fk)||0; localStorage.setItem(fk,String(b._f.k)); }catch(e){}
+      if(pf && b._f.k>pf) setTimeout(()=>{ try{ bigPop(`💀 ล้ม ${b.name} ร่างที่ ${b._f.k-1} แล้ว!`, "แต่มันลุกขึ้นมาอีกร่าง… ล้มร่างนี้ได้ จับสลากหนังสืออีก 1 เล่ม", "pass"); }catch(e){} }, 700); }
     const last=bd.reduce((a,x)=>x.at>(a?a.at:0)?x:a, null);
     /* บ้านไหนตีแรงสุด (เฉพาะบอสทั้งรุ่น) */
     const byHouse=b.house_id?[]:HOUSES.map(hs=>({hs, n:bd.filter(x=>x.r.house===hs.id).reduce((a,x)=>a+x.hits,0)})).sort((a,c)=>c.n-a.n);
@@ -3719,11 +3751,11 @@ function bossHTML(list){
         ${i===0?'<span class="tag mvpT">MVP</span>':me&&x.r.id===me.id?'<span class="tag youT">YOU</span>':""}
         <span class="dmg">${x.hits}</span><span class="ring"></span>${sprite(avOf(x.r),4,"normal")}<span class="nm">${x.r.name}</span></button>`).join("")
       + (more>0?`<button class="hf more" data-boss-go aria-label="ดูนักรบทั้งหมด"><span class="px">+${more}</span><small>${dead?"SLAYER":"นักรบอีก"}</small></button>`:"");
-    return `<div class="hall bevel ${state} ${delta>0?"hit":""} ${min?"min":""}" data-boss="${b.id}">
+    return `<div class="hall bevel ${state} ${delta>0?"hit":""} ${min?"min":""}${BOSS_ART[b.skin]?" art":""}" data-boss="${b.id}">
       <div class="hallHd">
         <div class="hallHdL">
           <span class="hallTag">${dead?"★ DEFEATED ★":hurt?"⚠ BOSS ใกล้ตาย!":"WEEKLY BOSS"} · WEEK ${b.week_no}</span>
-          ${ph?`<span class="chip">${ph.t}</span>`:""}<span class="chip">${h?h.emoji+" "+h.name:"ทั้งรุ่น · นักเรียน + TA"}</span>
+          ${ph?`<span class="chip">${ph.t}</span>`:""}${b._f&&!b._f.dead?`<span class="chip gold">🐉 ร่างที่ ${b._f.k}</span>`:""}<span class="chip">${h?h.emoji+" "+h.name:"ทั้งรุ่น · นักเรียน + TA"}</span>
         </div>
         <div class="hallHdR">
           <span class="hallWhen">${dead?"ล้มแล้ว":`ตัดรอบ พุธ ${S.weekCut||C.WEEK_CUTOFF_TIME||"20:30"} · เหลือ <b>${dayLeft} วัน</b>`}</span>
@@ -3743,20 +3775,21 @@ function bossHTML(list){
         <i class="torch l"><b></b></i><i class="torch r"><b></b></i>
         ${dead&&ownDead?"":`<div class="hallChest ${dead?"open":""}">${chestSprite(6, dead)}<span class="chip gold">${dead?"เปิดแล้ว":`ล็อกอยู่ · ${rw.length||"?"} รางวัล`}</span></div>`}
         <span class="hallShadow"></span>
-        <div class="hallBoss${ownDead?" own":""}">${bossSprite(b.skin, 13, state, left/b.hp)}</div>
+        <div class="hallBoss${ownDead?" own":""}"${b._f&&b._f.k>1&&!b._f.dead?` style="filter:hue-rotate(${(b._f.k-1)*75}deg) saturate(1.15)"`:""}>${bossSprite(b.skin, 13, state, left/b.hp)}</div>
         ${delta>0?`<div class="hallHit"><b>-${delta}</b><small>${last?`${last.r.name} · ${ago(last.at)}`:"ดาเมจใหม่"}</small></div>`:""}
         <div class="hallMid">
           <div class="hallName">${b.name}<small>${dead?"ทุกคนที่ตีได้ป้าย BOSS SLAYER":"ส่งงาน 1 ชิ้น = 1 ดาเมจ"}</small></div>
-          <div class="hallHp"><i style="width:${pct}%"></i><span>${dead?"💥 ล้มแล้ว!":`HP ${left} / ${b.hp}`}</span></div>
+          <div class="hallHp"><i style="width:${pct}%"></i>${(bossMiles(b)||{marks:[]}).marks.filter(m=>m<b.hp).map(m=>`<u style="left:${m/b.hp*100}%"></u>`).join("")}<span>${dead?"💥 ล้มแล้ว!":`HP ${left} / ${b.hp}`}</span></div>
+          ${bossMilesHTML(b)}
           ${dead
             ? `<div class="hallChips">${titles.map(t=>`<span class="chip ${t.k==="mvp"||t.k==="combo"?"gold":"red"}">${t.i} ${t.t.split(" · ")[0]} · ${t.n}</span>`).join("")}${+b.crits?`<span class="chip gold critStat" data-crit-boss="${b.id}" tabindex="0">💥 คริ ${b.crits} ครั้ง ⓘ</span>`:""}</div>`
-            : `<div class="hallSum"><span>โดนไปแล้ว <b>${b.damage}</b> ดาเมจ</span><span>นักรบ <b>${b.fighters}</b> คน</span>${+b.crits?`<span class="critStat" data-crit-boss="${b.id}" tabindex="0">💥 คริติคอล <b>${b.crits}</b> ครั้ง ⓘ</span>`:""}${hurt?`<span class="hot">อีก <b>${left}</b> ชิ้นล้ม!</span>`:""}</div>`}
+            : `<div class="hallSum"><span>โดนไปแล้ว <b>${b.damage}</b> ดาเมจ</span><span>นักรบ <b>${b.fighters}</b> คน</span>${+b.crits?`<span class="critStat" data-crit-boss="${b.id}" tabindex="0">💥 คริติคอล <b>${b.crits}</b> ครั้ง ⓘ</span>`:""}${(()=>{ const ms=bossMiles(b); return ms&&ms.next?`<span class="book">📖 อีก <b>${ms.next.left}</b> ดาเมจ จับสลากหนังสือเล่มที่ ${ms.next.k}/${ms.n}</span>`:""; })()}${b._f?`<span class="book">📖 ล้มร่างนี้ = จับสลากหนังสือ 1 เล่ม${b._f.killed?` · ล้มไปแล้ว ${b._f.killed} ร่าง`:""}</span>`:""}${hurt?`<span class="hot">อีก <b>${left}</b> ชิ้นล้ม!</span>`:""}</div>`}
         </div>
         ${dead&&rw.length?`<div class="hallLoot bossLoot"><div class="lootHd">💰 บอสทิ้งสมบัติไว้ · ${rw.length} รางวัล</div>${lootHTML(rw)}</div>`:""}
-        <div class="hallLine">${fighters||`<div class="hallEmpty">ยังไม่มีใครตีเลย — ส่งงานชิ้นแรกได้ FIRST BLOOD 🩸</div>`}</div>
+        <div class="hallLine">${fighters||`<div class="hallEmpty">ยังไม่มีใครตีเลย — ส่งงานชิ้นแรกเปิดฉากได้เลย ⚔️</div>`}</div>
       </div>
       <div class="hallFoot">
-        <div class="statBox"><b>${b.damage}<small>/${b.hp}</small></b><span>ดาเมจรวม</span></div>
+        <div class="statBox"><b>${b._f?b._dmg:b.damage}${b._f?"":`<small>/${b.hp}</small>`}</b><span>ดาเมจรวม</span></div>
         <div class="statBox"><b>${bd.length}</b><span>${dead?"BOSS SLAYER":"นักรบที่ลงมือแล้ว"}</span></div>
         <div class="statBox me"><b>${my?my.hits:0}</b><span>${my?`ดาเมจของคุณ · อันดับ ${myI+1}`:S.spectator?"โหมดคนดู":"ดาเมจของคุณ · ยังไม่ได้ตี"}</span></div>
         <div class="statBox"><b>${dead?"✓":left}</b><span>${dead?"ล้มสำเร็จ":"เลือดที่เหลือ"}</span></div>
@@ -3769,7 +3802,7 @@ function bossHTML(list){
 /* ป๊อปอัป / แผ่นล่าง: สถิตินักรบคนที่แตะ */
 function fighterCardHTML(b, x, rank){
   const hs=houseOf(x.r.house), st=x.r.st||{};
-  const tags=[x.first?'<span class="chip red">🩸 FIRST BLOOD</span>':"", x.last?'<span class="chip red">💥 LAST HIT</span>':"", rank===1?'<span class="chip gold">🏆 MVP</span>':"", x.days>=3?`<span class="chip gold">ตีไม่หยุด ${x.days} วัน</span>`:"", x.crits?`<span class="chip gold">💥 คริ ${x.crits} ครั้ง · สูงสุด ×${x.bestCrit}</span>`:""].join("");
+  const tags=[rank===1?'<span class="chip gold">🏆 MVP</span>':"", x.days>=3?`<span class="chip gold">ตีไม่หยุด ${x.days} วัน</span>`:"", x.crits?`<span class="chip gold">💥 คริ ${x.crits} ครั้ง · สูงสุด ×${x.bestCrit}</span>`:""].join("");
   return `<div class="fcTop">${sprite(avOf(x.r),3,"normal")}<div class="fcWho"><b>${x.r.name}</b><small style="color:${hs.color}">${hs.emoji} ${hs.name} · อันดับ ${rank} ของรอบนี้${roleOf(x.r)==="ta"?" · TA":""}</small></div><span class="fcDmg">${x.hits}<small>ดาเมจ</small></span></div>
     <div class="fcGrid"><div><b>${x.days||"–"}</b><span>วันที่ตี</span></div><div><b>${x.best||"–"}</b><span>หนักสุด/วัน</span></div><div><b>${st.contents||0}</b><span>ชิ้นทั้งหมด</span></div></div>
     ${tags?`<div class="fcTags">${tags}${x.at?`<span class="chip">ล่าสุด ${ago(x.at)}</span>`:""}</div>`:x.at?`<div class="fcTags"><span class="chip">ล่าสุด ${ago(x.at)}</span></div>`:""}
@@ -3891,7 +3924,7 @@ function c10FormHTML(p){
   const me=meR();
   return `<div class="crtBook">🎁</div><div class="crtHd">🎉 CONGRATULATIONS!</div>
     <div class="crtWho">${me.name}</div>
-    <div class="crtSub">${p.kind==="draw"?`🎲 รอบ “${p.boss||"บอส"}” ไม่มีใครติดคริ ×10 · ระบบจับสลากแล้วคุณคือผู้โชคดี! · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`:`คุณติดคริติคอล ×10${p.boss?` ใส่ “${p.boss}”`:""} · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`}</div>
+    <div class="crtSub">${p.kind==="draw"&&/ · ร่างที่ \d+$/.test(p.boss||"")?`🎲 ล้ม “${p.boss.replace(/ · ร่างที่ \d+$/,"")}” ร่างที่ ${(p.boss.match(/ร่างที่ (\d+)$/)||[])[1]} ได้แล้ว · ระบบจับสลากแล้วคุณคือผู้โชคดี! · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`:p.kind==="draw"&&/· ด่าน \d+/.test(p.boss||"")?`🎲 “${p.boss.replace(/ · ด่าน (\d+)$/,"")}” โดนตีถึงด่าน ${(p.boss.match(/ด่าน (\d+)/)||[])[1]} ดาเมจ · ระบบจับสลากแล้วคุณคือผู้โชคดี! · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`:p.kind==="draw"?`🎲 รอบ “${p.boss||"บอส"}” ไม่มีใครติดคริ ×10 · ระบบจับสลากแล้วคุณคือผู้โชคดี! · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`:`คุณติดคริติคอล ×10${p.boss?` ใส่ “${p.boss}”`:""} · เลือกหนังสือได้ 1 เล่ม (ฉบับแปลไทย)`}</div>
     <div class="c10Shelf" id="c10Shelf">${C10_BOOKS.map(b=>c10Cover(b)).join("")}</div>
     <div class="c10Form">
       <div><label for="c10Name">ชื่อผู้รับ</label><input id="c10Name" maxlength="80" autocomplete="name" placeholder="ชื่อ-นามสกุล"></div>
@@ -3960,10 +3993,31 @@ $("c10Modal").addEventListener("click",e=>{
 });
 
 /* ห้องบอส: สถิติว่าใครตีไปกี่ดาเมจ + ฉายาประจำรอบ */
+/* 📜 ประวัติบอส: เลือกดูบอสสัปดาห์ก่อน ๆ ย้อนหลังได้ (ห้องโถง + ตารางดาเมจ/คริ/สมบัติ ของตัวนั้น)
+   ไม่โชว์บอสของสัปดาห์ที่ยังไม่ถึง (กันเซอร์ไพรส์หลุด เช่น มังกรร่างสุดท้าย) */
+function bossHistory(){ const cw=curWeek(); return (S.bosses||[]).filter(b=>b.week_no<=cw).sort((a,c)=>c.week_no-a.week_no||(a.house_id||0)-(c.house_id||0)||a.id-c.id); }
+function bossPickerHTML(){
+  const cw=curWeek(), all=bossHistory(); if(!all.some(b=>b.week_no<cw)) return "";
+  const weeks=[...new Set(all.map(b=>b.week_no))];
+  const opt=b=>{ const v=bv(b), dead=v.damage>=v.hp, h=b.house_id?houseOf(b.house_id):null;
+    return `<option value="${b.id}" ${S._bossPick===b.id?"selected":""}>${b.emoji||"👹"} ${b.name}${h?` · ${h.name}`:""} · ${dead?"ล้มแล้ว":b.week_no<cw?"รอดไปได้":"กำลังสู้"}</option>`; };
+  return `<div class="bPick"><label for="bossPick">📜 ประวัติบอส</label><select id="bossPick" aria-label="เลือกดูบอสย้อนหลัง">
+    <option value="" ${S._bossPick?"":"selected"}>⚔️ บอสสัปดาห์นี้</option>
+    ${weeks.map(w=>`<optgroup label="WEEK ${w}${w===cw?" · สัปดาห์นี้":""}">${all.filter(b=>b.week_no===w).map(opt).join("")}</optgroup>`).join("")}
+  </select></div>`;
+}
+document.addEventListener("change", e=>{
+  if(!e.target || e.target.id!=="bossPick") return;
+  S._bossPick=+e.target.value||null;
+  $("bossRoom").innerHTML=bossRoomHTML();
+  const el=$("bossRoom"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
+});
 function bossRoomHTML(){
-  const list=curBosses(), me=meR();
-  if(!list.length) return `<div class="noJoin">สัปดาห์นี้ยังไม่มีบอส</div>`;
-  return list.map(b=>{
+  const pick=S._bossPick ? bossHistory().find(b=>b.id===S._bossPick) : null;
+  const list=pick?[pick]:curBosses(), me=meR();
+  if(!list.length) return bossPickerHTML()+`<div class="noJoin">สัปดาห์นี้ยังไม่มีบอส</div>`;
+  return bossPickerHTML() + (pick?`<div class="bPast">${bossHTML([pick])}</div>`:"") + list.map(b0=>{
+    const b=bv(b0);
     const bd=bossBoard(b), left=Math.max(0,b.hp-b.damage), dead=b.damage>=b.hp, rw=bossRewards(b);
     const myI=me?bd.findIndex(x=>x.r.id===me.id):-1, my=myI>=0?bd[myI]:null, top=bd[0];
     const pool=S.runners.filter(r=>bossFighter(r) && (b.house_id==null || r.house===b.house_id)).length;
@@ -3972,7 +4026,7 @@ function bossRoomHTML(){
     return `<div class="bRoom">
       ${list.length>1?`<div class="bRoomHd">${bossSprite(b.skin,2,dead?"dead":"idle",left/b.hp)} <b>${b.name}</b> <small>${h?h.emoji+" "+h.name:"ทั้งรุ่น"}</small></div>`:""}
       <div class="bStats">
-        <div class="statBox"><b>${b.damage}<small>/${b.hp}</small></b><span>ดาเมจรวม</span></div>
+        <div class="statBox"><b>${b._f?b._dmg:b.damage}${b._f?"":`<small>/${b.hp}</small>`}</b><span>ดาเมจรวม</span></div>
         <div class="statBox"><b>${bd.length}<small>/${pool}</small></b><span>นักรบที่ลงมือแล้ว</span></div>
         <div class="statBox"><b>${my?my.hits:0}</b><span>${my?`ดาเมจของคุณ · อันดับ ${myI+1}`:S.spectator?"โหมดคนดู":"ดาเมจของคุณ · ยังไม่ได้ตี"}</span></div>
         <div class="statBox"><b>${dead?"💥":left}</b><span>${dead?"บอสล้มแล้ว":"เลือดที่เหลือ"}</span></div>
@@ -3985,11 +4039,11 @@ function bossRoomHTML(){
       ${bd.length?`<div class="bhList">${bd.map((x,i)=>{ const hs=houseOf(x.r.house);
         return `<div class="bhRow ${me&&x.r.id===me.id?"me":""}" data-prof="${String(x.r.name).replace(/"/g,"&quot;")}">
           <span class="rk">${i<3?["🥇","🥈","🥉"][i]:i+1}</span>
-          <span class="who"><span class="n">${hs.emoji} ${x.r.name}${x.first?" 🩸":""}${x.last?" 💥":""}</span>
+          <span class="who"><span class="n">${hs.emoji} ${x.r.name}</span>
             <span class="bhBar"><i style="width:${Math.max(4,x.hits/max*100)}%"></i></span>
             ${x.days?`<small>ตี ${x.days} วัน · หนักสุด ${x.best} ชิ้น/วัน</small>`:""}</span>
           <span class="hits">${x.hits}</span></div>`; }).join("")}</div>`
-        :`<div class="noJoin">ยังไม่มีใครตีเลย ส่งงานชิ้นแรกก็ได้ FIRST BLOOD 🩸</div>`}
+        :`<div class="noJoin">ยังไม่มีใครตีเลย ส่งงานชิ้นแรกเปิดฉากได้เลย ⚔️</div>`}
       ${pool>bd.length&&bd.length?`<div class="bhNote">ยังไม่ได้ตีอีก ${pool-bd.length} คน · ส่งงาน 1 ชิ้นก็ขึ้นกระดานแล้ว</div>`:""}
       ${rw.length?`<div class="bossLoot"><div class="lootHd">${dead?"💰 บอสทิ้งสมบัติไว้":"🎁 รางวัลเมื่อล้มบอส"} · ${rw.length} รางวัล</div>${lootHTML(rw)}</div>`:""}
       <div class="bhNote">ส่งงาน 1 ชิ้น = 1 ดาเมจ · <b>ทุกชิ้นมีโอกาสติด CRITICAL ×3 (บ่อยสุด) / ×5 / ×10 (หายากสุด) สุ่มฟรี · ติด ×10 ได้หนังสือ 1 เล่ม 📖</b> ${S.maxPerDay?`(นับวันละไม่เกิน ${S.maxPerDay} ชิ้นเหมือนสนามแข่ง)`:"(ส่งกี่ชิ้นก็นับหมด)"} · นักเรียนและ TA ตีได้ (หัวหน้าโค้ชไม่นับ) · งานที่ส่งก่อนบอสโผล่นับเป็นสัปดาห์ก่อน · ล้มบอสได้ ทุกคนที่ตีได้ป้าย BOSS SLAYER</div>
@@ -3999,8 +4053,12 @@ function bossRoomHTML(){
 function renderBoss(){
   const all=curBosses(), has=all.length>0, gl=all.filter(b=>b.house_id==null), hb=all.filter(b=>b.house_id!=null);
   let hero="";
-  if(has){ hero=bossHTML(gl); if(hb.length) hero+=houseArenaHTML(hb); }
-  $("bossHero").hidden=!has; $("bossHero").innerHTML=hero; if(typeof closeFighterPop==="function") closeFighterPop(); closeCritTip();
+  /* มีบอสรวมที่ยังไม่ตาย → ห้องโถงด้านบนโชว์เฉพาะตัวที่ยังสู้อยู่ (ตัวที่ล้มแล้วดูได้ในห้องบอส/ประวัติบอส) */
+  const glAlive=gl.filter(b=>+b.damage<+b.hp), hbAlive=hb.some(b=>+b.damage<+b.hp);
+  /* 23 พ.ย. (Benz): บอสที่ล้มแล้วไม่ขึ้นห้องโถงด้านบนอีก (ยังดูได้ในแท็บห้องบอส) · Wrapped เปิดแล้ว = ที่ตรงนี้เป็นของ Wrapped (#wrapHero) */
+  const showHero=has && !window._wrapReady && (glAlive.length>0 || hbAlive);
+  if(showHero){ hero=bossHTML(glAlive); if(hb.length) hero+=houseArenaHTML(hb); }
+  $("bossHero").hidden=!showHero; $("bossHero").innerHTML=hero; if(typeof closeFighterPop==="function") closeFighterPop(); closeCritTip();
   $("stBoss").hidden=!has;
   if(has){
     $("bossRoom").innerHTML=bossRoomHTML();
@@ -4009,8 +4067,240 @@ function renderBoss(){
   } else if(!$("bossPanel").hidden) setSubTab("track");
 }
 
+/* ---- 🏁 FINAL · ประตูสุดท้าย (079) ----
+   โผล่ตั้งแต่เริ่มสัปดาห์ 12 (พุธ 18 พ.ย. 20:30) · ประตูเปิดทันทีที่มังกรร่างสุดท้าย (boss id 10) ล้ม หรืออย่างช้า พุธ 25 พ.ย. 20:30
+   ใบประกาศ = ครบ 4 ข้อภายใน 5 ธ.ค. (90 ชิ้น + มังกรล้ม + สอบ ≥ 85 + การบ้านครบ 29) · ข้อ 3–4 หัวหน้าโค้ชอนุมัติในหน้า admin (cert_ok)
+   ส่งงาน/การบ้านต่อได้ถึง 31 ธ.ค. (หลัง 5 ธ.ค. ไม่ได้ใบประกาศ) */
+const FINAL = { show:Date.parse("2026-11-18T20:30:00+07:00"), open:Date.parse("2026-11-25T20:30:00+07:00"),
+  lateEnd:Date.parse("2027-01-01T00:00:00+07:00"), bossId:10, pass:85, hw:29, certBy:"5 ธ.ค.",
+  hwUrl:"https://docs.google.com/forms/d/e/1FAIpQLSfupuo7rZYhO1PnQxdVNXu8XtPsuVkIjE0v7KeJadaGXIwmUA/viewform",
+  exUrl:"https://docs.google.com/forms/d/e/1FAIpQLSd9oeI7LuoksRqU114mIWywWbbrIb7mZ_T8rP54IB6i0h19pA/viewform",
+  /* เลข entry ของช่อง อีเมล / ชื่อ-นามสกุล / ชื่อในเกม (จาก setup_identity.gs) → ปุ่มเติมข้อมูลจากฐานข้อมูลให้อัตโนมัติ · ว่าง = ลิงก์ธรรมดา */
+  hwEntry:{email:"1483942905", full:"702033727", game:"1810740843"}, exEntry:{email:"960189487", full:"896644781", game:"179821400"} };
+/* ลิงก์ฟอร์มที่เติม อีเมล/ชื่อ-นามสกุล/ชื่อในเกม ให้ตรงกับฐานข้อมูล */
+function finFormUrl(url, ent){
+  const me=meR(), d=S.finMe;
+  if(!me || !d || !ent || !ent.email) return url;
+  const q=[["email",d.email],["full",d.full_name],["game",me.name]].filter(([k,v])=>ent[k]&&v).map(([k,v])=>"entry."+ent[k]+"="+encodeURIComponent(v));
+  return url+"?usp=pp_url&"+q.join("&");
+}
+const finNow = () => (S._finNow || Date.now());            // S._finNow ใช้ทดสอบเท่านั้น
+const finBoss = () => (S.bosses||[]).find(b=>+b.id===FINAL.bossId);
+const finDragonDead = () => { const b=finBoss(); return !!b && +b.damage>=+b.hp; };
+const finOpen = () => finDragonDead() || finNow()>=FINAL.open;
+const certShow = () => finished() && S.certOk===true;     // ใบประกาศขึ้นเฉพาะคนที่โค้ชอนุมัติแล้ว
+const lateOpen = () => finNow() < FINAL.lateEnd;           // หลังวันที่ 90 ยังส่งงานได้ถึง 31 ธ.ค.
+async function loadCert(force){
+  const me=meR(); if(DB.mode!=="live" || !me || roleOf(me)!=="student") return;
+  if(!force && loadCert._at && Date.now()-loadCert._at<300e3) return;
+  loadCert._at=Date.now();
+  try{ const {data,error}=await DB._sb().rpc("final_me"); if(error || !data) return;
+    const was=S.certOk; S.finMe=data; S.certOk=data.cert===true;
+    if(was!==S.certOk){ renderFinal(); renderPledge(); if($("pgStatus").classList.contains("on")) renderStatus(); }
+  }catch(e){}
+}
+function finalHTML(){
+  const me=meR(), stu=!!me && roleOf(me)==="student", open=finOpen(), dead=finDragonDead(), b=finBoss();
+  const it=(ok,t,sub)=>`<li class="${ok===true?"ok":ok==="wait"?"wait":""}"><i>${ok===true?"✅":ok==="wait"?"🔍":"⬜"}</i><span>${t}<small>${sub}</small></span></li>`;
+  let list="";
+  if(stu){ const s=stats(me), coach=S.certOk?true:open?"wait":false;
+    list=`<div class="finH">🎓 เงื่อนไขรับใบประกาศ <small>ครบ 4 ข้อภายใน ${FINAL.certBy}</small></div><ol class="finList">
+      ${it(s.contents>=FINISH, `ส่งคอนเทนต์ครบ ${FINISH} ชิ้น`, `ตอนนี้ ${s.contents}/${FINISH}${s.contents<FINISH?` · ขาดอีก ${FINISH-s.contents} ชิ้น`:" · ครบแล้ว!"}`)}
+      ${it(dead, "มังกรร่างสุดท้ายล้ม", dead?"ทั้งรุ่นล้มได้แล้ว!":b?`HP เหลือ ${Math.max(0,b.hp-b.damage)}/${b.hp} · ทั้งรุ่นต้องช่วยกันตี!`:"ช่วยกันตีมังกร!")}
+      ${it(coach, `สอบ FINAL ผ่าน ${FINAL.pass}%`, S.certOk?"ผ่านแล้ว":open?"โค้ชตรวจจากฟอร์มข้อสอบ":"เปิดพร้อมประตู")}
+      ${it(coach, `ส่งการบ้านครบ ${FINAL.hw} ข้อ`, S.certOk?"ครบแล้ว":open?"โค้ชตรวจจากฟอร์มการบ้าน":"เปิดพร้อมประตู")}
+    </ol>`; }
+  const cert=stu && S.certOk ? `<div class="finCert">🎓 คุณได้รับใบประกาศแล้ว! <button class="btn xs gold" onclick="showPage('pgStatus')">ดูใบประกาศ ▸</button></div>` : "";
+  const body = open
+    ? `<p class="finTxt"><b>ประตูห้องสอบเปิดแล้ว!</b> ทำข้อสอบ FINAL และส่งการบ้านได้เลย · ใบประกาศต้องครบ 4 ข้อภายใน <b>${FINAL.certBy}</b> · หลังจากนั้นยังส่งงานและการบ้านต่อได้ถึง 31 ธ.ค. (แต่ไม่ได้ใบประกาศ)</p>
+       <div class="finBtns"><a class="btn gold" href="${finFormUrl(FINAL.exUrl,FINAL.exEntry)}" target="_blank" rel="noopener">🎓 ทำข้อสอบ FINAL <small>ผ่าน ${FINAL.pass}%</small></a>
+         <a class="btn" href="${finFormUrl(FINAL.hwUrl,FINAL.hwEntry)}" target="_blank" rel="noopener">📝 ส่งการบ้าน FINAL <small>${FINAL.hw} ข้อ · ทยอยส่งได้</small></a></div>`
+    : `<p class="finTxt">🐉 <b>มังกรร่างสุดท้ายเฝ้าประตูห้องสอบอยู่</b>${b?` (HP เหลือ <b>${Math.max(0,b.hp-b.damage)}/${b.hp}</b>)`:""} · ทั้งรุ่นช่วยกันตีให้ล้ม <b>ประตูเปิดทันที</b> (อย่างช้า พุธ 25 พ.ย. 20:30) · ส่งงาน 1 ชิ้น = ตีมังกร 1 ดาเมจ · ข้างในคือ <b>ข้อสอบ FINAL</b> และ <b>ส่งการบ้าน FINAL</b> (${FINAL.hw} ข้อ)</p>`;
+  return `<img class="finImg" src="${open?"gate-open.webp":"gate-locked.webp"}" width="720" height="900" alt="${open?"ประตูห้องสอบ FINAL เปิดแล้ว":"มังกรเฝ้าประตูห้องสอบ FINAL"}" decoding="async">
+    <div class="finMain"><div class="finHd"><b>🏁 ห้องสอบ FINAL</b><span class="chip ${open?"gold":""}">${open?"🔓 เปิดแล้ว":"🔒 ล็อกอยู่"}</span></div>
+      ${cert}${body}${list}</div>`;
+}
+function renderFinal(){
+  const el=$("finalCard"); if(!el) return;
+  const on=finNow()>=FINAL.show && (DB.mode==="live" || S._finNow);
+  el.hidden=!on; if(!on){ el.innerHTML=""; return; }
+  el.innerHTML=finalHTML();
+  loadCert();
+}
+
+/* ---- GUILD WAR · TA vs นักเรียน (078) ----
+   ส่งประกวดจากงานที่ส่งเข้าแอปช่วงแข่ง (กดปุ่ม ไม่ต้องวางลิงก์) คนละ ≤3 · เจ้าของกรอกยอด ไลก์/คอมเมนต์/แชร์ เอง → สกอร์บอร์ดสด
+   แต้ม = ไลก์ + คอมเมนต์×3 + แชร์×5 (เพดาน 1,000 · แก้ 18 พ.ย. จากเดิม 1/1/3) · แต่ละคนรวมแต้มทุกโพสต์ที่ส่ง (≤3) · TA รวมทุกคน · นักเรียนรวมทุกคน (Benz 16 พ.ย.)
+   หลังปิดรอบโค้ชตรวจของจริง (v_guild_war.pts ใช้ค่าที่ตรวจแล้ว) · การ์ดซ่อนจนถึงเวลาเปิดศึก (ยังเป็นความลับ) และหายหลังประกาศผล */
+const WAR = { from:Date.parse("2026-11-18T21:00:00+07:00"), to:Date.parse("2026-11-25T18:30:00+07:00"),
+              hide:Date.parse("2026-11-27T06:00:00+07:00"), max:3, cap:1000, plats:["Facebook","Threads","TikTok"] };
+const warNow = () => (S._warNow || Date.now());           // S._warNow ใช้ทดสอบเท่านั้น
+const warOn  = () => warNow()>=WAR.from && warNow()<WAR.hide;
+async function loadWar(force){
+  if(DB.mode!=="live" || !warOn()) return;
+  if(!force && loadWar._at && Date.now()-loadWar._at<60e3) return;
+  loadWar._at=Date.now();
+  try{
+    const cli=DB._sb(), me=meR();
+    const [{data:all,error}, mine]=await Promise.all([
+      cli.from("v_guild_war").select("sub_id,profile_id,name,team,house_id,url,platform,likes,comments,shares,score_at,verified,claim_pts,dq,pts").limit(3000),
+      me ? cli.from("submissions").select("id,url,platform,created_at,status").eq("profile_id",me.id)      /* หัวหน้าโค้ชก็ส่งได้ (ลงโชว์ ไม่นับแต้มทีม · 084) */
+        .gte("created_at",new Date(WAR.from).toISOString()).lt("created_at",new Date(WAR.to).toISOString()).order("created_at",{ascending:false}).limit(100)
+        : Promise.resolve({data:null})
+    ]);
+    if(!error && Array.isArray(all)) S.war=all;
+    if(mine && Array.isArray(mine.data)) S.warMine=mine.data.filter(s=>s.status!=="rejected");
+    renderWar();
+  }catch(e){ console.error(e); }
+}
+function warLeft(){
+  const ms=WAR.to-warNow(); if(ms<=0) return "";
+  const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5);
+  return d?`${d} วัน ${h} ชม.`:`${h} ชม. ${Math.floor(ms%36e5/6e4)} นาที`;
+}
+/* คะแนนทั้งศึก: แต่ละคนรวมแต้มทุกโพสต์ที่ส่งประกวด (สูงสุด 3 โพสต์) → TA ทุกคน (ไม่ลง = 0) + นักเรียนทุกคนที่ลงสนาม */
+function warBoard(){
+  const all=S.war||[], per={};
+  all.forEach(x=>{ const p=per[x.profile_id]||(per[x.profile_id]={profile_id:x.profile_id, name:x.name, team:x.team, house_id:x.house_id, pts:0, shares:0, n:0, verified:true, dq:false});
+    p.pts+=+x.pts||0; p.shares+=+x.shares||0; p.n++; if(!x.verified) p.verified=false; });
+  const ta=S.runners.filter(r=>roleOf(r)==="ta").map(r=>({r, e:per[r.id]||null, pts:per[r.id]?per[r.id].pts:0}))
+           .sort((a,b)=>b.pts-a.pts || (b.e?1:0)-(a.e?1:0));
+  const st=Object.values(per).filter(x=>x.team==="student").map(x=>({r:S.runners.find(r=>r.id===x.profile_id)||{name:x.name, house:x.house_id, id:x.profile_id}, e:x, pts:x.pts}))
+           .sort((a,b)=>b.pts-a.pts || b.e.shares-a.e.shares);
+  const sum=a=>a.reduce((t,x)=>t+x.pts,0);
+  return {ta, st, taSum:sum(ta), stSum:sum(st), taIn:ta.filter(x=>x.e).length};
+}
+/* ห้องรวมพล: สลับลำดับวันละครั้ง (เหมือนกันทั้งวัน) ให้ทุกโพสต์มีโอกาสอยู่บน ๆ */
+function warShuffle(list){
+  let seed=Math.floor((warNow()+7*36e5)/864e5); const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+  const a=[...list]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a;
+}
+const warPts = (l,c,s) => Math.min(WAR.cap, (+l||0)+3*(+c||0)+5*(+s||0));   // Benz 18 พ.ย.: ไลก์ 1 · คอมเมนต์ 3 · แชร์ 5 (ต้องตรงกับ guild_war_pts ใน 083)
+/* "ตั้งแต่คุณเข้ามาครั้งก่อน": จำแต้มที่เห็นครั้งล่าสุดไว้ในเครื่อง · เทียบกับค่าตอนเปิดหน้าเว็บรอบนี้ (ไม่หายระหว่างรีเฟรชข้อมูล) */
+function warSeen(){
+  if(warSeen._v===undefined){ let v=null; try{ v=JSON.parse(localStorage.getItem("warSeen")||"null"); }catch(e){} warSeen._v=v; }
+  return warSeen._v;
+}
+function warHTML(){
+  const nf=n=>Number(n||0).toLocaleString("en-US");
+  const all=S.war||[], me=meR(), now=warNow(), open=now<WAR.to;
+  const B=warBoard(), taAll=B.ta.length;
+  const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const short=u=>esc(String(u||"").replace(/^https?:\/\/(www\.)?/,"").slice(0,40));
+  const mark=e=>!e?"":e.dq?` <i class="warDq" title="ตัดสิทธิ์">❌</i>`:e.verified?` <i class="warOk" title="โค้ชเช็กยอดจริงแล้ว">✔</i>`:"";
+  const tot=B.taSum+B.stSum, taPct=tot?Math.min(94,Math.max(6,Math.round(B.taSum/tot*1000)/10)):50;
+  const lead=B.taSum===B.stSum?"สูสี! เสมอกันอยู่":B.taSum>B.stSum?`TA นำอยู่ ${nf(B.taSum-B.stSum)} แต้ม`:`นักเรียนนำอยู่ ${nf(B.stSum-B.taSum)} แต้ม`;
+  const myStI=me?B.st.findIndex(x=>x.r.id===me.id):-1;
+  /* ตั้งแต่เข้ามาครั้งก่อน + ป้ายแซง */
+  const seen=warSeen(), leadOf=(a,b)=>a-b>=10?"TA":b-a>=10?"ST":"", nowLead=leadOf(B.taSum,B.stSum);
+  let since="";
+  if(S.war && seen && (B.taSum!==seen.ta || B.stSum!==seen.st)){
+    const d=v=>(v>=0?"+":"−")+nf(Math.abs(v));
+    const flip=seen.lead && nowLead && seen.lead!==nowLead;
+    since=(flip?`<div class="warFlip">${nowLead==="ST"?"🔥 นักเรียนแซง TA แล้ว!":"🛡️ TA ทวงคืนตำแหน่งผู้นำ!"}</div>`:"")
+      +`<div class="warSince">ตั้งแต่คุณเข้ามาครั้งก่อน · 🛡️ TA <b>${d(B.taSum-seen.ta)}</b> · ⚔️ นักเรียน <b>${d(B.stSum-seen.st)}</b></div>`;
+  }
+  if(S.war) try{ localStorage.setItem("warSeen", JSON.stringify({ta:B.taSum, st:B.stSum, p:taPct, lead:nowLead||(seen&&seen.lead)||""})); }catch(e){}
+  /* โพสต์ของฉัน: ส่งประกวด + กรอกยอดเอง (โค้ชเช็กยอดจริงทุกวัน) */
+  let mineHTML="";
+  if(me){
+    const subs=S.warMine, ent={}; all.filter(x=>x.profile_id===me.id).forEach(x=>ent[x.sub_id]=x);
+    const n=Object.keys(ent).length, isHead=roleOf(me)==="head";
+    mineHTML=`<div class="warMine"><div class="warH">🎯 โพสต์ของคุณ <small>ส่งประกวด ${n}/${WAR.max} · ยอดขึ้นเมื่อไหร่ กลับมากรอกได้ตลอดถึงพุธ 25 พ.ย. 18:30 · ${isHead?"<b>ลงโชว์ ไม่นับแต้มทีมไหน</b> · แต้มขึ้นแถบ 👑 ให้ทุกคนเทียบ":"รวมแต้มทุกโพสต์ที่ส่ง"}</small></div>${
+      subs==null ? `<div class="warDim">กำลังโหลด…</div>`
+      : !subs.length ? `<div class="warDim">${open?"ยังไม่มีงานในช่วงแข่ง — โพสต์แล้วส่งเข้าแอปก่อน แล้วกลับมากด ⚔️ ส่งประกวด":"คุณไม่มีงานที่ส่งในช่วงแข่ง"}</div>`
+      : subs.map(s=>{ const e=ent[s.id], ok=WAR.plats.includes(s.platform);
+          const head=`<div class="warSubTop"><span class="plat">${esc(s.platform)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${short(s.url)}</a>
+            ${!ok?`<span class="warDim">ไม่นับ</span>`:open?`<button class="btn xs${e?" gold":""}" data-war="${s.id}">${e?"✅ ส่งแล้ว · ถอน":"⚔️ ส่งประกวด"}</button>`:e?`<span class="warIn">✅ ส่งแล้ว</span>`:""}</div>`;
+          if(!e) return `<div class="warSub">${head}</div>`;
+          const inp=(k,ic,ph)=>`<label><span>${ic}</span><input type="number" min="0" max="1000000" inputmode="numeric" data-war-${k}="${s.id}" value="${e.score_at?e[k]:""}" placeholder="${ph}" ${open?"":"disabled"}></label>`;
+          const note=e.dq?`<div class="warNote bad">❌ โพสต์นี้ถูกตัดสิทธิ์</div>`:e.verified?`<div class="warNote ok">✔ โค้ชเช็กยอดจริงแล้ว · ยอดขึ้นอีกเมื่อไหร่ กรอกเพิ่มได้</div>`:e.score_at?`<div class="warNote">ยอดที่คุณกรอก · โค้ชจะเช็กกับยอดจริงทุกคืน</div>`:"";
+          return `<div class="warSub on">${head}<div class="warScore">${inp("likes","👍","ไลก์")}${inp("comments","💬","คอมเมนต์")}${inp("shares","🔁",s.platform==="TikTok"?"แชร์+เซฟ":"แชร์")}
+            <b class="warPts" data-war-pts="${s.id}">${nf(e.pts)} แต้ม${mark(e)}</b>${open?`<button class="btn xs gold" data-war-save="${s.id}">💾 บันทึกยอด</button>`:""}</div>${note}</div>`; }).join("")
+    }</div>`;
+  }
+  const taRow=(x,i)=>`<li class="${me&&x.r.id===me.id?"me":""}${x.e?"":" off"}"><span class="rk">${i+1}</span><span class="nm">${esc(x.r.name)}</span><b>${x.e?nf(x.pts)+mark(x.e):"ยังไม่ลง"}</b></li>`;
+  const stRow=(x,i)=>{ const h=houseOf(x.r.house); return `<li class="${me&&x.r.id===me.id?"me":""}"><span class="rk">${i<3?["🥇","🥈","🥉"][i]:i+1}</span><span class="nm">${h.emoji} ${esc(x.r.name)}</span><b>${nf(x.pts)}${mark(x.e)}</b></li>`; };
+  /* 👑 หัวหน้าโค้ชลงโชว์ (084): ไม่นับแต้มทีม · โชว์แต้มรวมให้ทุกคนเทียบว่าถ้าอยู่ในแต่ละทีมจะได้อันดับไหน */
+  const hd=all.filter(x=>x.team==="HEAD"), hdPts=hd.reduce((t,x)=>t+(+x.pts||0),0);
+  const rankIn=a=>a.filter(x=>x.pts>hdPts).length+1;
+  const headHTML=!hd.length?"":`<div class="warHead"><b>👑 ${esc(hd[0].name)} ลงโชว์ · ${nf(hdPts)} แต้ม</b>
+      <span>${hd.length} โพสต์ · ไม่นับแต้มทีมไหน · ถ้าอยู่ทีมนักเรียนจะได้อันดับ <b>${rankIn(B.st)}</b> จาก ${B.st.length+1} · ถ้าอยู่ทีม TA จะได้อันดับ <b>${rankIn(B.ta)}</b> จาก ${B.ta.length+1}</span>
+      <span class="hl">${hd.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)} · ${nf(x.pts)}${mark(x)} ↗</a>`).join("")}</span></div>`;
+  const rally=warShuffle(all.filter(x=>x.team==="student")), show=rally.slice(0,12);
+  const post=x=>{ const h=houseOf(x.house_id); return `<a class="warPost${me&&x.profile_id===me.id?" me":""}" href="${esc(x.url)}" target="_blank" rel="noopener">
+      <span class="who">${h.emoji} ${esc(x.name)}</span><span class="plat">${esc(x.platform)}</span><span class="pt">${nf(x.pts)}</span><span class="go">ไปช่วยดัน ↗</span></a>`; };
+  return `<img class="warPoster" src="war-poster.webp" width="800" height="450" alt="GUILD WAR · TA vs STUDENT · THE FINAL BATTLE OF OPB" decoding="async">
+    <div class="warHd"><b>⚔️ GUILD WAR · TA vs นักเรียน</b>
+      <span>${open?`ปิดรอบ พุธ 25 พ.ย. 18:30 · เหลือ <b>${warLeft()}</b>`:"ปิดรอบแล้ว · โค้ชกำลังเช็กยอดจริงทุกโพสต์ · ประกาศผลในไลฟ์ พุธ 25 พ.ย. 20:30 🏆"}</span></div>
+    ${since}
+    <div class="warArena">
+      <div class="warTeams"><div class="t ta">🛡️ ทีม TA<small>ลงสนาม ${B.taIn}/${taAll}${taAll-B.taIn>0&&open?` · ขาด ${taAll-B.taIn} คน`:""}</small></div>
+        <div class="t st">⚔️ ทีมนักเรียน<small>ลงสนาม ${nf(B.st.length)} คน</small></div></div>
+      <div class="warBeam" data-p="${taPct}" style="--p:${taPct}" role="img" aria-label="TA ${nf(B.taSum)} แต้ม · นักเรียน ${nf(B.stSum)} แต้ม · ${lead}">
+        <i class="fill"></i><b class="n ta">${nf(B.taSum)}</b><b class="n st">${nf(B.stSum)}</b><i class="clash">⚔️</i>
+      </div>
+    </div>
+    <div class="warLead">${lead}${B.st.length?` · นักเรียนลงสนามแล้ว <b>${nf(B.st.length)}</b> คน`:""}${myStI>=0?` · คุณช่วยทีม ${nf(B.st[myStI].pts)} แต้ม (อันดับ ${myStI+1})`:""}</div>
+    <div class="warRule">แต้มต่อโพสต์ = ไลก์ ×1 + <b>คอมเมนต์ ×3</b> + <b>แชร์ ×5</b> (TikTok: เซฟนับเป็นแชร์) · เพดานโพสต์ละ ${nf(WAR.cap)} · ส่งได้คนละ ${WAR.max} โพสต์ <b>รวมแต้มทุกโพสต์</b> · ${WAR.plats.join(" / ")} · กรอกยอดเองได้ตลอด แต้มขึ้นทันที · โค้ชเช็กยอดจริงทุกคืน (✔) · รอบสุดท้ายใช้ยอดจริง <b>กรอกเกินจริงเกิน 10% = โพสต์นั้น 0</b> · ช่วยเพื่อนดันได้เต็มที่ ห้ามซื้อยอด</div>
+    <div class="warPrize"><b>🎁 ทีมที่ชนะได้ไปเลย</b>
+      <span>🛡️ TA ชนะ → Consult Session กลุ่ม 3 ชม. กับ Benz Arnun</span>
+      <span>⚔️ นักเรียนชนะ → ใช้ MCP Benz DNA V2 ต่ออีก 45 วัน (หลัง 31 ธ.ค.) + เรียนคลาสต่ออีก 15 วัน</span></div>
+    ${mineHTML}
+    ${headHTML}
+    <div class="warBoards">
+      <div class="warBoard ta"><div class="warH">🛡️ ทีม TA <small>${taAll} คน · รวม ${nf(B.taSum)}</small></div><ol>${B.ta.map(taRow).join("")}</ol></div>
+      <div class="warBoard st"><div class="warH">⚔️ ทีมนักเรียน <small>${B.st.length} คน · รวม ${nf(B.stSum)}</small></div>${B.st.length?`<ol>${B.st.map(stRow).join("")}</ol>`:`<div class="warDim">ยังไม่มีใครลงสนาม — ส่งประกวดคนแรกเลย!</div>`}</div>
+    </div>
+    <div class="warRally"><div class="warH">🔁 ห้องรวมพล <small>โพสต์ประกวดของนักเรียน ${rally.length} โพสต์ · ไปไลก์ · คอมเมนต์จริง = 3 แต้ม · แชร์ = 5 แต้มให้ทีม</small></div>
+      ${rally.length?`<div class="warList">${show.map(post).join("")}</div>${rally.length>show.length?`<details class="warMore"><summary>ดูทั้งหมด ${rally.length} โพสต์</summary><div class="warList">${rally.slice(show.length).map(post).join("")}</div></details>`:""}`
+        :`<div class="warDim">ยังไม่มีโพสต์ประกวด — คนแรกที่ส่งได้ขึ้นห้องรวมพลก่อนใคร</div>`}
+    </div>`;
+}
+function renderWar(){
+  const el=$("warCard"); if(!el) return;
+  const on=warOn() && (DB.mode==="live" || S._warNow);
+  el.hidden=!on; if(!on){ el.innerHTML=""; return; }
+  if(el.contains(document.activeElement) && document.activeElement.matches("input")) return;   // กำลังพิมพ์ยอดอยู่ อย่าวาดทับ
+  const seen=warSeen(), op=el.querySelector("details.warMore"), wasOpen=!!(op&&op.open);
+  el.innerHTML=warHTML();
+  if(wasOpen){ const d=el.querySelector("details.warMore"); if(d) d.open=true; }
+  /* แถบชักเย่อ: ไหลจากตำแหน่งเดิม (เปิดเว็บรอบนี้ = ตำแหน่งที่เห็นครั้งก่อน · ไม่เคยเห็น = กลางสนาม) ไปตำแหน่งใหม่ */
+  const bm=el.querySelector(".warBeam");
+  if(bm){ const to=+bm.dataset.p, from=renderWar._p!=null?renderWar._p:(seen&&seen.p!=null?+seen.p:50); renderWar._p=to;
+    if(from!==to){ bm.style.setProperty("--p",from); requestAnimationFrame(()=>requestAnimationFrame(()=>bm.style.setProperty("--p",to))); } }
+  loadWar();
+}
+document.addEventListener("input", e=>{
+  const t=e.target; if(!t.matches || !t.matches("#warCard input[type=number]")) return;
+  const id=t.dataset.warLikes||t.dataset.warComments||t.dataset.warShares, card=$("warCard");
+  const v=k=>(card.querySelector(`input[data-war-${k}="${id}"]`)||{}).value;
+  const p=card.querySelector(`[data-war-pts="${id}"]`); if(p) p.textContent=warPts(v("likes"),v("comments"),v("shares"))+" แต้ม (ยังไม่บันทึก)";
+});
+document.addEventListener("click", async e=>{
+  const b=e.target.closest("button[data-war], button[data-war-save]"); if(!b) return;
+  if(DB.mode!=="live") return toast("โหมด DEMO ส่งประกวดจริงไม่ได้");
+  b.disabled=true;
+  try{
+    if(b.dataset.warSave){
+      const id=b.dataset.warSave, card=$("warCard"), v=k=>Math.max(0, Math.floor(+(card.querySelector(`input[data-war-${k}="${id}"]`)||{}).value||0));
+      const {data,error}=await DB._sb().rpc("guild_war_score",{p_sub:+id, p_likes:v("likes"), p_comments:v("comments"), p_shares:v("shares")});
+      if(error) throw new Error(error.message);
+      if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      toast(`💾 บันทึกแล้ว · โพสต์นี้ ${data&&data.pts} แต้ม · แต้มทีมขยับแล้ว!`);
+    } else {
+      const {data,error}=await DB._sb().rpc("guild_war_toggle",{p_sub:+b.dataset.war});
+      if(error) throw new Error(error.message);
+      toast(data&&data.on?`⚔️ ส่งประกวดแล้ว (${data.n}/${WAR.max}) · กรอกยอด ไลก์/คอมเมนต์/แชร์ แล้วกดบันทึก`:"ถอนโพสต์ออกจากการประกวดแล้ว");
+    }
+    try{ SFX.coin && SFX.coin(); }catch(_){}
+    await loadWar(true);
+  }catch(err){ toast(String(err.message||err)); b.disabled=false; }
+});
+
 /* ---- การ์ดสถานะบอส (รูป 1080×1350 เซฟลงมือถือ / แชร์ผ่านแอป) ---- */
 function drawBossCard(b){
+  b=bv(b);
   const cv=document.createElement("canvas"); cv.width=1080; cv.height=1350;
   const ctx=cv.getContext("2d"), W=cv.width, H=cv.height, me=meR();
   const left=Math.max(0,b.hp-b.damage), dead=b.damage>=b.hp, hurt=!dead && left<=b.hp*0.3, frac=left/b.hp;
@@ -4072,6 +4362,7 @@ function drawBossCard(b){
   return cv;
 }
 async function shareBoss(b, how){
+  b=bv(b);
   const cv=drawBossCard(b);
   const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
   const left=Math.max(0,b.hp-b.damage);
@@ -4281,6 +4572,8 @@ async function refresh(){
 async function refreshFresh(){
   if(refresh._busy){ try{ await refresh._p; }catch(e){} }
   refresh._again=false;
+  /* 080: กระดานคะแนนอัปเดตทุก ~15 วิ → โหลดซ้ำอีกรอบหลัง 17 วิ ให้ตัวเลขของงานที่เพิ่งส่ง/ชุดที่เพิ่งเปลี่ยนขึ้นแน่นอน */
+  clearTimeout(refreshFresh._t); refreshFresh._t=setTimeout(()=>{ try{ refresh().catch(()=>{}); }catch(e){} }, 17000);
   S._minGen=(refresh._gen||0)+1;           // ทิ้งของประดับที่เริ่มโหลดก่อนจุดนี้ (ยังไม่เห็นงานที่เพิ่งส่ง)
   return refresh();
 }
@@ -4395,21 +4688,58 @@ bootWithRetry();
    (2) สวิตช์ฝั่งเซิร์ฟเวอร์ cohort.wrapped_open = true (หัวหน้าโค้ชกดเปิดในหน้า admin) และ (3) มีสถิติของคนนั้นแล้ว
    หัวหน้าโค้ชพรีวิวได้เสมอที่ /#wrapped (แม้ยังปิดอยู่) */
 var _wrapChecked=false;
+/* ช่วงไลฟ์ปิดคลาส (พุธ 25 พ.ย. 19:00 → 02:00): หน้าที่เปิดค้างไว้เช็กสวิตช์ซ้ำทุก ~1 นาที → เบ๊นกดเปิดแล้วป้าย Wrapped โผล่เองไม่ต้องรีเฟรช */
+const WRAP_POLL=[Date.parse("2026-11-25T19:00:00+07:00"), Date.parse("2026-11-26T02:00:00+07:00")];
+function wrapRecheck(){
+  const n=Date.now(); if(n>=WRAP_POLL[1] || window._wrapReady) return;
+  const d=n<WRAP_POLL[0] ? Math.min(WRAP_POLL[0]-n+5e3, 2e9) : 60e3+Math.random()*30e3;
+  clearTimeout(wrapRecheck._t);
+  wrapRecheck._t=setTimeout(()=>{ if(document.hidden){ wrapRecheck(); return; } _wrapChecked=false; wrappedEntryInit(); }, d);
+}
 async function wrappedEntryInit(){
   if(_wrapChecked || DB.mode!=="live" || S.spectator || !meR()) return;
   const wantPreview = /#wrapped/.test(location.hash||"");
   if(!C.WRAPPED_ENABLED && !wantPreview) return;
   _wrapChecked=true;
   try{
-    const sbc=DB._sb(), isHead=((await sbc.rpc("is_head_coach")).data===true);
-    if(wantPreview && isHead){ addWrapFab("🎁 Wrapped (พรีวิวโค้ช)"); return; }
+    const sbc=DB._sb();
+    if(wantPreview && !wrappedEntryInit._fab && ((await sbc.rpc("is_head_coach")).data===true)){ wrappedEntryInit._fab=true; addWrapFab("🎁 Wrapped (พรีวิวโค้ช)"); return; }
     if(!C.WRAPPED_ENABLED) return;
-    const {data}=await sbc.rpc("wrapped_me"); if(!data || !data.open || !data.data) return;
-    const el=document.createElement("section"); el.id="wrapBanner"; el.className="panel bevel";
-    el.style.cssText="margin:0 0 14px;padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#1ed760,#509bf5 55%,#b06bff);color:#0a0a0a;border:3px solid #fff";
-    el.innerHTML=`<div style="font-size:34px">🎁</div><div style="flex:1 1 220px"><b style="font-size:18px">🎓 Wrapped 90 วันของคุณพร้อมแล้ว!</b><br><span style="font-size:13px;opacity:.85">ดูว่า 90 วันที่ผ่านมาคุณทำอะไรไว้บ้าง · Your 90 days, wrapped</span></div><button class="btn" id="wrapGo" style="background:#0a0a0a;color:#fff;border-color:#fff;font-weight:800">ดูเลย ▶</button>`;
-    const host=$("pgRace"); host.insertBefore(el,host.firstChild); $("wrapGo").onclick=()=>openWrapped(); window._wrapReady=true; try{ renderHud(); }catch(e){}
-  }catch(e){ console.warn("wrapped entry", e); }
+    const {data}=await sbc.rpc("wrapped_me");
+    if(!data || !data.open){ showWrapTeaser(); wrapRecheck(); return; }       // ยังไม่เปิด → ป้ายทีเซอร์ (ล็อก) · ช่วงไลฟ์จะกลับมาเช็กเอง
+    if(!data.data){ const t=$("wrapHero"); if(t && t.dataset.mode==="tease"){ t.hidden=true; t.innerHTML=""; t.dataset.mode=""; } return; }   // เปิดแล้วแต่คนนี้ไม่มีสถิติ
+    showWrapHero();
+  }catch(e){ console.warn("wrapped entry", e); wrapRecheck(); }
+}
+/* ป้ายทีเซอร์ (Benz 23 พ.ย.): ก่อนเบ๊นกดเปิด ตำแหน่งบนสุดเป็นป้าย Wrapped แบบล็อก กดไม่ได้ · เลยคืนไลฟ์ไปแล้วยังไม่เปิด = ไม่โชว์ (กันวันที่ค้าง) */
+function showWrapTeaser(){
+  const el=$("wrapHero"), me=meR(); if(!el || el.dataset.mode==="open") return;
+  if(Date.now()>=WRAP_POLL[1]){ if(el.dataset.mode==="tease"){ el.hidden=true; el.innerHTML=""; el.dataset.mode=""; } return; }
+  if(el.dataset.mode==="tease") return;
+  const safe=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  el.innerHTML=`<div class="whBtn lock" role="img" aria-label="Wrapped 90 วันของคุณ เปิดในไลฟ์ปิดคลาส พุธ 25 พ.ย.">
+      <span class="whKick"><i class="whTag">ยังไม่เปิด</i><i class="nb">90 DAY ONE PERSON</i> <i class="nb">BUSINESS BOOTCAMP</i></span>
+      <span class="whTitle">WRAPPED</span>
+      <span class="whSub">90 วันของ <b>${safe(me?me.name:"คุณ")}</b> <i class="nb">กำลังถูกห่ออยู่</i></span>
+      <span class="whCta"><i class="nb">เปิดพร้อมกันในไลฟ์ปิดคลาส</i> <i class="nb"><b>พุธ 25 พ.ย. 20:30 น.</b></i></span>
+      <span class="whHint"><i class="nb">เปิดหน้านี้ค้างไว้ได้เลย</i> <i class="nb">ป้ายจะปลดล็อกเองตอนเบ๊นกดเปิด</i></span>
+    </div>`;
+  el.dataset.mode="tease"; el.hidden=false;
+}
+/* ป้าย Wrapped ตัวใหญ่ แทนที่ห้องโถงบอส (Benz 23 พ.ย.) — ทั้งป้ายกดได้ */
+function showWrapHero(){
+  const el=$("wrapHero"), me=meR(); if(!el || el.dataset.mode==="open") return;
+  el.dataset.mode="open";
+  const safe=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  el.innerHTML=`<button class="whBtn" id="wrapGo" aria-label="เปิด Wrapped 90 วันของฉัน">
+      <span class="whKick"><i class="nb">90 DAY ONE PERSON</i> <i class="nb">BUSINESS BOOTCAMP</i></span>
+      <span class="whTitle">WRAPPED</span>
+      <span class="whSub">90 วันของ <b>${safe(me?me.name:"คุณ")}</b> พร้อมแล้ว</span>
+      <span class="whCta">เปิด Wrapped ของฉัน <i class="whArr" aria-hidden="true">→</i></span>
+      <span class="whHint"><i class="nb">ดูว่า 90 วันที่ผ่านมาคุณทำอะไรไว้บ้าง</i> <i class="nb">เซฟการ์ดสรุปไปแชร์ได้</i></span>
+    </button>`;
+  el.hidden=false; $("wrapGo").onclick=()=>openWrapped();
+  window._wrapReady=true; try{ renderBoss(); }catch(e){} try{ renderHud(); }catch(e){}
 }
 function addWrapFab(label){
   const b=document.createElement("button"); b.textContent=label;

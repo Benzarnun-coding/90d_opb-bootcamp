@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bootcamp",
+      "runtimeExecutable": "C:/Program Files/Adobe/Adobe Photoshop 2024/node.exe",
+      "runtimeArgs": ["serve.js"],
+      "port": 5173
+    }
+  ]
+}

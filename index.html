@@ -974,7 +974,125 @@
   .duelBar{flex-basis:100%; margin-top:10px; padding:10px 12px; font-size:13px; line-height:1.9; color:#fff;
     background:#2a0a1c; border:2px solid var(--orange)}
   .duelBar select{font-size:12px; padding:4px 6px; margin:0 4px}
+  /* ---- GUILD WAR · TA vs นักเรียน ---- */
+  .warCard{margin:0 0 10px; padding:10px 10px 12px; background:linear-gradient(180deg,#2a0f1f,#140a24); border-color:#ff9f1c #3a0d1c #3a0d1c #ff9f1c}
+  .warPoster{display:block; width:calc(100% + 20px); max-width:none; height:auto; aspect-ratio:16/9; margin:-10px -10px 10px; object-fit:cover; image-rendering:auto; border-bottom:3px solid #ff9f1c}
+  @media (min-width:700px){ .warPoster{width:min(100%,640px); margin:0 auto 10px; border:3px solid #000} }
+  @media (orientation:landscape) and (max-height:500px){ .warPoster{width:min(100%,420px); margin:0 auto 10px; border:3px solid #000} }
+  .warHd{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:0 2px 8px}
+  .warHd>b{font-family:var(--f-px); font-size:14px; color:#ffb547; letter-spacing:.5px; flex:1 1 auto}
+  .warHd span{font-size:12px; color:var(--dim)} .warHd span b{color:#fff}
+  .warRule{margin:8px 2px 0; font-size:12px; color:#e9dcff; line-height:1.5} .warRule b{color:#ffd23f}
+  .warH{margin:12px 0 6px; font-size:13px; font-weight:700; color:#fff} .warH small{font-weight:400; color:var(--dim); margin-left:4px}
+  .warDim{font-size:12px; color:var(--dim)}
+  .warSub{display:flex; align-items:center; gap:8px; padding:6px 8px; margin-bottom:4px; background:rgba(0,0,0,.3); border:2px solid #2c2668; min-width:0}
+  .warSub.on{border-color:#ffd23f; background:rgba(255,210,63,.08)}
+  .warSub a{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#cfc6ff}
+  .warSub .btn.xs{margin:0; flex:0 0 auto; min-height:32px}
+  .warSub .btn.xs:not(.gold){background:linear-gradient(180deg,#ff6b3d,#d9381e 60%,#a8240f); border-color:#ffa07a #5a1206 #5a1206 #ffa07a; color:#fff} .warIn{font-size:12px; color:#ffd23f; flex:0 0 auto}
+  .warCard .plat{flex:0 0 auto; font-size:10px; padding:2px 6px; background:#2a2468; color:#dcd6ff}
+  .warList{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:6px}
+  .warPost{display:flex; align-items:center; gap:6px; padding:7px 8px; background:rgba(0,0,0,.3); border:2px solid #2c2668; text-decoration:none; color:#fff; min-width:0; min-height:40px}
+  .warPost:hover{border-color:#ffb547} .warPost.me{border-color:#ffd23f}
+  .warPost .who{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px}
+  .warPost .go{flex:0 0 auto; font-size:11px; color:#ffb547}
+  /* 🏁 FINAL ประตูสุดท้าย */
+  .finalCard[hidden]{display:none}
+  .finalCard{display:grid; grid-template-columns:200px 1fr; gap:12px; margin:0 0 10px; padding:10px; background:linear-gradient(180deg,#1d1440,#120c2a); border-color:#b57bff #2a1a52 #2a1a52 #b57bff}
+  .finImg{display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; border:3px solid #000; image-rendering:auto}
+  .finMain{min-width:0; display:flex; flex-direction:column; gap:8px}
+  .finHd{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px} .finHd>b{font-family:var(--f-px); font-size:15px; color:#d6a8ff}
+  .finTxt{margin:0; font-size:13px; line-height:1.6; color:#e8e2ff} .finTxt b{color:#fff}
+  .finBtns{display:flex; flex-wrap:wrap; gap:8px} .finBtns .btn{display:inline-flex; flex-direction:column; align-items:flex-start; text-decoration:none; padding:10px 14px}
+  .finBtns .btn small{font-size:11px; opacity:.85}
+  .finCert{padding:8px 10px; font-weight:700; color:#1a0b00; background:linear-gradient(90deg,#ffe08a,#ffb547); border:2px solid #000; display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .finH{font-family:var(--f-px); font-size:12px; color:#ffd23f} .finH small{font-family:inherit; color:var(--dim); font-size:10px}
+  .finList{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+  .finList li{display:flex; gap:8px; align-items:flex-start; padding:6px 8px; background:rgba(0,0,0,.3); border:1px solid #3b2a5a; font-size:13px}
+  .finList li i{font-style:normal} .finList li span{display:flex; flex-direction:column} .finList li small{font-size:11px; color:var(--dim)}
+  .finList li.ok{border-color:#5ef08c} .finList li.wait{border-color:#ffd23f55}
+  @media (max-width:640px){ .finalCard{grid-template-columns:1fr} .finImg{width:min(240px,100%); margin:0 auto} }
+  @media (orientation:landscape) and (max-height:500px){ .finalCard{grid-template-columns:150px 1fr} }
+  /* แถบชักเย่อ TA (ทอง) vs นักเรียน (ม่วง) — เส้นแบ่งไหลตามแต้ม + ขยับไปมาเบา ๆ */
+  .warArena{margin:2px 0 6px}
+  .warTeams{display:flex; justify-content:space-between; gap:8px; margin:0 2px 5px}
+  .warTeams .t{display:flex; flex-direction:column; font-family:var(--f-px); font-size:12px; line-height:1.3}
+  .warTeams .t small{font-family:inherit; font-size:10px; color:var(--dim)}
+  .warTeams .ta{color:#ffc94a} .warTeams .st{color:#d6a8ff; text-align:right; align-items:flex-end}
+  .warBeam{--p:50; position:relative; height:60px; overflow:hidden; border:3px solid #000; box-shadow:0 3px 0 #05030f, inset 0 0 0 2px rgba(255,255,255,.08);
+    background:linear-gradient(180deg,#b57bff,#7c3aed 55%,#5b21b6)}
+  .warBeam .fill{position:absolute; top:0; bottom:0; left:-10px; width:calc(var(--p) * 1% + 10px); transition:width 1.6s cubic-bezier(.3,1.3,.5,1);
+    background:linear-gradient(180deg,#ffe08a,#ffb547 55%,#e08a00); animation:warWob 2.6s ease-in-out infinite}
+  .warBeam::before,.warBeam .fill::after{content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(115deg,rgba(255,255,255,.16) 0 10px,rgba(255,255,255,0) 10px 22px); background-size:48px 100%}
+  .warBeam::before{animation:warFlowL 1.1s linear infinite}
+  .warBeam .fill::after{animation:warFlowR 1.1s linear infinite}
+  .warBeam .n{position:absolute; top:50%; transform:translateY(-50%); z-index:2; font-family:var(--f-px); font-size:26px; line-height:1; color:#fff;
+    text-shadow:0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000}
+  .warBeam .n.ta{left:10px} .warBeam .n.st{right:10px}
+  .warBeam .clash{position:absolute; top:50%; left:calc(var(--p) * 1%); z-index:3; font-style:normal; font-size:26px; line-height:1;
+    transform:translate(-50%,-50%); transition:left 1.6s cubic-bezier(.3,1.3,.5,1); filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #ffe08a);
+    animation:warWob 2.6s ease-in-out infinite, warPulse .9s ease-in-out infinite alternate}
+  .warBeam .clash::before{content:""; position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; z-index:-1;
+    background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,224,138,.55) 40%,rgba(255,224,138,0) 70%)}
+  @keyframes warWob{0%,100%{translate:-4px 0} 50%{translate:4px 0}}
+  @keyframes warPulse{from{scale:1} to{scale:1.18}}
+  @keyframes warFlowR{from{background-position:0 0} to{background-position:48px 0}}
+  @keyframes warFlowL{from{background-position:0 0} to{background-position:-48px 0}}
+  @media (prefers-reduced-motion:reduce){ .warBeam .fill,.warBeam .clash,.warBeam::before,.warBeam .fill::after{animation:none} }
+  .warPrize{display:flex; flex-direction:column; gap:2px; margin:8px 0 0; padding:8px 10px; font-size:12px; line-height:1.5; color:#fff3c4; background:rgba(255,181,71,.10); border:2px solid #ffb54755}
+  .warPrize b{font-family:var(--f-px); font-size:12px; color:#ffd23f}
+  .warLead{font-size:12px; color:#fff; text-align:center}
+  .warHead{display:flex; flex-direction:column; gap:3px; margin:8px 0 0; padding:8px 10px; font-size:12px; line-height:1.5; color:#ffe1e7; background:rgba(255,77,109,.12); border:2px solid #ff4d6d88}
+  .warHead>b{font-size:13px; color:#fff} .warHead .hl{display:flex; flex-wrap:wrap; gap:4px 12px} .warHead a{color:#ffd23f} .warLead b{color:#ffd23f}
+  .warSub{flex-direction:column; align-items:stretch} .warSubTop{display:flex; align-items:center; gap:8px; min-width:0}
+  .warScore{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px}
+  .warScore label{display:flex; align-items:center; gap:3px; font-size:13px} .warScore input{width:78px; padding:5px 6px; font-size:14px}
+  .warPts{font-size:13px; color:#ffd23f; margin-left:auto} .warScore .btn.xs{margin:0; min-height:34px}
+  .warNote{margin-top:4px; font-size:11px; color:var(--dim)} .warNote.ok{color:#5ef08c} .warNote.bad{color:#ff6b81}
+  .warSince{margin:0 0 6px; padding:5px 8px; font-size:12px; text-align:center; color:#dcd6ff; background:rgba(255,255,255,.06); border:1px dashed #5b4a8a} .warSince b{color:#fff}
+  .warFlip{margin:0 0 6px; padding:8px; text-align:center; font-family:var(--f-px); font-size:15px; color:#1a0b00; background:linear-gradient(90deg,#ffb547,#ff5e7e,#b57bff);
+    border:3px solid #000; box-shadow:0 3px 0 #05030f; animation:warGlow .8s ease-in-out infinite alternate}
+  @keyframes warGlow{from{filter:brightness(1)} to{filter:brightness(1.3) saturate(1.2)}}
+  .warBoards{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px}
+  .warBoard ol{list-style:none; margin:0; padding:0; max-height:360px; overflow:auto}
+  .warBoard li{display:flex; align-items:center; gap:6px; padding:5px 6px; border-bottom:1px solid #2c2668; font-size:12px; min-width:0}
+  .warBoard li .rk{flex:0 0 26px; text-align:center; color:var(--dim)} .warBoard li .nm{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .warBoard li b{flex:0 0 auto; color:#fff} .warBoard li.off b{color:#ff6b6b; font-weight:400} .warBoard li.me{background:rgba(255,210,63,.12)}
+  .warBoard.ta .warH{color:#5ef08c} .warBoard.st .warH{color:#ffd23f}
+  .warPost .pt{flex:0 0 auto; font-size:11px; color:#ffd23f} .warOk{font-style:normal; color:#5ef08c} .warDq{font-style:normal}
+  .warMore{margin-top:6px} .warMore summary{cursor:pointer; font-size:12px; color:#ffb547; padding:6px 0} .warMore .warList{margin-top:4px}
+  @media (max-width:640px){ .warBeam .n{font-size:22px} .warList{grid-template-columns:1fr} .warBoards{grid-template-columns:1fr} .warScore input{width:64px} }
   /* ---- Boss Hall: ห้องโถงบอสตัวใหญ่เหนือแถบแท็บ (มือถือ ≤640 · แท็บเล็ต 641–1023 · คอม ≥1024) ---- */
+  .wrapHero{margin:0 0 14px}
+  /* 23 พ.ย. (Benz): ป้าย Wrapped ไม่ใช้ไล่สี/แสงวิบวับ/อิโมจิ · เขียวแบรนด์สีเดียว ตัวหนังสือชิดซ้ายแบบโปสเตอร์
+     เปิดแล้ว = พื้นเขียวทึบ · ยังล็อก = พื้นมืด ขอบเส้นประ ชื่อ WRAPPED เป็นตัวโปร่ง (ยังไม่ถูกเติม) */
+  .whBtn{position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:8px; width:100%; min-height:min(64vh,460px); padding:22px 22px 24px;
+    border:0; border-radius:14px; cursor:pointer; overflow:hidden; text-align:left; color:#0b0316; font-family:inherit;
+    background:#1ed760; box-shadow:0 10px 0 #0b0316}
+  .whBtn>span{position:relative; max-width:100%}
+  .whBtn .nb{display:inline-block; white-space:nowrap; font-style:normal; max-width:100%}
+  .whKick{margin-bottom:auto; font-family:var(--f-px); font-weight:700; font-size:clamp(10px,2.6vw,14px); letter-spacing:.14em; line-height:1.5}
+  .whTitle{margin-left:-.04em; font-weight:900; font-size:clamp(58px,17vw,150px); line-height:.9; letter-spacing:-.045em}
+  .whSub{font-weight:700; font-size:clamp(17px,4.6vw,28px); line-height:1.25; overflow-wrap:anywhere}
+  .whBtn>.whCta{max-width:520px}
+  .whBtn.lock>.whCta{max-width:none}
+  .whCta{display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; margin-top:12px; padding:15px 20px; border-radius:10px; background:#0b0316; color:#1ed760; font-weight:800; font-size:clamp(17px,4.8vw,24px)}
+  .whArr{font-style:normal; transition:transform .18s}
+  .whHint{font-size:clamp(12px,3.2vw,14px); font-weight:600; opacity:.78}
+  .whBtn:hover .whCta,.whBtn:focus-visible .whCta{background:#fff; color:#0b0316}
+  .whBtn:hover .whArr,.whBtn:focus-visible .whArr{transform:translateX(5px)}
+  .whBtn:focus-visible{outline:4px solid var(--gold); outline-offset:3px}
+  .whBtn:active{transform:translateY(3px); box-shadow:0 7px 0 #0b0316}
+  .whBtn.lock{cursor:default; min-height:min(50vh,360px); color:#fff; background:#0d0820; border:3px dashed rgba(30,215,96,.6); box-shadow:none}
+  .whBtn.lock:active{transform:none; box-shadow:none}
+  .whTag{display:inline-block; margin-right:8px; padding:2px 7px; border:1.5px solid #1ed760; border-radius:4px; color:#1ed760; font-family:inherit; font-style:normal; font-weight:700; letter-spacing:0}
+  .whBtn.lock .whTitle{color:#1ed760; opacity:.55}
+  @supports (-webkit-text-stroke:1px #000){ .whBtn.lock .whTitle{color:transparent; opacity:1; -webkit-text-stroke:clamp(2px,.45vw,3px) #1ed760} }
+  .whBtn.lock .whCta{display:block; max-width:none; margin-top:14px; padding:12px 0 0; border-radius:0; border-top:2px solid #1ed760; background:none; color:#fff; font-weight:600; font-size:clamp(14px,3.9vw,19px); line-height:1.4}
+  .whBtn.lock .whCta b{color:#1ed760; font-weight:800}
+  .whBtn.lock:hover .whCta{background:none; color:#fff}
+  @media (prefers-reduced-motion:reduce){ .whArr{transition:none} }
   .bossHero{margin:0 0 10px}
   .bossHero>.hall,.bossHero>.hbArena{margin-bottom:10px}
   /* Boss Arena: 4 ห้อง 2×2 ห้องละบ้าน */
@@ -1077,6 +1195,21 @@
   .hall.hurt .hallHp i{animation:bossAlert .5s steps(2) infinite} .hall.dead .hallHp i{background:linear-gradient(90deg,#20c060,#8dff9d)}
   .hallHp span{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--f-px); font-weight:700; font-size:15px; color:#fff; text-shadow:0 2px 0 #000}
   .hallSum{display:flex; gap:16px; font-size:12.5px; color:#cdc7ff; white-space:nowrap} .hallSum b{color:var(--gold)} .hallSum .hot{color:#ff8fa3}
+  /* ด่านจับสลากหนังสือ (Final Boss) */
+  .hallHp u{position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:#ffd23f; box-shadow:0 0 6px #ffd23f; z-index:1}
+  .hallMiles{position:relative; width:100%; align-self:stretch; height:30px; margin:2px 0 4px}
+  .hallMiles .ml{position:absolute; top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; line-height:1; filter:grayscale(.2) drop-shadow(0 0 4px rgba(255,210,63,.6))}
+  .hallMiles .ml:last-child{transform:translateX(-85%)} .hallMiles .ml em{font-style:normal; font-size:15px} .hallMiles .ml small{font:700 10px var(--f-px); color:#ffe9a8; text-shadow:0 1px 0 #000}
+  .hallMiles .ml.got{filter:grayscale(1) opacity(.45)} .hallMiles .ml.got small{text-decoration:line-through}
+  .hallSum .book{color:#ffe08a}
+  /* 📜 ประวัติบอส (dropdown ในห้องบอส) */
+  .bPick{display:flex; align-items:center; gap:10px; margin:0 0 12px; font-family:var(--f-px); font-weight:700; color:#ffe08a}
+  .bPick select{flex:1; min-width:0; font:600 14px var(--f-th,sans-serif); padding:9px 10px; background:#0b0316; color:#fff; border:3px solid #3a3280; box-shadow:0 0 0 2px #0b0316; cursor:pointer}
+  .bPast{margin:0 0 14px}
+  /* บอสภาพวาด (มังกร) เต็มกรอบกว่าสไปรต์พิกเซล → ย้ายหีบไปมุมซ้าย ไม่ทับหัว */
+  .hall.art .hallChest{left:10%; top:70px; transform:none}
+  @media (max-width:760px){ .hall.art .hallChest{left:6px; top:44px} .hall.art .hallChest .chip{display:none} .hall.art .hallChest svg{width:38px}
+    .hallSum{flex-wrap:wrap; justify-content:center; white-space:normal; row-gap:4px} .hallSum .book{flex-basis:100%; text-align:center} }
   .hallChips{display:flex; gap:6px; flex-wrap:wrap; justify-content:center}
   .hall .hallLoot{position:absolute; right:40px; left:auto; top:200px; width:300px; margin:0; background:rgba(10,8,32,.92)}
   /* แถวนักรบยืนบนพื้น */
@@ -1497,7 +1630,13 @@
     <section class="pledgeCard bevel" id="pledgeCard"></section>
 
     <!-- บอสประจำสัปดาห์ ตัวใหญ่เหนือแถบแท็บ · แตะแล้วเข้าห้องบอส -->
+    <!-- 🎁 Wrapped ตัวใหญ่ (แทนห้องโถงบอสหลังเบ๊นกดเปิดในไลฟ์ 25 พ.ย.) — app.js showWrapHero -->
+    <section class="wrapHero" id="wrapHero" hidden></section>
     <section class="bossHero" id="bossHero" hidden></section>
+    <!-- GUILD WAR · TA vs นักเรียน (พุธ 18 → พุธ 25 พ.ย. 18:30) ซ่อนจนถึงเวลาเปิดศึก -->
+    <!-- 🏁 FINAL ประตูสุดท้าย (079) — โผล่ตั้งแต่ 18 พ.ย. 20:30 · เปิดเมื่อมังกรร่างสุดท้ายล้ม หรือ 25 พ.ย. 20:30 -->
+    <section class="finalCard bevel" id="finalCard" hidden></section>
+    <section class="warCard bevel" id="warCard" hidden></section>
 
 
     <div class="subTabs" id="subTabs">

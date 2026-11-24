@@ -291,6 +291,47 @@
       </div>
     </section>
 
+    <section class="panel bevel" id="certPanel">
+      <div class="titlebar"><h2>🎓 ใบประกาศ FINAL · อนุมัติ</h2><span>ครบ 4 ข้อภายใน 5 ธ.ค.: 90 ชิ้น + มังกรร่างสุดท้ายล้ม + สอบ ≥ 85 + การบ้านครบ 29 (079)</span></div>
+      <div class="body">
+        <div class="hint" id="certStatus" style="margin:0 0 10px">กำลังโหลด…</div>
+        <div class="hint" style="margin:0 0 8px;line-height:1.7">วาง<b>อีเมล</b>ของคนที่สอบผ่าน ≥ 85 และส่งการบ้านครบ 29 ข้อ (จากชีตคำตอบ Google Form) บรรทัดละ 1 อีเมล → <b>🔍 ตรวจ</b> ระบบจะกรองคนที่ยังไม่ครบ 90 ชิ้นออก และเช็กว่ามังกรล้มแล้ว → <b>🎓 อนุมัติ</b></div>
+        <textarea id="certPaste" rows="5" style="width:100%;box-sizing:border-box;font:13px/1.5 monospace" placeholder="a@gmail.com&#10;b@gmail.com"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+          <button class="btn xs" id="certCheck">🔍 ตรวจ</button>
+          <button class="btn xs gold" id="certSave" disabled>🎓 อนุมัติใบประกาศ</button>
+        </div>
+        <div id="certPreview" style="font-size:13px;line-height:1.6"></div>
+        <details style="margin-top:12px"><summary style="cursor:pointer">รายชื่อนักเรียนทั้งหมด (ติ๊กเพื่ออนุมัติ/ถอนทีละคน)</summary><div id="certList" style="margin-top:8px;font-size:12px;overflow-x:auto"></div></details>
+      </div>
+    </section>
+
+    <section class="panel bevel" id="warPanel">
+      <div class="titlebar"><h2>⚔️ GUILD WAR · อัปเดตยอดจาก Grok</h2><span>นักเรียนกรอกยอดเองได้ · โค้ชดึงยอดจริงมาแทนทุกคืน (✔) · รอบสุดท้ายใช้ยอดจริง (078)</span></div>
+      <div class="body">
+        <div class="hint" id="warStatus" style="margin:0 0 10px">กำลังโหลด…</div>
+        <div class="hint" style="margin:0 0 10px;line-height:1.7">1) กด <b>⬇️ รายการโพสต์</b> ได้ไฟล์ CSV (id,url) · 2) กด <b>📋 คัดลอกคำสั่ง</b> แล้ววางใน Grok พร้อมแนบไฟล์ · 3) ก๊อปผล CSV จาก Grok มาวางในช่องด้านล่าง → <b>🔍 ตรวจผล</b> → <b>💾 บันทึก</b> · ทำวันละครั้งระหว่างแข่ง และอีกรอบหลังปิด 18:30 วันพุธ 25 พ.ย. ก่อนไลฟ์</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">
+          <button class="btn xs" id="warCsv">⬇️ รายการโพสต์ให้ Grok (CSV)</button>
+          <button class="btn xs" id="warPrompt">📋 คัดลอกคำสั่งให้ Grok</button>
+        </div>
+        <textarea id="warPaste" rows="7" style="width:100%;box-sizing:border-box;font:13px/1.5 monospace" placeholder="วางผลจาก Grok ตรงนี้&#10;id,likes,comments,shares,note&#10;123,45,6,2,&#10;124,,,,blocked"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+          <button class="btn xs" id="warCheck">🔍 ตรวจผล</button>
+          <button class="btn xs gold" id="warSave" disabled>💾 บันทึกยอดเข้าเว็บ</button>
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:13px"><input type="checkbox" id="warFinal"> 🏁 รอบสุดท้าย (หลังปิด 18:30 วันพุธ 25) — ใครกรอกเกินจริงเกิน 10% ตัดสิทธิ์อัตโนมัติ · ไม่โพสต์ Discord</label>
+        </div>
+        <div id="warPreview" style="font-size:13px;line-height:1.6"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 0">
+          <span class="hint">ตัดสิทธิ์โพสต์ (ซื้อยอด/ปั๊มบอท):</span>
+          <input id="warDqId" placeholder="id โพสต์" style="width:110px">
+          <button class="btn xs" data-war-dq="1">❌ ตัดสิทธิ์</button>
+          <button class="btn xs" data-war-dq="0">↩️ คืนสิทธิ์</button>
+        </div>
+        <details style="margin-top:12px"><summary style="cursor:pointer">ดูโพสต์ประกวดทั้งหมด</summary><div id="warList" style="margin-top:8px;font-size:12px;overflow-x:auto"></div></details>
+      </div>
+    </section>
+
     <section class="panel bevel" id="c10Panel">
       <div class="titlebar"><h2>📚 รางวัลคริ ×10 · ที่อยู่จัดส่งหนังสือ</h2><span>เห็นเฉพาะหัวหน้าโค้ชคนเดียว · TA ไม่เห็น</span></div>
       <div class="body">

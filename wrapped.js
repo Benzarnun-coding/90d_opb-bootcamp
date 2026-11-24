@@ -147,8 +147,6 @@ const RECS=[
  {k:"first90",cat:"time",e:"🏁",t:"เส้นชัยคนแรก ๆ",g:m=>m.t90?-m.t90:null,min:-Infinity,u:"ถึงเส้นชัย 90 ชิ้น",w:10,fmt:(m,L)=>fd(m.t90,L)},
  /* 🗡️ บอส/ดวงชะตา */
  {k:"damage",cat:"boss",e:"🗡️",t:"ดาเมจรวมสูงสุด",g:m=>m.damage,min:1,u:"ดาเมจที่ใส่บอส",w:8},
- {k:"firstBlood",cat:"boss",e:"🩸",t:"นักล่าเลือดแรก",g:m=>m.fb,min:1,u:"บอสที่คุณเป็นคนตีแรก",w:8},
- {k:"lastHit",cat:"boss",e:"☠️",t:"ผู้ปิดฉากบอส",g:m=>m.lh,min:1,u:"บอสที่คุณตีดาเมจสุดท้าย",w:9},
  {k:"critN",cat:"boss",e:"💥",t:"ราชาคริติคอล",g:m=>m.c3+m.c5+m.c10,min:2,u:"ครั้งที่ติดคริ",w:7},
  {k:"x10",cat:"boss",e:"📖",t:"ผู้ติดคริ ×10",g:m=>m.c10,min:1,u:"ครั้งที่ติด ×10 (ได้หนังสือ)",w:12},
  {k:"luck",cat:"boss",e:"🍀",t:"ดวงเทพ",g:m=>(m.c3+m.c5+m.c10)>=2?Math.round((m.c3+m.c5+m.c10)/m.n*1000)/10:0,min:3,u:"% ของชิ้นที่ติดคริ",w:7},
@@ -253,22 +251,22 @@ const tr=(L,th,en)=>L==="en"?en:th;
 
 /* ---------------------------------------------------------------- สร้างสไลด์ (โครงเดียวกันทั้งหน้าจอและรูปแชร์) */
 function badgeMeta(k){ return (typeof BADGES!=="undefined"?BADGES:[]).find(b=>b.k===k)||{e:"🏅",n:k,th:""}; }
-const BSn=String.fromCharCode(92)+"n";
+const BSn=String.fromCharCode(10);      /* ขึ้นบรรทัดใหม่จริง (เดิมเป็นตัวอักษร backslash+n เลยโผล่เป็นข้อความบนสไลด์คนที่ไม่มีงานส่ง) */
 function letterSlides(add,T,lite){
-  /* จดหมายจากเบ้น (ร่างเขียนด้วยภาษาเบ้น · แก้ถ้อยคำได้ที่ก้อนนี้) */
+  /* จดหมายจากเบ๊น (ร่างเขียนด้วยภาษาเบ๊น · แก้ถ้อยคำได้ที่ก้อนนี้) */
 
   const LROWS=[
-   [T("วันแรก เบ้นบอกทุกคนไว้ว่า\nเส้นทางนี้ไม่มีแผนที่\nไม่มีเจ้านาย ไม่มี KPI","On day one I told you all:\nthis path has no map,\nno boss, no KPI."),T("มีเพียงตัวตนกับระบบ\nที่เราสร้างด้วยมือของเราเอง","Only who you are,\nand the system you build with your own hands.")],
+   [T("วันแรก เบ๊นบอกทุกคนไว้ว่า\nเส้นทางนี้ไม่มีแผนที่\nไม่มีเจ้านาย ไม่มี KPI","On day one I told you all:\nthis path has no map,\nno boss, no KPI."),T("มีเพียงตัวตนกับระบบ\nที่เราสร้างด้วยมือของเราเอง","Only who you are,\nand the system you build with your own hands.")],
    [T("วันนั้น ไม่มีใครบอกได้เลย\nว่าปลายทางของ 90 วันนี้\nจะเป็นอะไร","That day, nobody could say\nwhat the end of these 90 days\nwould be."),T("วันนี้\nคุณเดินมาถึงปลายทางนั้นแล้ว","Today,\nyou've arrived at that end.")],
    [T("99% ของคนในสังคม\nยังตั้งคำถามกับเส้นทางนี้","99% of people\nstill question a path like this."),T("แต่คุณเลือกเดินมัน\nจนครบ 90 วัน","But you chose to walk it\nall 90 days.")],
    [T("ทั้งวันที่มีแรง\nและวันที่แค่อยากนอน\nคุณก็ยังส่งชิ้นต่อไป","On the days with energy,\nand the days you just wanted to sleep,\nyou still shipped the next piece."),T("ไม่มีใครปรบมือให้ทุกชิ้น\nไม่มีใครเห็นทุกครั้งที่คุณเกือบหยุด\nแต่ตัวเลขเห็น และมันไม่เคยโกหก","Nobody clapped for every piece.\nNobody saw every time you almost stopped.\nBut the numbers saw, and they never lie.")],
-   [T("เบ้นเคยบอกว่า\nเบ้นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
-   [T("สำหรับเบ้น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
-   [T("เบ้นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
+   [T("เบ๊นเคยบอกว่า\nเบ๊นจะเป็น Friend of the Character\nให้ทุกคน","I once said\nI would be your Friend of the Character,\nfor everyone."),T("เพื่อนที่ไม่ต้องเจอกันทุกวัน\nแต่ทุกครั้งที่ได้คุย\nเรากลับมารู้ว่าเรายังอยู่บนเส้นทางของตัวเอง","A friend you don't have to see every day,\nbut after every talk\nyou remember you're still on your own path.")],
+   [T("สำหรับเบ๊น คำว่า LOVE\nสะกดด้วย 4 ตัวอักษร","To me, LOVE is spelled\nwith 4 letters"),T("เวลา 90 วันที่คุณให้กับตัวเอง\nและเส้นทางนี้ทุกวัน\nคือความรักที่ไม่ต้องพูดออกมา","The time you gave yourself\nand this path, every day,\nis a love that needs no words."),"TIME"],
+   [T("เบ๊นเคยบอกให้เชื่อใน\nNorth Star ของตัวเอง\nแม้ในวันที่ยังไม่มีหลักฐาน","I asked you to trust\nyour own North Star,\neven on days with no proof."),T("วันนี้คุณมีหลักฐานแล้ว\nทุกชิ้นที่ส่ง คือสัญญาณว่า\nคุณยังอยู่ในเส้นทางของตัวเอง","Today you have proof.\nEvery piece you shipped is a sign\nyou're still on your own path.")],
    [T("ไม่ต้องไปถึงเร็วกว่าใคร\nแค่อย่าลืมว่า\nทำไมคุณถึงเริ่มเดิน","No need to arrive faster than anyone.\nJust never forget\nwhy you started walking."),T("90 วันนี้จบแล้ว\nแต่ North Star ของคุณ\nยังอยู่ตรงนั้น","These 90 days are over,\nbut your North Star is still there.")],
-   [T("ผมหวังว่า 90 วันนี้\nจะช่วยสร้างวันของคุณ : )","I hope these 90 days\nhelped make your day : )"),T("ขอบคุณที่เดินมาด้วยกัน 💚\n— เบ้น","Thank you for walking with me 💚\n— Benz")]
+   [T("ขอบคุณนะ\nที่มาเดินด้วยกันตลอด 90 วันนี้\nที่พวกเราลุยกันมา","Thank you\nfor walking with us all 90 days,\nfor everything we pushed through together."),T("ขอบคุณมาก ๆ จริง ๆ\nเป็นช่วงเวลาที่มีความหมายกับผมมากจริง ๆ\n\nผมหวังว่า 90 วันนี้จะช่วยสร้างวันของคุณ 🙂\n— เบ๊น อานันท์ (อจบ)","Thank you, truly.\nThis time has meant so much to me.\n\nI hope these 90 days helped make your day 🙂\n— Benz Arnun")]
   ];
-  (lite?[0,1,4,5,7,8].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ้น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
+  (lite?[0,1,4,5,7,8].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ๊น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
 }
 function slides(W,L){
   L=L||"th"; const m=W.m, raw=W.raw, role=m.p.role, hs=(typeof houseOf==="function")?houseOf(m.p.house):{name:"",emoji:"",color:"#fff"}, S=[], T=(a,b)=>tr(L,a,b);
@@ -297,7 +295,7 @@ function slides(W,L){
       add("goal","goal",{kick:T("เป้าหมาย","YOUR GOALS"),head:T("เป้าที่คุณเลือกบ่อยที่สุด","The goal you picked most"),big:m.favTarget,unit:T("ชิ้นต่อสัปดาห์","pieces a week"),viz:{t:"weeks"},lines:l});
     }
     if(m.damage>0){
-      const l=[]; if(m.slain) l.push(["🗡️",T(`ร่วมล้มบอส ${m.slain} ตัว`,`Helped slay ${m.slain} bosses`)]); if(m.fb) l.push(["🩸",`FIRST BLOOD ×${m.fb}`]); if(m.lh) l.push(["💥",`LAST HIT ×${m.lh}`]);
+      const l=[]; if(m.slain) l.push(["🗡️",T(`ร่วมล้มบอส ${m.slain} ตัว`,`Helped slay ${m.slain} bosses`)]);
       const cr=m.c3+m.c5+m.c10; if(cr) l.push(["🎰",T(`ติดคริติคอล ${cr} ครั้ง (×3: ${m.c3} · ×5: ${m.c5} · ×10: ${m.c10})`,`${cr} critical hits (×3: ${m.c3} · ×5: ${m.c5} · ×10: ${m.c10})`)]);
       add("boss","boss",{kick:T("สนามบอส","BOSS ARENA"),head:T("ดาเมจที่คุณใส่บอส","Damage you dealt"),big:m.damage,unit:T("ดาเมจ","damage"),lines:l,sticker:"🗡️"});
     }
@@ -575,7 +573,7 @@ function mountW(W,opt,lang){
   ov.addEventListener("pointerup",e=>{ if(!ST||!ST.lang) return; clearTimeout(ST.holdT); const held=ST.hold; ST.hold=false; ST.stage.classList.remove("paused"); if(e.target.closest("button,select")) return; if(held){ show(ST.i); return; }
     const r=ST.stage.getBoundingClientRect(); (e.clientX-r.left)<r.width*0.3 ? show(ST.i-1) : (ST.i<ST.slides.length-1?show(ST.i+1):null); });
   ov.addEventListener("click",e=>{ const b=e.target.closest("[data-w]"); if(!b||!ST) return; const a=b.dataset.w;
-    if(a==="mus") musToggle(); else if(a==="shareGroup") shareGroup(gWide()); else if(a==="copyCap"){ copyText(groupCaption()); if(typeof toast==="function") toast(tr(ST.lang,"คัดลอกแคปชันแล้ว 📋<br>วางตอนโพสต์ได้เลย","Caption copied 📋<br>Paste it when you post")); } else if(a==="gm"){ ST.gm=b.dataset.m; show(ST.i); } else if(a==="gpick") shareGroup(b.dataset.o==="w"); else if(a==="gcancel"){ const p=ST.stage.querySelector(".wPick"); if(p) p.remove(); } else if(a==="close") close(); else if(a==="prev"){ if(ST.lang) show(ST.i-1); } else if(a==="share") shareSlide(false); else if(a==="shareAll") shareSlide(true); else if(a==="pick") setLang(b.dataset.l,false); else if(a==="lang"){ if(ST.lang!==b.dataset.l) setLang(b.dataset.l,true); } });
+    if(a==="mus") musToggle(); else if(a==="next") show(ST.i+1); else if(a==="shareGroup") shareGroup(gWide()); else if(a==="copyCap"){ copyText(groupCaption()); if(typeof toast==="function") toast(tr(ST.lang,"คัดลอกแคปชันแล้ว 📋<br>วางตอนโพสต์ได้เลย","Caption copied 📋<br>Paste it when you post")); } else if(a==="gm"){ ST.gm=b.dataset.m; show(ST.i); } else if(a==="gpick") shareGroup(b.dataset.o==="w"); else if(a==="gcancel"){ const p=ST.stage.querySelector(".wPick"); if(p) p.remove(); } else if(a==="close") close(); else if(a==="prev"){ if(ST.lang) show(ST.i-1); } else if(a==="share") shareSlide(false); else if(a==="shareAll") shareSlide(true); else if(a==="pick") setLang(b.dataset.l,false); else if(a==="lang"){ if(ST.lang!==b.dataset.l) setLang(b.dataset.l,true); } });
   ov.addEventListener("change",async e=>{ if(e.target.dataset&&e.target.dataset.w==="who"){ const id=e.target.value, pk=ST.opt.picker, L=ST.lang; let W2=null; try{ W2=await pk.load(id); }catch(er){ if(typeof toast==="function") toast(er.message); }
     if(!W2){ e.target.value=pk.cur; return; } const o2=Object.assign({},ST.opt,{picker:Object.assign({},pk,{cur:id})}); mountW(W2,o2,L); } });
   document.addEventListener("keydown",keys);
@@ -623,30 +621,67 @@ const DEAD_FACE={
   ghost:{face:"G",x:"#0b0316",eyes:[[7,8],[7,16]],tongue:[[12,12],[12,13],[13,12],[13,13]]},
   robot:{face:"m",x:"#ff3b5c",eyes:[[7,9],[7,14]],tongue:[[10,11],[10,12],[11,11],[11,12]]},
   slime:{face:"G",x:"#0b0316",eyes:[[16,7],[16,16]],tongue:[[19,11],[19,12],[20,11],[20,12],[21,11],[21,12]]},
-  skull:{face:"K",x:"#ff3b5c",eyes:[[7,8],[7,16]],tongue:[[13,11],[13,12],[14,11],[14,12]]}
+  skull:{face:"K",x:"#ff3b5c",eyes:[[7,8],[7,16]],tongue:[[13,11],[13,12],[14,11],[14,12]]},
+  owl:{face:"W",x:"#0b0316",eyes:[[10,8],[10,15]],tongue:[[15,11],[15,12],[16,11],[16,12],[17,11],[17,12]]},
+  scales:{face:"W",x:"#0b0316",eyes:[[6,9],[6,14]],tongue:[[10,11],[10,12],[11,11],[11,12],[12,11],[12,12]]},
+  lion:{face:"W",x:"#0b0316",eyes:[[11,8],[11,14]],tongue:[[19,11],[19,12],[20,11],[20,12],[21,11],[21,12]]},
+  clock:{face:"W",x:"#0b0316",eyes:[[10,9],[10,15]],tongue:[[16,11],[16,12],[17,11],[17,12],[18,11],[18,12]]}
 };
-function drawDeadBoss(c,cx,cy,px,skinK,rot){
-  const sk=bossSkin(skinK), f=DEAD_FACE[sk.k]||DEAD_FACE.slime, base=bossGrid(sk,"idle",1), g=base.map(r=>r.split("")), pal=Object.assign({O:"#0b0316",1:f.x,2:"#ff6b9a",3:"#d93a72"},sk.pal);
+DEAD_FACE.dragon2=DEAD_FACE.dragon;
+/* ซากบอส 1 ตัว: วาดลงแคนวาสเล็กก่อน (พิกเซลคม ไม่มีรอยต่อ) แล้วค่อยหมุนแปะ · shade = ทำให้มืดลง (ตัวที่อยู่ด้านหลัง) */
+const _deadSp={};
+function deadSprite(skinK,px,shade){
+  const key=skinK+":"+px+":"+(shade||0); if(_deadSp[key]) return _deadSp[key];
+  const sk=bossSkin(skinK), f=DEAD_FACE[sk.k]||DEAD_FACE.slime, base=bossGrid(sk,"idle",1), g=base.map(r=>r.split("")), pal=Object.assign({O:"#0b0316",1:f.x,2:"#ff6b9a",3:"#d93a72"},sk.pal,sk.k==="dragon2"?{B:"#2a9a6a",b:"#14604a",H:"#ff5fd2",h:"#a01c8a",Y:"#fff1b0"}:null);
   f.eyes.forEach(([r,cc])=>{ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const y=r+dy,x=cc+dx; if(g[y]&&g[y][x]!==undefined&&g[y][x]!=="."&&g[y][x]!=="O") g[y][x]=f.face; }
     [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].forEach(([dx,dy])=>{ const y=r+dy,x=cc+dx; if(g[y]&&g[y][x]!==undefined) g[y][x]="1"; }); });
   f.tongue.forEach(([r,cc],i)=>{ if(g[r]&&g[r][cc]!==undefined) g[r][cc]=i>=f.tongue.length-2?"3":"2"; });
-  c.save(); c.translate(cx,cy); c.rotate((rot||0)*Math.PI/180);
-  c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(0,12*px,11*px,2.6*px,0,0,Math.PI*2); c.fill();
-  for(let r=0;r<24;r++) for(let cc=0;cc<24;cc++){ const col=pal[g[r][cc]]; if(!col) continue; c.fillStyle=col; c.fillRect((cc-12)*px,(r-12)*px,px,px); }
-  c.restore();
+  const cv=document.createElement("canvas"); cv.width=cv.height=24*px; const x=cv.getContext("2d");
+  for(let r=0;r<24;r++) for(let cc=0;cc<24;cc++){ const col=pal[g[r][cc]]; if(!col) continue; x.fillStyle=col; x.fillRect(cc*px,r*px,px,px); }
+  if(shade){ x.globalCompositeOperation="source-atop"; x.fillStyle="rgba(14,8,40,"+shade+")"; x.fillRect(0,0,cv.width,cv.height); }
+  return _deadSp[key]=cv;
+}
+function drawDeadBoss(c,cx,cy,px,skinK,rot,shade){
+  const sp=deadSprite(skinK,px,shade), h=12*px;
+  c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx,cy+10.4*px,11.5*px,2.3*px,0,0,Math.PI*2); c.fill();
+  c.save(); c.translate(cx,cy); c.rotate((rot||0)*Math.PI/180); c.imageSmoothingEnabled=true; c.drawImage(sp,-h,-h); c.restore();
 }
 function deadBosses(){
   const all=(typeof S!=="undefined"&&S.bosses)?S.bosses:[], real=all.filter(b=>b&&Number(b.damage)>=Number(b.hp)&&b.skin).sort((a,b)=>Number(a.id)-Number(b.id)).slice(0,12);
-  if(real.length) return real.map(b=>b.skin);
+  if(real.length) return real.map(b=>({k:b.skin,hp:Number(b.hp)||1}));
   const demo=(typeof DB!=="undefined"&&DB.mode!=="live");       // พรีวิว/เดโมที่ยังไม่มีบอสล้ม: โชว์ทุกร่างเพื่อให้เห็นหน้าตา
-  return demo&&typeof BOSS_SKINS!=="undefined"?BOSS_SKINS.map(k=>k.k).concat(BOSS_SKINS.map(k=>k.k)).slice(0,10):[];
+  return demo&&typeof BOSS_SKINS!=="undefined"?BOSS_SKINS.map(k=>k.k).concat(BOSS_SKINS.map(k=>k.k)).slice(0,10).map((k,i)=>({k,hp:150+i*95})):[];
 }
-function drawMound(c,Wd,yBase,px,skins,split){
-  const N=skins.length; if(!N||typeof bossSkin!=="function"||typeof bossGrid!=="function") return;
-  const h=24*px, hw=Math.round(h*0.82), rot=[90,-90,180,-90,90,180,90,-90,180,90,-90,180], jit=seeded(5);
-  const build=(cnt,cx0)=>{ const r0=cnt<=3?cnt:Math.ceil(cnt*0.5), r1=cnt<=3?0:Math.ceil((cnt-r0)*0.65), r2=cnt-r0-r1, out=[]; [[r2,yBase-h*1.0],[r1,yBase-h*0.5],[r0,yBase]].forEach(([k,y],ri)=>{ const x0=cx0-(k-1)*hw/2; for(let i=0;i<k;i++) out.push([x0+i*hw+(jit()-0.5)*10+(ri===1?hw*0.04:0),y+(jit()-0.5)*8]); }); return out; };
-  let pts; if(split){ const L2=Math.ceil(N/2), off=hw*1.1+Wd*0.14; pts=build(L2,Wd/2-off).concat(build(N-L2,Wd/2+off)); } else pts=build(N,Wd/2);
-  pts.forEach(([x,y],i)=>drawDeadBoss(c,x,y,px,skins[i%skins.length],rot[i%rot.length]));
+/* 23 พ.ย. (Benz): กองซากบอสด้านหน้า ออกแบบให้เป็น "ฉาก" ไม่ใช่ไอคอนเรียงแถว
+   - ขนาดตัว = เลือดของบอสตัวนั้น (HP มาก ตัวใหญ่) · บอสตัวสุดท้ายใหญ่สุด นอนหงายอยู่กลางกอง ใต้เท้าอจบ.
+   - กองแน่นตรงกลางแล้วเตี้ยลงออกไปด้านข้าง · นอนเกยทับกัน มีตัวหน้า-ตัวหลัง (ตัวหลังมืดกว่า) · ริมกองหลุดขอบภาพได้
+   - แนวนอนกองเดียวยาว · แนวตั้งกองสองชั้น (ชั้นหลัง 3 ตัว เว้นมุมซ้ายบนไว้ให้ QR) */
+function drawFallen(c,Wd,Hd,wide,top,list,xL){
+  const N=list.length; if(!N||typeof bossSkin!=="function"||typeof bossGrid!=="function") return;
+  const hpMax=Math.max(...list.map(b=>b.hp))||1, jit=seeded(5), cx=Wd/2, fam=k=>String(k).replace(/\d+$/,"");
+  const ord=list.map((b,i)=>({k:b.k,r:Math.sqrt(b.hp/hpMax),i})).sort((p,q)=>q.r-p.r||q.i-p.i);
+  if(ord.length>4&&fam(ord[1].k)===fam(ord[0].k)) ord.splice(3,0,ord.splice(1,1)[0]);          // มังกรสองร่างไม่นอนติดกัน
+  const nTop=wide?0:(N>=7?3:N>=4?1:0), nRow=wide?N:N-nTop;
+  const base=wide?Math.max(5,Math.min(8,Math.floor((Hd-top)/27))):Math.max(6,Math.min(9,Math.round(9*Math.sqrt(6/Math.max(6,nRow)))));
+  ord.forEach((o,j)=>{ o.px=Math.max(4,Math.round(base*(0.55+0.8*o.r))+(j===0?(wide?2:1):0)); o.sz=24*o.px; o.rot=j===0?172:[90,-90,-90,90,180][Math.floor(jit()*5)]+(jit()-0.5)*36; });
+  const hero=ord[0], out=[];
+  /* เรียงจากกลางออกไปซ้ายขวาสลับกัน เกยกัน ov */
+  const heap=(items,x0,ov,cyOf,shadeOf)=>{ let oR=0,oL=0,pR=items[0].sz,pL=items[0].sz; const pl=items.map((o,j)=>{ let x=x0; if(j>0){ if(j%2){ oR+=(pR+o.sz)/2*ov; pR=o.sz; x=x0+oR; } else { oL+=(pL+o.sz)/2*ov; pL=o.sz; x=x0-oL; } } return {o,x,j}; });
+    return pl.map(p=>Object.assign(p,{y:cyOf(p.o,p.j)+(jit()-0.5)*p.o.px*2,shade:shadeOf(p.j)})); };
+  if(wide){
+    const back=j=>j>0&&Math.ceil(j/2)%2===1;
+    out.push(...heap(ord,cx,0.8,(o,j)=>Math.max(top-26+o.sz/2,back(j)?top+o.sz/2-4:Hd-o.sz*0.42),j=>back(j)?0.3:0));
+  } else if(!nTop){
+    out.push(...heap(ord,cx,0.8,o=>top+hero.sz*0.5+(hero.sz-o.sz)/2,()=>0));
+  } else {
+    const flank=nTop>1?ord.slice(N-(nTop-1)):[], row=ord.slice(1,N-(nTop-1));
+    out.push(...heap([hero].concat(flank),cx,0.8,(o,j)=>j?top+o.sz/2+10:top+o.sz/2-6,j=>j?0.3:0));
+    const rw=heap(row,cx,0.74,o=>top+hero.sz*0.64+o.sz/2,()=>0), lo=Math.min(...rw.map(p=>p.x-p.o.sz/2)), hi=Math.max(...rw.map(p=>p.x+p.o.sz/2)), sh=Wd/2-(lo+hi)/2;
+    rw.forEach(p=>{ p.x+=sh; p.front=1; }); out.push(...rw);
+  }
+  /* ตัวหลัง (มืด) ก่อน แล้วตัวหน้า · ในแต่ละชั้นวาดจากริมเข้ามาหากลาง ตัวกลางเลยอยู่บนสุด */
+  out.sort((p,q)=>(p.front||0)-(q.front||0)||(q.shade-p.shade)||(q.j-p.j));
+  out.forEach(p=>drawDeadBoss(c,p.x,p.y,p.o.px,p.o.k,p.o.rot,p.shade));
 }
 function crowdList(){
   const rs=(typeof S!=="undefined"&&S.runners)?S.runners:[];
@@ -669,8 +704,9 @@ function crowdCanvas(W,L,wide){
   let g=c.createLinearGradient(0,0,0,hz+30); g.addColorStop(0,"#0b0630"); g.addColorStop(0.55,"#3a1a74"); g.addColorStop(1,"#e0567a"); c.fillStyle=g; c.fillRect(0,0,Wd,hz+30);
   c.fillStyle="#fff"; for(let i=0;i<(wide?150:110);i++){ const x=rnd()*Wd, y=rnd()*(hz-120), z=rnd()<0.15?4:2; c.globalAlpha=0.35+rnd()*0.65; c.fillRect(x|0,y|0,z,z); } c.globalAlpha=1;
   const sunR=wide?200:250; c.fillStyle="#ffb347"; c.beginPath(); c.arc(Wd/2,hz-20,sunR,0,Math.PI*2); c.fill(); c.fillStyle="#ff8a5e"; c.beginPath(); c.arc(Wd/2,hz-20,sunR*0.76,0,Math.PI*2); c.fill();
-  { const bursts=wide?[[0.08,0.2,"#ffd23f"],[0.92,0.2,"#1ed760"],[0.22,0.44,"#ff6bbd"],[0.78,0.44,"#4ee1ff"],[0.5,0.045,"#ff8a5e"]]:[[0.07,0.2,"#ffd23f"],[0.93,0.21,"#1ed760"],[0.1,0.39,"#ff6bbd"],[0.9,0.4,"#4ee1ff"],[0.5,0.045,"#ff8a5e"]];
-    bursts.forEach(([bx,by,col],bi)=>{ const X=bx*Wd, Y=by*Hd, rad=(wide?150:170)+bi*8; for(let a=0;a<360;a+=20){ const ang=a*Math.PI/180; for(let d=rad*0.3;d<=rad;d+=rad*0.14){ const sz=Math.max(3,Math.round(9-(d/rad)*6)); c.globalAlpha=1-(d/rad)*0.55; c.fillStyle=(Math.round(d/ (rad*0.14))%3===0)?"#fff":col; c.fillRect(Math.round(X+Math.cos(ang)*d)-sz/2,Math.round(Y+Math.sin(ang)*d)-sz/2,sz,sz); } } c.globalAlpha=1; c.fillStyle="#fff"; c.fillRect(X-8,Y-8,16,16); }); }
+  { /* พลุ 3 ลูก ขนาดไม่เท่ากัน วางไม่สมมาตร (เดิม 5 ลูกซ้ายขวาเท่ากัน) · ลูกใหญ่โผล่หลังป้าย */
+    const bursts=wide?[[0.13,0.23,"#ffd23f",1.35],[0.815,0.12,"#1ed760",0.85],[0.94,0.33,"#ff6bbd",0.52]]:[[0.14,0.105,"#ffd23f",1.1],[0.86,0.05,"#1ed760",0.7],[0.94,0.225,"#ff6bbd",0.46]];
+    bursts.forEach(([bx,by,col,sc])=>{ const X=bx*Wd, Y=by*Hd, rad=(wide?150:170)*sc; for(let a=0;a<360;a+=20){ const ang=a*Math.PI/180; for(let d=rad*0.3;d<=rad;d+=rad*0.14){ const sz=Math.max(3,Math.round(9-(d/rad)*6)); c.globalAlpha=1-(d/rad)*0.55; c.fillStyle=(Math.round(d/ (rad*0.14))%3===0)?"#fff":col; c.fillRect(Math.round(X+Math.cos(ang)*d)-sz/2,Math.round(Y+Math.sin(ang)*d)-sz/2,sz,sz); } } c.globalAlpha=1; c.fillStyle="#fff"; c.fillRect(X-8,Y-8,16,16); }); }
   const ridge=(base,amp,step,col,sd)=>{ const rr2=seeded(sd); c.fillStyle=col; c.beginPath(); c.moveTo(0,hz+30); let x=0; c.lineTo(0,base-rr2()*amp); while(x<Wd){ x+=step*(0.6+rr2()*0.8); c.lineTo(Math.min(x,Wd),base-rr2()*amp); } c.lineTo(Wd,hz+30); c.closePath(); c.fill(); };
   ridge(hz-60,wide?150:170,wide?110:150,"#2a1458",3); ridge(hz-10,wide?90:100,wide?130:170,"#1b0c3d",9);
   g=c.createLinearGradient(0,hz,0,Hd); g.addColorStop(0,"#171040"); g.addColorStop(0.6,"#1e1550"); g.addColorStop(1,"#0f0a2a"); c.fillStyle=g; c.fillRect(0,hz,Wd,Hd-hz);
@@ -678,20 +714,20 @@ function crowdCanvas(W,L,wide){
   const laneH=wide?96:110; for(let y=hz,li=0;y<Hd;y+=laneH,li++){ if(li%2){ c.fillStyle="rgba(255,255,255,.032)"; c.fillRect(0,y,Wd,laneH); } c.fillStyle="rgba(255,255,255,.07)"; c.fillRect(0,y+laneH-3,Wd,3); for(let x=0;x<Wd;x+=24){ c.fillStyle="#3a2f7a"; c.fillRect(x,y+laneH-8,12,5); c.fillStyle="#241c56"; c.fillRect(x+12,y+laneH-8,12,5); } }
   /* ป้ายใหญ่ */
   const F='"Prompt","IBM Plex Sans Thai","Segoe UI Emoji",sans-serif';
-  const sw=wide?960:940, sh=290, sx=(Wd-sw)/2, sy=wide?52:160, poleY=sy+sh-10, poleH=hz-poleY+30, poleX=[sx+sw*0.2,sx+sw*0.8];
+  const sw=640, sh=200, sx=(Wd-sw)/2, sy=wide?30:160, poleY=sy+sh-10, poleH=hz-poleY+30, poleX=[sx+sw*0.2,sx+sw*0.8];
   c.fillStyle="#5a3a1e"; poleX.forEach(px0=>c.fillRect(px0,poleY,30,poleH)); c.fillStyle="#3b2412"; poleX.forEach(px0=>c.fillRect(px0,poleY,10,poleH));
-  c.fillStyle="rgba(0,0,0,.35)"; rr(c,sx+10,sy+14,sw,sh,40); c.fill();
-  c.fillStyle="#1b0f3d"; rr(c,sx,sy,sw,sh,40); c.fill(); c.lineWidth=12; c.strokeStyle="#ffd23f"; rr(c,sx,sy,sw,sh,40); c.stroke(); c.lineWidth=3; c.strokeStyle="#1ed760"; rr(c,sx+24,sy+24,sw-48,sh-48,26); c.stroke();
+  c.fillStyle="rgba(0,0,0,.35)"; rr(c,sx+8,sy+11,sw,sh,28); c.fill();
+  c.fillStyle="#1b0f3d"; rr(c,sx,sy,sw,sh,28); c.fill(); c.lineWidth=9; c.strokeStyle="#ffd23f"; rr(c,sx,sy,sw,sh,28); c.stroke(); c.lineWidth=2; c.strokeStyle="#1ed760"; rr(c,sx+17,sy+17,sw-34,sh-34,18); c.stroke();
   c.textAlign="center"; c.textBaseline="alphabetic";
-  const line=(t,y,px0,col,w)=>{ c.font=(w||800)+" "+px0+"px "+F; c.fillStyle=col; let p=px0; while(c.measureText(t).width>sw-110&&p>20){ p-=4; c.font=(w||800)+" "+p+"px "+F; } c.fillText(t,sx+sw/2,y); };
-  line("90 DAY",sy+100,84,"#ffd23f"); line("ONE PERSON BUSINESS",sy+142,42,"#ffffff"); line("BOOTCAMP",sy+206,72,"#ffffff"); line("by BENZ ARNUN",sy+240,34,"#1ed760",700);
+  const line=(t,y,px0,col,w)=>{ c.font=(w||800)+" "+px0+"px "+F; c.fillStyle=col; let p=px0; while(c.measureText(t).width>sw-80&&p>16){ p-=4; c.font=(w||800)+" "+p+"px "+F; } c.fillText(t,sx+sw/2,y); };
+  line("90 DAY",sy+70,58,"#ffd23f"); line("ONE PERSON BUSINESS",sy+99,29,"#ffffff"); line("BOOTCAMP",sy+143,50,"#ffffff"); line("by BENZ ARNUN",sy+168,24,"#1ed760",700);
   /* ฝูงนักเรียน: ภาพหมู่แบบไปเที่ยวแล้วถ่ายรูปรวม · ทุกคนตัวขนาดเท่ากัน ยืนเบียดกันเป็นกอง · อจบ. (หัวหน้าโค้ช) กลางหน้าสุด · คนที่เปิดดูยืนติดข้างอจบ. */
   const list=crowdList(), n=list.length, me=W.m&&W.m.id;
   const rsAll=(typeof S!=="undefined"&&S.runners)?S.runners:[];
   const boss=rsAll.find(r=>r&&r.role==="coach"&&!r.house)||rsAll.find(r=>r&&r.role==="coach");
   const meR=list.find(r=>r.id===me), others=list;
   const shuf=others.slice(), spots=[]; let meAt=null; const r2=seeded(11); for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(r2()*(i+1)); [shuf[i],shuf[j]]=[shuf[j],shuf[i]]; }
-  const feetTop0=wide?hz+46:hz+62, feetBotMax=wide?hz+440:hz+680, bandH=feetBotMax-feetTop0, capBottomY=sy+sh+(wide?58:62)+52;
+  const feetTop0=wide?hz+46:hz+62, feetBotMax=wide?hz+372:hz+680, bandH=feetBotMax-feetTop0, capTop=sy+sh+18, capBottomY=wide?436:564;
   const wFor=t=>Math.round((0.42+0.58*Math.sqrt(t))*(Wd-(wide?260:120)));
   let px=2, sw1=32, gap=35, hSp=56, R=3, capFor=null;
   for(const cand of (wide?[6,5,4,3,2]:[5,4,3,2])){
@@ -703,11 +739,11 @@ function crowdCanvas(W,L,wide){
   const feetTop=Math.max(feetTop0,capBottomY+hSp+6), stepY=Math.min(Math.round(hSp*(wide?0.6:0.95)),Math.floor((feetBotMax-feetTop)/Math.max(1,R-1)));
   const caps=[]; for(let r=0;r<R;r++) caps.push(capFor(R>1?r/(R-1):1));
   const capSum=caps.reduce((x,y)=>x+y,0); let left=shuf.length; const cnts=caps.map((cp,i)=>{ const v=i===R-1?left:Math.min(cp,Math.round(shuf.length*cp/capSum)); left-=v; return v; }); if(left>0) cnts[R-1]+=left;
-  let chipBot=0;
+  let chipBot=0, drawChips=null;
   { const fy=feetTop+(R-1)*stepY+12, sq=wide?11:12; chipBot=fy+2*sq+12+(wide?40:46); for(let x=0,i=0;x<Wd;x+=sq,i++){ c.fillStyle=i%2?"#ffffff":"#151030"; c.fillRect(x,fy,sq,sq); c.fillStyle=i%2?"#151030":"#ffffff"; c.fillRect(x,fy+sq,sq,sq); }
     c.fillStyle="rgba(255,255,255,.35)"; c.fillRect(0,fy-3,Wd,3);
     const chip=(t,x,y,al)=>{ c.font="800 "+(wide?26:30)+"px "+F; const w=c.measureText(t).width+34, h=(wide?40:46), x0=al==="r"?x-w:x; const gg=c.createLinearGradient(0,y,0,y+h); gg.addColorStop(0,"#3d3490"); gg.addColorStop(1,"#231c60"); c.fillStyle=gg; c.fillRect(x0,y,w,h); c.lineWidth=4; c.strokeStyle="#a49ce0"; c.beginPath(); c.moveTo(x0,y+h); c.lineTo(x0,y); c.lineTo(x0+w,y); c.stroke(); c.strokeStyle="#150f3f"; c.beginPath(); c.moveTo(x0+w,y); c.lineTo(x0+w,y+h); c.lineTo(x0,y+h); c.stroke(); c.fillStyle="#e8e3ff"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(t,x0+w/2,y+h/2+2); c.textBaseline="alphabetic"; };
-    chip("FINISH",24,fy+2*sq+12,"l"); chip("DAY 90",Wd-24,fy+2*sq+12,"r"); }
+    drawChips=()=>{ chip("FINISH",24,fy+2*sq+12,"l"); chip("DAY 90",Wd-24,fy+2*sq+12,"r"); }; }
   const cx=Wd/2; let k=0, frontFeet=feetTop;
   cnts.forEach((cnt,ri)=>{
     const t=R>1?ri/(R-1):1, feet=feetTop+ri*stepY, wid=wFor(t); frontFeet=feet;
@@ -719,6 +755,8 @@ function crowdCanvas(W,L,wide){
       spots.push([x,y]); if(r.id===me) meAt=[x,y];
     }
   });
+  /* กองซากบอสด้านหน้า (วาดก่อนอจบ. อจบ.เลยยืนอยู่บนบอสตัวสุดท้าย) แล้วค่อยวาดป้าย FINISH / DAY 90 ทับ */
+  drawFallen(c,Wd,Hd,wide,frontFeet+40,deadBosses(),wide?158:172); if(drawChips) drawChips();
   /* อจบ. กลางหน้าสุด ตัวใหญ่กว่าหน่อย + แสงสปอตไลต์ */
   const bpx=px+2, bw=16*bpx, bh=28*bpx, bFeet=frontFeet+Math.round(hSp*0.9), bx=cx-bw/2, by=bFeet-bh;
   const sp=c.createRadialGradient(cx,bFeet,10,cx,bFeet,bw*1.7); sp.addColorStop(0,"rgba(255,210,63,.55)"); sp.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=sp; c.fillRect(cx-bw*1.8,bFeet-bw*1.2,bw*3.6,bw*2.4);
@@ -728,21 +766,32 @@ function crowdCanvas(W,L,wide){
   const emo=["💚","✨","😆","⭐","❗","🎉","❤️","🌟"], er=seeded(23); for(let i=0;i<Math.min(7,spots.length);i++){ const [ex,ey]=spots[Math.floor(er()*spots.length)]; const bx2=ex+sw1/2-24, by2=ey-52; c.fillStyle="#fff"; rr(c,bx2,by2,48,42,10); c.fill(); c.lineWidth=3; c.strokeStyle="#2b1a5e"; rr(c,bx2,by2,48,42,10); c.stroke(); c.font="30px "+F; c.textAlign="center"; c.fillStyle="#000"; c.fillText(emo[i%emo.length],bx2+24,by2+32); }
   /* หน้า Wrap up ของเขาเอง: ยืนตรงที่ตัวเองยืนอยู่ + ไฮไลต์ให้เห็น */
   if(meAt&&meR){ const [mx,my]=meAt, cxm=mx+sw1/2, cym=my+hSp*0.55; const gl=c.createRadialGradient(cxm,cym,4,cxm,cym,sw1*1.4); gl.addColorStop(0,"rgba(255,210,63,.8)"); gl.addColorStop(1,"rgba(255,210,63,0)"); c.fillStyle=gl; c.fillRect(cxm-sw1*1.5,my-hSp*0.4,sw1*3,hSp*1.9);
-    try{ drawSpriteCanvas(c,mx,my,px,avOf(meR),"normal"); }catch(e){}
+    try{ const p2=px+1; drawSpriteCanvas(c,cxm-8*p2,my+hSp-28*p2,p2,avOf(meR),"normal"); }catch(e){}
   }
-  if(meAt&&meR&&meR.name){ const [mx,my]=meAt, nm=String(meR.name).slice(0,16); c.textAlign="center"; c.font="800 "+Math.max(24,6*px)+"px "+F; c.lineWidth=7; c.strokeStyle="rgba(10,4,30,.95)"; c.strokeText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); c.fillStyle="#fff"; c.fillText(nm,mx+sw1/2,my+hSp+Math.max(22,6*px)); }
-  { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ff6bbd","#4ee1ff","#ff8a5e","#ffffff"]; for(let i=0;i<(wide?26:22);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
-  /* กองซากบอสที่ล้มแล้ว นอนตายตากากบาทแลบลิ้น กองรวมกันที่ด้านล่างของภาพเดียวกัน */
-  const skins=deadBosses(), cSide=Math.ceil(skins.length/2), mpxT=cSide<=1?7:cSide<=2?6:cSide<=3?5:4, rowsF=cSide<=3?1:cSide<=6?1.5:2; let mpx=mpxT; if(!wide){ while(mpx>2&&chipBot+16+24*mpx*rowsF>1545) mpx--; } drawMound(c,Wd,wide?Hd-mpx*12-6:chipBot+16+24*mpx*rowsF-12*mpx,mpx,skins,true);
-  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; c.strokeText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); c.fillStyle="#fff"; c.fillText("BENZ ARNUN",cx,bFeet+Math.max(44,7*bpx)); }
-  { let qs=120, qy=wide?Hd-qs*1.17-30:chipBot+12; if(!wide&&qy+qs*1.17>1545) qs=Math.max(96,(1545-qy)/1.17); drawQR(c,wide?210:36,qy,qs,F); }
+  { const cr=seeded(41), cols=["#ffd23f","#1ed760","#ffffff","#ff6bbd"]; for(let i=0;i<(wide?14:12);i++){ const x=cr()*Wd, y=cr()*(Hd*0.75), w=6+cr()*8, h=10+cr()*10, rot=cr()*Math.PI; if(x>sx-10&&x<sx+sw+10&&y>sy-10&&y<sy+sh+10) continue; c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle=cols[i%cols.length]; c.globalAlpha=0.9; c.fillRect(-w/2,-h/2,w,h); c.restore(); } c.globalAlpha=1; }
+  if(boss){ c.textAlign="center"; c.font="800 "+Math.max(28,5*bpx)+"px "+F; c.lineWidth=8; c.strokeStyle="rgba(10,4,30,.9)"; const ly=Math.min(Hd-16,bFeet+Math.max(44,7*bpx)); c.strokeText("BENZ ARNUN",cx,ly); c.fillStyle="#fff"; c.fillText("BENZ ARNUN",cx,ly); }
+  { let qs=120, qy=chipBot+(wide?10:12); if(!wide&&qy+qs*1.17>1545) qs=Math.max(96,(1545-qy)/1.17); if(wide&&qy+qs*1.17>Hd-8) qs=Math.max(80,(Hd-8-qy)/1.17); drawQR(c,wide?24:36,qy,qs,F); }
+  /* ป้ายชื่อ "คุณอยู่ตรงนี้" ของคนที่เปิดดู: ป้ายเหลืองมีลูกศรชี้ลงที่หัว (ยืนแถวบนสุด = ป้ายอยู่ใต้เท้าแทน จะได้ไม่ทับคำบรรยาย) · วาดหลังสุด ไม่มีอะไรทับ */
+  if(meAt&&meR&&meR.name){ const [mx,my]=meAt, nm=String(meR.name).slice(0,16), fs=Math.max(26,7*px), hx=mx+sw1/2; c.font="800 "+fs+"px "+F; const pw=c.measureText(nm).width+fs*1.2, ph=Math.round(fs*1.5), ar=fs*0.42, headY=my+hSp-28*(px+1), up=headY-ar-ph-6>=capBottomY-40, py=up?headY-ar-ph-6:my+hSp+ar+8, x0=Math.max(8,Math.min(Wd-pw-8,hx-pw/2)); c.fillStyle="rgba(8,4,24,.45)"; rr(c,x0+3,py+5,pw,ph,ph/2); c.fill(); c.fillStyle="#ffd23f"; rr(c,x0,py,pw,ph,ph/2); c.fill(); c.beginPath(); if(up){ c.moveTo(hx-ar,py+ph-1); c.lineTo(hx+ar,py+ph-1); c.lineTo(hx,py+ph+ar); } else { c.moveTo(hx-ar,py+1); c.lineTo(hx+ar,py+1); c.lineTo(hx,py-ar); } c.closePath(); c.fill(); c.fillStyle="#1b0f3d"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(nm,x0+pw/2,py+ph/2+1); c.textBaseline="alphabetic"; }
   /* คำบรรยายใต้ป้าย */
   const co=(W.raw&&W.raw.cohort)||{}, slainN=((typeof S!=="undefined"&&S.bosses?S.bosses:[]).filter(b=>b&&Number(b.damage)>=Number(b.hp)).length)||Number(co.slain)||0, piecesN=Number(co.pieces)||rsAll.filter(r=>r&&(!r.role||r.role==="student")&&r.st).reduce((a,r)=>a+Number(r.st.contents||0),0), pieces=piecesN?piecesN.toLocaleString("en-US"):"";
-  const cap1="OPB GANG #4", cap2=(L==="en"?[slainN?slainN+" bosses slain":"",pieces?pieces+" works in total":""]:[slainN?"ล้มบอส "+slainN+" ตัว":"",pieces?"ผลงานทั้งหมด "+pieces+" ชิ้น":""]).filter(Boolean).join(" · ");
-  const cy0=sy+sh+(wide?58:62), cw=Math.min(Wd-80,wide?980:960);
-  c.fillStyle="rgba(10,4,30,.62)"; rr(c,(Wd-cw)/2,cy0-44,cw,wide?96:110,24); c.fill();
-  c.textAlign="center"; c.fillStyle="#fff"; c.font="800 "+(wide?40:46)+"px "+F; c.fillText(cap1,Wd/2,cy0+2);
-  c.fillStyle="rgba(255,255,255,.88)"; c.font="600 "+(wide?28:32)+"px "+F; let t2=cap2, f2=wide?28:32; while(c.measureText(t2).width>cw-40&&f2>18){ f2-=2; c.font="600 "+f2+"px "+F; } c.fillText(t2,Wd/2,cy0+(wide?42:48));
+  /* ตัวเลขของทั้งรุ่นเป็นตัวหนังสือที่ใหญ่ที่สุดในภาพ (ใหญ่กว่าโลโก้บนป้าย) · ไม่มีตัวเลข = ใช้ชื่อรุ่นแทน */
+  { const en=L==="en", bh=capBottomY-8-capTop, cw=Math.min(Wd-80,wide?800:860), bx0=(Wd-cw)/2, ls=v=>{ try{ c.letterSpacing=v; }catch(e){} };
+    c.fillStyle="rgba(10,4,30,.62)"; rr(c,bx0,capTop,cw,bh,22); c.fill(); c.textAlign="center"; c.textBaseline="alphabetic";
+    const fit=(t,font,px0,maxW)=>{ let p=px0; c.font=font.replace("#",p); while(c.measureText(t).width>maxW&&p>16){ p-=2; c.font=font.replace("#",p); } return p; };
+    const slainT=slainN?(en?slainN+" bosses slain":"ล้มบอส "+slainN+" ตัว"):"";
+    if(pieces){
+      c.fillStyle="#1ed760"; ls("5px"); fit("OPB GANG #4","800 #px "+F,wide?26:28,cw-60); c.fillText("OPB GANG #4",Wd/2,capTop+34); ls("0px");
+      const unit=en?" pieces":" ชิ้น", nf="800 #px "+F, np=wide?100:104, up=Math.round(np*0.38), by0=capTop+bh*0.68;
+      c.font=nf.replace("#",np); const nw=c.measureText(pieces).width; c.font=nf.replace("#",up); const uw=c.measureText(unit).width, x0=Wd/2-(nw+uw)/2;
+      c.textAlign="left"; c.font=nf.replace("#",np); c.fillStyle="#ffd23f"; c.fillText(pieces,x0,by0); c.font=nf.replace("#",up); c.fillStyle="#fff"; c.fillText(unit,x0+nw,by0); c.textAlign="center";
+      const sub=[en?"made by the whole class in 90 days":"ผลงานที่ทั้งรุ่นลงมือทำใน 90 วัน",slainT].filter(Boolean).join(" · ");
+      c.fillStyle="rgba(255,255,255,.88)"; fit(sub,"600 #px "+F,wide?26:28,cw-50); c.fillText(sub,Wd/2,capTop+bh-16);
+    } else {
+      c.fillStyle="#fff"; fit("OPB GANG #4","800 #px "+F,72,cw-60); c.fillText("OPB GANG #4",Wd/2,capTop+bh*0.58);
+      if(slainT){ c.fillStyle="rgba(255,255,255,.88)"; fit(slainT,"600 #px "+F,30,cw-50); c.fillText(slainT,Wd/2,capTop+bh-24); }
+    }
+  }
   cv._me=meAt?{x:(meAt[0]+sw1/2)/Wd,y:(meAt[1]+hSp*0.55)/Hd}:null;
   return cv;
 }

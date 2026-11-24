@@ -47,7 +47,7 @@ async function boot(){
   if(co && co.discord_webhook) $("dcHook").value = co.discord_webhook;
   await loadBosses();
   await loadLoginCode();
-  loadFeedback(); loadHearts(); wrapRefresh(); arcRefresh(); c10Refresh();
+  loadFeedback(); loadHearts(); wrapRefresh(); arcRefresh(); c10Refresh(); warRefresh(); certRefresh();
   loadRisk(); loadSessions(); loadRetention(); loadAudit(); loadEngagement(); loadCohortStats();
 }
 /* ---- กลุ่มเสี่ยง ---- */
@@ -386,6 +386,128 @@ async function c10Refresh(){
 document.addEventListener("change",async e=>{ const c=e.target.closest("[data-c10ship]"); if(!c) return; const {error}=await sb.rpc("crit10_set_shipped",{p_id:+c.dataset.c10ship,p_shipped:c.checked}); if(error) toast(esc(error.message)); c10Refresh(); });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-c10copy]"); if(!b) return; const x=(window._c10Rows||[]).find(r=>String(r.id)===b.dataset.c10copy); if(!x) return;
   const t=`${x.recipient}\n${x.phone}\n${x.address}\n(${x.book})`; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("คัดลอกแล้ว"),()=>toast("คัดลอกไม่ได้ — ลากคลุมข้อความเอง")); });
+
+/* ---- 🎓 ใบประกาศ FINAL (079): อนุมัติจากรายชื่ออีเมลคนที่สอบผ่าน + ส่งการบ้านครบ ---- */
+let certRows=[], certPending=null, certDead=false;
+async function certRefresh(){
+  const st=$("certStatus"); if(!st) return;
+  const [{data,error},{data:lb},{data:bs}]=await Promise.all([sb.rpc("cert_list"), sb.from("v_leaderboard").select("id,contents").limit(1000), sb.from("v_boss_progress").select("id,hp,damage").eq("id",10)]);
+  if(error){ st.innerHTML=/cert_list|schema cache|does not exist/i.test(error.message)?"ยังไม่ได้รัน migration 079":esc(error.message); return; }
+  const cnt={}; (lb||[]).forEach(x=>cnt[x.id]=+x.contents||0);
+  const b=(bs||[])[0]; certDead=!!b && +b.damage>=+b.hp;
+  certRows=(data||[]).map(x=>({...x, contents:cnt[x.id]||0}));
+  const n90=certRows.filter(x=>x.contents>=90).length;
+  st.innerHTML=`มังกรร่างสุดท้าย: ${certDead?"<b style='color:var(--green,#5ef08c)'>ล้มแล้ว ✅</b>":`<b style="color:var(--red,#ff6b81)">ยังไม่ล้ม</b> (${b?b.damage+"/"+b.hp:"?"}) — ตามกติกาตอนนี้ยังออกใบประกาศไม่ได้`}`
+    +` · นักเรียน ${certRows.length} คน · ครบ 90 ชิ้น <b>${n90}</b> คน · ได้ใบประกาศแล้ว <b>${certRows.filter(x=>x.cert).length}</b> คน`;
+  $("certList").innerHTML=`<table style="border-collapse:collapse;width:100%"><tr style="text-align:left"><th>ชื่อ</th><th>อีเมล</th><th>ชิ้น</th><th>ใบประกาศ</th></tr>`
+    +certRows.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${x.contents>=90?"<b>"+x.contents+"</b> ✅":x.contents}</td><td><label style="cursor:pointer"><input type="checkbox" data-cert="${x.id}" ${x.cert?"checked":""}> ${x.cert?"ได้แล้ว":""}</label></td></tr>`).join("")+`</table>`;
+}
+if($("certCheck")) $("certCheck").onclick=async()=>{
+  await certRefresh();
+  const byEm={}; certRows.forEach(x=>byEm[String(x.email||"").toLowerCase()]=x);
+  const ems=[...new Set($("certPaste").value.split(/[\s,;]+/).map(s=>s.trim().toLowerCase()).filter(s=>s.includes("@")))];
+  const ok=[], short=[], unk=[], already=[];
+  ems.forEach(e=>{ const x=byEm[e]; if(!x) return unk.push(e); if(x.cert) return already.push(x.name); if(x.contents<90) return short.push(`${x.name} (${x.contents}/90)`); ok.push(e); });
+  certPending=certDead?ok:null; $("certSave").disabled=!certPending||!certPending.length;
+  $("certPreview").innerHTML=(certDead?"":`<b style="color:var(--red,#ff6b81)">มังกรร่างสุดท้ายยังไม่ล้ม — ยังอนุมัติไม่ได้ตามกติกา</b><br>`)
+    +`✅ พร้อมอนุมัติ <b>${ok.length}</b> คน`
+    +(short.length?`<br>⏳ ยังไม่ครบ 90 ชิ้น (ไม่อนุมัติ): ${esc(short.join(" · "))}`:"")
+    +(already.length?`<br>🎓 ได้ใบประกาศอยู่แล้ว: ${esc(already.join(" · "))}`:"")
+    +(unk.length?`<br>❓ ไม่พบอีเมลนี้ในรุ่น (ตรวจตัวสะกด หรือเป็นอีเมลที่ไม่ได้ใช้สมัคร): ${esc(unk.join(", "))}`:"");
+};
+if($("certSave")) $("certSave").onclick=async()=>{
+  if(!certPending||!certPending.length) return;
+  if(!confirm(`อนุมัติใบประกาศให้ ${certPending.length} คน?`)) return;
+  const b=$("certSave"); b.disabled=true;
+  const {data,error}=await sb.rpc("cert_set_emails",{p_emails:certPending});
+  if(error){ toast(esc(error.message)); b.disabled=false; return; }
+  toast(`🎓 อนุมัติแล้ว ${data&&data.ok} คน`); certPending=null; $("certPreview").innerHTML=""; $("certPaste").value=""; certRefresh();
+};
+document.addEventListener("change",async e=>{ const c=e.target.closest("[data-cert]"); if(!c) return;
+  const x=certRows.find(r=>r.id===c.dataset.cert);
+  if(c.checked && !confirm(`อนุมัติใบประกาศให้ ${x?x.name:""}?${certDead?"":"\n(มังกรยังไม่ล้ม)"}${x&&x.contents<90?`\n(ยังส่งแค่ ${x.contents}/90 ชิ้น)`:""}`)){ c.checked=false; return; }
+  const {error}=await sb.rpc("cert_set",{p_profile:c.dataset.cert, p_ok:c.checked}); if(error) toast(esc(error.message)); certRefresh(); });
+
+/* ---- ⚔️ GUILD WAR (078): โค้ชดึงยอดจริงด้วย Grok แล้ววางกลับ ----
+   CSV ให้ Grok มีแค่ id (= sub_id) กับลิงก์ ไม่มีชื่อ/ทีม · ผล: id,likes,comments,shares,note */
+let warRows=[], warPending=null;
+const warNum = v => { const t=String(v==null?"":v).trim().toLowerCase().replace(/,/g,""); if(!t) return null;
+  const m=t.match(/^([\d.]+)\s*(k|m|พัน|หมื่น|แสน|ล้าน)?/); if(!m) return null;
+  return Math.round(parseFloat(m[1])*({k:1e3,m:1e6,"พัน":1e3,"หมื่น":1e4,"แสน":1e5,"ล้าน":1e6}[m[2]]||1)); };
+const warPtsOf = (l,c,s) => Math.min(1000, l+3*c+5*s);   // ไลก์ 1 · คอมเมนต์ 3 · แชร์ 5 (083)
+async function warRefresh(){
+  const st=$("warStatus"); if(!st) return;
+  const {data,error}=await sb.from("v_guild_war").select("sub_id,profile_id,name,team,url,platform,likes,comments,shares,score_at,verified,claim_pts,dq,pts").limit(3000);
+  if(error){ st.innerHTML=/v_guild_war|schema cache|does not exist/i.test(error.message)?"ยังไม่ได้รัน migration 078":esc(error.message); return; }
+  warRows=data||[];
+  const best={}; warRows.forEach(x=>{ if(!best[x.profile_id]||x.pts>best[x.profile_id].pts) best[x.profile_id]=x; });
+  const ppl=Object.values(best), sum=t=>ppl.filter(x=>x.team===t).reduce((a,x)=>a+x.pts,0);
+  const last=warRows.reduce((t,x)=>x.score_at&&x.score_at>t?x.score_at:t,"");
+  st.innerHTML=`โพสต์ประกวด <b>${warRows.length}</b> · TA ลง <b>${ppl.filter(x=>x.team==="TA").length}</b> คน · นักเรียนลง <b>${ppl.filter(x=>x.team==="student").length}</b> คน · `
+    +`แต้ม TA <b>${sum("TA").toLocaleString()}</b> vs นักเรียน <b>${sum("student").toLocaleString()}</b> · อัปเดตล่าสุด ${last?esc(new Date(last).toLocaleString("th-TH")):"ยังไม่เคย"}`
+    +` · เช็กยอดจริงแล้ว ✔ <b>${warRows.filter(x=>x.verified).length}</b> · ยอดที่กรอกเอง <b>${warRows.filter(x=>x.score_at&&!x.verified).length}</b> · ยังไม่มียอด <b>${warRows.filter(x=>!x.score_at).length}</b> โพสต์`;
+  $("warList").innerHTML=warRows.length?`<table style="border-collapse:collapse;width:100%"><tr style="text-align:left"><th>id</th><th>ชื่อ</th><th>ทีม</th><th>แพลตฟอร์ม</th><th>👍</th><th>💬</th><th>🔁</th><th>แต้ม</th><th></th></tr>`
+    +[...warRows].sort((a,b)=>b.pts-a.pts).map(x=>`<tr style="border-top:1px solid var(--line)${x.dq?";opacity:.55":""}"><td>${x.sub_id}</td><td>${esc(x.name)}</td><td>${x.team}</td><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)} ↗</a></td><td>${x.likes}</td><td>${x.comments}</td><td>${x.shares}</td><td><b>${x.pts}</b></td><td>${x.dq?"❌":x.verified?"✔":x.score_at?"กรอกเอง":"รอยอด"}</td></tr>`).join("")+`</table>`:"ยังไม่มีโพสต์ประกวด";
+}
+if($("warCsv")) $("warCsv").onclick=async()=>{
+  await warRefresh(); if(!warRows.length) return toast("ยังไม่มีโพสต์ประกวด");
+  const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const csv="id,url\n"+warRows.filter(x=>!x.dq).map(x=>x.sub_id+","+q(x.url)).join("\n")+"\n";
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`guildwar-posts-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+};
+const WAR_PROMPT=`ไฟล์ CSV ที่แนบมามีคอลัมน์ id,url เป็นลิงก์โพสต์สาธารณะบน Facebook / Threads / TikTok
+งาน: เปิดทุกลิงก์ แล้วอ่านตัวเลขที่โพสต์โชว์อยู่ตอนนี้ 3 ค่า
+- likes = จำนวนไลก์/รีแอคชันรวม (TikTok = หัวใจ)
+- comments = จำนวนคอมเมนต์
+- shares = จำนวนแชร์ (Threads: นับ repost + quote เป็นแชร์ · Facebook: shares · TikTok: แชร์ + เซฟ/bookmark รวมกัน)
+กติกา
+- ห้ามเดาตัวเลข ถ้าเปิดไม่ได้ / ต้องล็อกอิน / ติด captcha / โพสต์ถูกลบ ให้เว้นตัวเลขว่าง แล้วใส่ note เป็น blocked
+- ถ้าโพสต์ซ่อนจำนวนแชร์ ให้ใส่ shares เป็น 0 และ note เป็น hidden_shares
+- ตัวเลขย่อ เช่น 1.2K เขียนได้เลย
+- ไม่ต้องนับยอดวิว
+ตอบกลับเป็น CSV อย่างเดียว ไม่ต้องอธิบาย หัวตารางตามนี้:
+id,likes,comments,shares,note
+ถ้าลิงก์เยอะ ทำทีละ 30 แถวแล้วส่งต่อจนครบ`;
+if($("warPrompt")) $("warPrompt").onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(WAR_PROMPT):Promise.reject()).then(()=>toast("คัดลอกคำสั่งแล้ว วางใน Grok ได้เลย"),()=>{ $("warPaste").value=WAR_PROMPT; toast("คัดลอกไม่ได้ — ใส่คำสั่งไว้ในช่องให้ก๊อปเอง"); }); };
+if($("warCheck")) $("warCheck").onclick=async()=>{
+  await warRefresh();
+  const byId={}; warRows.forEach(x=>byId[x.sub_id]=x);
+  const lines=$("warPaste").value.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!/^```/.test(l));
+  let hd=["id","likes","comments","shares","note"]; if(lines[0]&&/id/i.test(lines[0])&&/[a-z]/i.test(lines[0])) hd=lines.shift().toLowerCase().split(",").map(s=>s.trim());
+  const ix=n=>hd.indexOf(n), ok=[], skip=[], unk=[], big=[];
+  lines.forEach(l=>{ const c=l.split(",").map(s=>s.trim().replace(/^"|"$/g,"")); const id=+String(c[ix("id")]||"").replace(/\D/g,""), x=byId[id];
+    if(!x){ unk.push(c[ix("id")]); return; }
+    const note=(ix("note")>=0?c[ix("note")]:"")||"", L=warNum(c[ix("likes")]), C=warNum(c[ix("comments")]), S=warNum(c[ix("shares")]);
+    if(/blocked|redirect|captcha|login|deleted|error/i.test(note) || (L==null&&C==null&&S==null)){ skip.push(`${id} ${x.name}${note?" ("+note+")":""}`); return; }
+    const r={sub_id:id, likes:L||0, comments:C||0, shares:S||0};
+    if((r.likes+r.comments+3*r.shares)>3000) big.push(`${id} ${x.name}: ${r.likes}/${r.comments}/${r.shares}`);
+    const real=warPtsOf(r.likes,r.comments,r.shares), over=x.claim_pts!=null && x.claim_pts>real*1.1 && x.claim_pts-real>3;
+    ok.push({r, x, note, real, over}); });
+  const fin=$("warFinal").checked, overs=ok.filter(o=>o.over);
+  warPending=ok.map(o=>o.r);
+  $("warSave").disabled=!ok.length;
+  $("warPreview").innerHTML=`✅ อ่านได้ <b>${ok.length}</b> โพสต์`
+    +(skip.length?`<br>👀 Grok เปิดไม่ได้ ${skip.length} โพสต์ (ไม่อัปเดต ยอดเดิมคงไว้ · เปิดดูเองจากรายการด้านล่างได้): ${esc(skip.join(" · "))}`:"")
+    +(unk.length?`<br>❓ ไม่พบ id: ${esc(unk.join(", "))}`:"")
+    +(big.length?`<br>⚠️ ยอดสูงผิดปกติ (เช็กก่อนบันทึก): ${esc(big.join(" · "))}`:"")
+    +(overs.length?`<br>${fin?"❌ <b>จะถูกตัดสิทธิ์</b>":"🟠 กรอกเกินจริงเกิน 10% (ตอนนี้แค่แจ้ง · ตัดสิทธิ์เฉพาะรอบสุดท้าย)"} ${overs.length} โพสต์: ${esc(overs.map(o=>`${o.r.sub_id} ${o.x.name} กรอก ${o.x.claim_pts} จริง ${o.real}`).join(" · "))}`:"")
+    +(ok.length?`<div style="max-height:220px;overflow:auto;margin-top:6px">${ok.map(o=>`${o.r.sub_id} ${esc(o.x.name)} · ${o.x.pts} → <b>${o.real}</b> แต้ม${o.x.claim_pts!=null?` (กรอกไว้ ${o.x.claim_pts})`:""}${o.note?" · "+esc(o.note):""}`).join("<br>")}</div>`:"");
+};
+if($("warSave")) $("warSave").onclick=async()=>{
+  if(!warPending||!warPending.length) return;
+  const b=$("warSave"); b.disabled=true;
+  const fin=$("warFinal").checked;
+  if(fin && !confirm("บันทึกเป็นรอบสุดท้าย? โพสต์ที่กรอกเกินจริงเกิน 10% จะถูกตัดสิทธิ์ (0 แต้ม)")){ b.disabled=false; return; }
+  const {data,error}=await sb.rpc("guild_war_set",{p_rows:warPending, p_final:fin});
+  if(error){ toast(esc(error.message)); b.disabled=false; return; }
+  toast(`💾 อัปเดตยอดจริงแล้ว ${data&&data.n} โพสต์${data&&data.dq?` · ตัดสิทธิ์ ${data.dq} โพสต์`:""}${fin?"":" · แจ้ง Discord แล้ว"}`); warPending=null; $("warPreview").innerHTML=""; $("warPaste").value=""; warRefresh();
+};
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-war-dq]"); if(!b) return;
+  const id=+String($("warDqId").value||"").replace(/\D/g,""); if(!id) return toast("ใส่ id โพสต์ก่อน");
+  const on=b.dataset.warDq==="1"; if(on && !confirm(`ตัดสิทธิ์โพสต์ ${id}? (โพสต์นี้จะได้ 0 แต้ม)`)) return;
+  const {data,error}=await sb.rpc("guild_war_set",{p_rows:[{sub_id:id, dq:on}], p_final:false});
+  if(error) return toast(esc(error.message)); toast(data&&data.n?(on?"ตัดสิทธิ์แล้ว":"คืนสิทธิ์แล้ว"):"ไม่พบโพสต์นี้"); warRefresh(); });
 
 /* ---- 💛 ส่งกำลังใจ (054) — ระบบคัดคนที่กำลังกลับมา Benz สุ่ม/เลือกแล้วกดส่ง ---- */
 const HR_TH = {comeback:"🌱 กลับมาแล้ว", first:"🐣 เริ่มครั้งแรก", steady:"🔁 สม่ำเสมอ ยังไม่เคยได้"};

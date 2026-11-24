@@ -579,6 +579,8 @@ const BOSS_SKINS = [
     "......OKKKOOOOKKKO......",
     ".......OOO....OOO......."]}
 ];
+/* Final Boss ร่างสุดท้าย: ใช้กริดพิกเซลเดียวกับมังกร (ใช้กับการ์ดแชร์/แคนวาส) ส่วนในเกมใช้ภาพวาดจาก BOSS_ART */
+BOSS_SKINS.push(Object.assign({}, BOSS_SKINS[0], { k:"dragon2", n:"มังกรผัดวันประกันพรุ่ง · ร่างสุดท้าย" }));
 const BOSS_W = 24, BOSS_H = 24;
 const bossSkin = k => BOSS_SKINS.find(s=>s.k===k) || BOSS_SKINS[0];
 /* ร่างตามเลือดที่เหลือ · frac = HP ที่เหลือ / HP เต็ม (ไม่ส่ง = ร่างแรก) */
@@ -595,7 +597,7 @@ function bossGrid(sk, state, frac){
 /* วาดบอสเป็น SVG · state: idle | hurt (HP ≤ 30%) | dead
    บอสที่มีร่างตาย (dead) ของตัวเอง จะไม่ถูกกลับหัว/ทำสีเทา แต่โชว์ร่างนอนแผ่ + สมบัติแทน */
 /* บอสประจำบ้านมีภาพวาดละเอียด (พื้นโปร่ง · webp ~15 KB) — ใช้แทนพิกเซลในหน้าเกม · การ์ดแชร์/แคนวาสยังใช้พิกเซล */
-const BOSS_ART = { owl:"boss-owl.webp", scales:"boss-scales.webp", lion:"boss-lion.webp", clock:"boss-clock.webp" };
+const BOSS_ART = { owl:"boss-owl.webp", scales:"boss-scales.webp", lion:"boss-lion.webp", clock:"boss-clock.webp", dragon:"boss-dragon.webp", dragon2:"boss-dragon2.webp" };
 function bossSprite(k, px=4, state="idle", frac){
   if(BOSS_ART[k]){ const S=BOSS_W*px;
     return `<img class="bossSprite art ${state}" src="${BOSS_ART[k]}" width="${S}" height="${S}" alt="" draggable="false">`; }
