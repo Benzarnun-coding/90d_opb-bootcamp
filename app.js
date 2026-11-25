@@ -2040,7 +2040,7 @@ function renderAll(){
   try{ crit10Init(); }catch(e){}
   /* แถบเตือนโหมดทดลอง — กันคนเข้าใจผิดว่าส่งงานจริงแล้ว */
   $("demoBar").style.display = DB.mode==="demo" ? "" : "none";
-  renderFilters(); renderPledge(); renderBoss(); try{ renderFinal(); }catch(e){ console.error(e); } try{ renderWar(); }catch(e){ console.error(e); } renderTrack(); renderFeed(); renderHud(); renderQuests();
+  renderFilters(); renderPledge(); renderBoss(); try{ renderFinal(); }catch(e){ console.error(e); } try{ renderWin(); }catch(e){ console.error(e); } try{ renderWar(); }catch(e){ console.error(e); } renderTrack(); renderFeed(); renderHud(); renderQuests();
   if($("pgBoard").classList.contains("on")) renderBoard();
   if($("pgStatus").classList.contains("on")) renderStatus();
 }
@@ -4076,7 +4076,10 @@ const FINAL = { show:Date.parse("2026-11-18T20:30:00+07:00"), open:Date.parse("2
   hwUrl:"https://docs.google.com/forms/d/e/1FAIpQLSfupuo7rZYhO1PnQxdVNXu8XtPsuVkIjE0v7KeJadaGXIwmUA/viewform",
   exUrl:"https://docs.google.com/forms/d/e/1FAIpQLSd9oeI7LuoksRqU114mIWywWbbrIb7mZ_T8rP54IB6i0h19pA/viewform",
   /* เลข entry ของช่อง อีเมล / ชื่อ-นามสกุล / ชื่อในเกม (จาก setup_identity.gs) → ปุ่มเติมข้อมูลจากฐานข้อมูลให้อัตโนมัติ · ว่าง = ลิงก์ธรรมดา */
-  hwEntry:{email:"1483942905", full:"702033727", game:"1810740843"}, exEntry:{email:"960189487", full:"896644781", game:"179821400"} };
+  hwEntry:{email:"1483942905", full:"702033727", game:"1810740843"}, exEntry:{email:"960189487", full:"896644781", game:"179821400"},
+  /* 🎟 ลงทะเบียนงาน The Age of Vibing (Graduation Day) 6 ธ.ค. = วันรับใบประกาศ (รับ 100 ที่ · dist/final-exam/create_register_form.gs) — เติมลิงก์ + เลข entry จาก Execution log · ว่าง = ซ่อนปุ่ม */
+  regUrl:"https://docs.google.com/forms/d/e/1FAIpQLSdgDQM6eJMRratPg72rb5YDPQ0gd1fad0djBHKHdcIBOu_pqg/viewform",
+  regEntry:{email:"631164703", full:"15437424", game:"1094369686"} };
 /* ลิงก์ฟอร์มที่เติม อีเมล/ชื่อ-นามสกุล/ชื่อในเกม ให้ตรงกับฐานข้อมูล */
 function finFormUrl(url, ent){
   const me=meR(), d=S.finMe;
@@ -4114,7 +4117,8 @@ function finalHTML(){
   const body = open
     ? `<p class="finTxt"><b>ประตูห้องสอบเปิดแล้ว!</b> ทำข้อสอบ FINAL และส่งการบ้านได้เลย · ใบประกาศต้องครบ 4 ข้อภายใน <b>${FINAL.certBy}</b> · หลังจากนั้นยังส่งงานและการบ้านต่อได้ถึง 31 ธ.ค. (แต่ไม่ได้ใบประกาศ)</p>
        <div class="finBtns"><a class="btn gold" href="${finFormUrl(FINAL.exUrl,FINAL.exEntry)}" target="_blank" rel="noopener">🎓 ทำข้อสอบ FINAL <small>ผ่าน ${FINAL.pass}%</small></a>
-         <a class="btn" href="${finFormUrl(FINAL.hwUrl,FINAL.hwEntry)}" target="_blank" rel="noopener">📝 ส่งการบ้าน FINAL <small>${FINAL.hw} ข้อ · ทยอยส่งได้</small></a></div>`
+         <a class="btn" href="${finFormUrl(FINAL.hwUrl,FINAL.hwEntry)}" target="_blank" rel="noopener">📝 ส่งการบ้าน FINAL <small>${FINAL.hw} ข้อ · ทยอยส่งได้</small></a>
+         ${FINAL.regUrl?`<a class="btn" href="${finFormUrl(FINAL.regUrl,FINAL.regEntry)}" target="_blank" rel="noopener">🎟 ลงทะเบียน The Age of Vibing <small>Graduation Day · 6 ธ.ค. 09.00 · รับ 100 ที่</small></a>`:""}</div>`
     : `<p class="finTxt">🐉 <b>มังกรร่างสุดท้ายเฝ้าประตูห้องสอบอยู่</b>${b?` (HP เหลือ <b>${Math.max(0,b.hp-b.damage)}/${b.hp}</b>)`:""} · ทั้งรุ่นช่วยกันตีให้ล้ม <b>ประตูเปิดทันที</b> (อย่างช้า พุธ 25 พ.ย. 20:30) · ส่งงาน 1 ชิ้น = ตีมังกร 1 ดาเมจ · ข้างในคือ <b>ข้อสอบ FINAL</b> และ <b>ส่งการบ้าน FINAL</b> (${FINAL.hw} ข้อ)</p>`;
   return `<img class="finImg" src="${open?"gate-open.webp":"gate-locked.webp"}" width="720" height="900" alt="${open?"ประตูห้องสอบ FINAL เปิดแล้ว":"มังกรเฝ้าประตูห้องสอบ FINAL"}" decoding="async">
     <div class="finMain"><div class="finHd"><b>🏁 ห้องสอบ FINAL</b><span class="chip ${open?"gold":""}">${open?"🔓 เปิดแล้ว":"🔒 ล็อกอยู่"}</span></div>
@@ -4127,6 +4131,49 @@ function renderFinal(){
   el.innerHTML=finalHTML();
   loadCert();
 }
+
+/* ---- 🏆 CONQUEROR BOARD · กระดานคนสอบ FINAL ผ่าน (084) ----
+   ขึ้นชื่อเฉพาะคนที่หัวหน้าโค้ชวางอีเมลว่าสอบผ่าน (หรือได้ใบประกาศแล้ว) + วงเล็บว่ายังขาดอะไร · คนสอบไม่ผ่านไม่ขึ้นชื่อ
+   จำนวนชิ้นอ่านจากกระดานคะแนนที่โหลดอยู่แล้ว (สด) · การบ้านครบ = โค้ชติ๊กในหน้า admin · ยังไม่รัน 084 / ไม่มีรายชื่อ = ซ่อนทั้งการ์ด */
+const WIN_CHALK=["#fff3a8","#ffc4dc","#bfe8ff","#c8f7c5","#ffd8a8","#ffffff","#e3ccff"];
+async function loadWin(force){
+  const me=meR(); if(DB.mode!=="live" || !me || S._noWin) return;
+  if(!force && loadWin._at && Date.now()-loadWin._at<120e3) return;
+  loadWin._at=Date.now();
+  try{ const {data,error}=await DB._sb().rpc("winner_board");
+    if(error){ if(/winner_board|schema cache|does not exist|function/i.test(error.message||"")) S._noWin=true; return; }
+    const sig=JSON.stringify(data||[]); if(S.winners && sig===loadWin._sig) return;
+    loadWin._sig=sig; S.winners=data||[]; renderWin();
+  }catch(e){}
+}
+function winHTML(){
+  const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const me=meR(), L=S.winners||[], head=!!me && roleOf(me)==="head", full=$("winCard").classList.contains("full");
+  const row=(x,i)=>{ const r=S.runners.find(q=>q.id===x.id), n=r?(+stats(r).contents||0):null, h=houseOf(r?r.house:x.house_id);
+    const miss=[]; if(!x.hw_ok) miss.push("ยังส่งการบ้านไม่ครบ"); if(n!=null && n<FINISH) miss.push(`ยังไม่ครบ ${FINISH} ชิ้น · ${n}/${FINISH}`);
+    const tag=x.cert?`<small class="ok">🎓 ได้ใบประกาศแล้ว</small>`:miss.length?`<small>(${miss.join(" , ")})</small>`:`<small class="ok">✅ ครบทุกข้อแล้ว</small>`;
+    return `<li class="${me&&x.id===me.id?"me":""}" style="--ck:${WIN_CHALK[i%WIN_CHALK.length]}"><b>${h.emoji} ${esc(r?r.name:x.name)}</b>${tag}</li>`; };
+  return `<div class="winHd"><b>⚔️ CONQUEROR BOARD</b><i class="winSub">ทำเนียบผู้พิชิต FINAL</i><span>สอบ FINAL ผ่านแล้ว <b>${L.length}</b> คน · ได้ ${FINAL.pass}% ขึ้นไป</span>
+      <button type="button" class="winFull" data-winfull>${full?"✕ ปิดเต็มจอ":"📺 เต็มจอ"}</button></div>
+    ${L.length?`<ol class="winList">${L.map(row).join("")}</ol>`:`<div class="winEmpty">ยังไม่มีรายชื่อบนกระดาน</div>`}
+    <div class="winFoot">ใบประกาศต้องครบ 4 ข้อภายใน ${FINAL.certBy} · สอบผ่านแล้วอย่าลืมส่งการบ้านให้ครบ ${FINAL.hw} ข้อ และส่งงานให้ครบ ${FINISH} ชิ้น</div>
+    ${head?`<div class="winFoot">👑 เพิ่มรายชื่อ: หน้า admin → 🎓 ใบประกาศ FINAL → 🏆 CONQUEROR BOARD (นักเรียนเห็นกระดานนี้เมื่อมีอย่างน้อย 1 ชื่อ)</div>`:""}`;
+}
+function renderWin(){
+  const el=$("winCard"); if(!el) return;
+  const me=meR(), L=S.winners||[], head=!!me && roleOf(me)==="head";
+  const on=finNow()>=FINAL.show && (DB.mode==="live" || S._winDemo) && !!S.winners && (L.length>0 || head);
+  if(!on){ if(!el.hidden || el.innerHTML){ el.hidden=true; el.classList.remove("full"); el.innerHTML=""; } renderWin._h=""; }
+  else { el.hidden=false; const h=winHTML(); if(h!==renderWin._h){ renderWin._h=h; el.innerHTML=h; } }
+  document.body.classList.toggle("winOn", el.classList.contains("full"));   // เต็มจอ = ซ่อนปุ่มลอย (เพลง/ขึ้นบนสุด) ไม่ให้บังกระดาน
+  loadWin();
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-winfull]"); if(!b) return;
+  const el=$("winCard"); el.classList.toggle("full"); renderWin();
+  if(el.classList.contains("full")) el.scrollTop=0; else el.scrollIntoView({block:"center"});
+});
+document.addEventListener("keydown", e=>{ const el=$("winCard"); if(e.key==="Escape" && el && el.classList.contains("full")){ el.classList.remove("full"); renderWin(); } });
 
 /* ---- GUILD WAR · TA vs นักเรียน (078) ----
    ส่งประกวดจากงานที่ส่งเข้าแอปช่วงแข่ง (กดปุ่ม ไม่ต้องวางลิงก์) คนละ ≤3 · เจ้าของกรอกยอด ไลก์/คอมเมนต์/แชร์ เอง → สกอร์บอร์ดสด
@@ -4703,7 +4750,7 @@ async function wrappedEntryInit(){
   _wrapChecked=true;
   try{
     const sbc=DB._sb();
-    if(wantPreview && !wrappedEntryInit._fab && ((await sbc.rpc("is_head_coach")).data===true)){ wrappedEntryInit._fab=true; addWrapFab("🎁 Wrapped (พรีวิวโค้ช)"); return; }
+    if(wantPreview && !wrappedEntryInit._fab && ((await sbc.rpc("is_head_coach")).data===true)){ wrappedEntryInit._fab=true; addWrapFab("🎁 Wrapped (พรีวิวโค้ช)"); addWrapFab("👑 Wrapped ของ อจบ. (แซวรุ่น)","__cohort__",62); return; }
     if(!C.WRAPPED_ENABLED) return;
     const {data}=await sbc.rpc("wrapped_me");
     if(!data || !data.open){ showWrapTeaser(); wrapRecheck(); return; }       // ยังไม่เปิด → ป้ายทีเซอร์ (ล็อก) · ช่วงไลฟ์จะกลับมาเช็กเอง
@@ -4739,12 +4786,14 @@ function showWrapHero(){
       <span class="whHint"><i class="nb">ดูว่า 90 วันที่ผ่านมาคุณทำอะไรไว้บ้าง</i> <i class="nb">เซฟการ์ดสรุปไปแชร์ได้</i></span>
     </button>`;
   el.hidden=false; $("wrapGo").onclick=()=>openWrapped();
+  /* 👑 หัวหน้าโค้ช: Wrapped ของ อจบ. = ชุดแซว Top ของรุ่น (wrapped.js openCohort) อยู่ใต้ป้ายเดียวกัน · นักเรียนไม่เห็นปุ่มนี้ */
+  if(me && roleOf(me)==="head"){ el.insertAdjacentHTML("beforeend",`<button class="btn gold" id="wrapCoh" style="display:block;width:100%;margin-top:8px">👑 Wrapped ของ อจบ. · แซว Top ของรุ่น</button>`); $("wrapCoh").onclick=()=>openWrapped("__cohort__"); }
   window._wrapReady=true; try{ renderBoss(); }catch(e){} try{ renderHud(); }catch(e){}
 }
-function addWrapFab(label){
+function addWrapFab(label, who, bottom){
   const b=document.createElement("button"); b.textContent=label;
-  b.style.cssText="position:fixed;left:10px;bottom:10px;z-index:350;padding:10px 14px;font:700 13px var(--f-px,monospace);background:#ffd76b;color:#3a2400;border:3px solid #fff0b3;border-radius:8px;cursor:pointer";
-  b.onclick=()=>openWrapped(); document.body.appendChild(b);
+  b.style.cssText="position:fixed;left:10px;bottom:"+(bottom||10)+"px;z-index:350;padding:10px 14px;font:700 13px var(--f-px,monospace);background:#ffd76b;color:#3a2400;border:3px solid #fff0b3;border-radius:8px;cursor:pointer";
+  b.onclick=()=>openWrapped(who); document.body.appendChild(b);
 }
 
 /* ---- 🎁 WRAPPED (พรีวิว) — นักเรียนห้ามเห็นจนกว่า Benz สั่งเปิด ----
@@ -4752,9 +4801,9 @@ function addWrapFab(label){
    wrapped.js ถูกโหลดตอนกดเท่านั้น · ของจริงยังไม่เชื่อมฐานข้อมูล (WRAP.open จะปฏิเสธนอกโหมด demo) */
 window.openWrapped = function(who){
   return new Promise((res,rej)=>{
-    const go=()=>window.WRAP.open(who).then(res,rej);
+    const go=()=>Promise.resolve(who==="__cohort__" ? window.WRAP.openCohort() : window.WRAP.open(who)).then(res,rej);
     if(window.WRAP) return go();
-    const s=document.createElement("script"); s.src="wrapped.js?v=1"; s.onload=go; s.onerror=()=>rej(new Error("โหลด wrapped.js ไม่ได้"));
+    const s=document.createElement("script"); s.src="wrapped.js?v=2"; s.onload=go; s.onerror=()=>rej(new Error("โหลด wrapped.js ไม่ได้"));
     document.head.appendChild(s);
   }).catch(e=>{ console.warn(e); toast("Wrapped ยังไม่เปิด"); });
 };
@@ -4763,5 +4812,6 @@ if(/[?&]demo\b/.test(location.search) && /[?&]wrapped\b/.test(location.search)){
     const b=document.createElement("button"); b.textContent="🎁 Wrapped (พรีวิว)";
     b.style.cssText="position:fixed;left:10px;bottom:10px;z-index:350;padding:10px 14px;font:700 13px var(--f-px,monospace);background:#ffd76b;color:#3a2400;border:3px solid #fff0b3;border-radius:8px;cursor:pointer";
     b.onclick=()=>openWrapped(); document.body.appendChild(b);
+    addWrapFab("👑 Wrapped ของ อจบ. (แซวรุ่น)","__cohort__",62);
   });
 }

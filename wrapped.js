@@ -269,6 +269,7 @@ function letterSlides(add,T,lite){
   (lite?[0,1,4,5,7,8].map(i=>LROWS[i]):LROWS).forEach(([h,sub,big],i)=>add("letter"+i,"letter",Object.assign({kick:i===0?T("จดหมายจากเบ๊น","A LETTER FROM BENZ"):"",head:h,lines:[["",sub]]},big?{big}:{})));
 }
 function slides(W,L){
+  if(W.cohortDeck) return cohortSlides(W,L||"th");
   L=L||"th"; const m=W.m, raw=W.raw, role=m.p.role, hs=(typeof houseOf==="function")?houseOf(m.p.house):{name:"",emoji:"",color:"#fff"}, S=[], T=(a,b)=>tr(L,a,b);
   const add=(id,sec,o)=>S.push(Object.assign({id,sec},o));
   const rl=role==="student"?"":(role==="ta"?" · TA":T(" · หัวหน้าโค้ช"," · HEAD COACH"));
@@ -419,6 +420,11 @@ function vizHTML(sl,W){
   if(v.t==="strip"){ const t=W.raw.today, cells=[]; for(let d=1; d<=90; d++){ const n=m.days[d]||0; cells.push(`<i class="${d>t?"":n>=3?"on3":n===2?"on2":n?"on":""}"></i>`); } return `<div class="wViz"><div class="wStrip">${cells.join("")}</div></div>`; }
   if(v.t==="hours"){ const mx=Math.max(1,...m.hours); return `<div class="wViz"><div class="wHours">${m.hours.map((h,i)=>`<i class="${i===m.topHour?"top":""}" style="height:${Math.max(4,h/mx*100)}%"></i>`).join("")}</div></div>`; }
   if(v.t==="weeks"){ const mx=Math.max(1,...m.wk.map(x=>Math.max(x.t,x.done))); return `<div class="wViz"><div class="wWeeks">${m.wk.map(x=>`<div><i style="height:${x.t/mx*100}%"></i><i class="d ${x.hit?"hit":""}" style="height:${Math.max(3,x.done/mx*100)}%"></i></div>`).join("")}</div></div>`; }
+  if(v.t==="lineup"){ const rs=(typeof S!=="undefined"?S.runners:[]), land=!!(ST&&ST.stage&&ST.stage.classList.contains("land"));
+    const u=land?Math.min(innerWidth/316.4,innerHeight/177.78):Math.min(innerWidth/100,innerHeight/177.78), px=Math.max(3,Math.round(u*(land?1.5:0.85)));
+    const box=id=>{ const r=rs.find(x=>x.id===id); return (r&&typeof runnerBox==="function")?runnerBox(avOf(r),px,"normal"):`<span style="font-size:${px*16}px;line-height:1">🧍</span>`; };
+    return `<div class="wViz wLine"><div class="wLineUp">${v.ids.map((id,i)=>`<div class="sus"><div class="sp">${box(id)}</div><b>${i+1}</b></div>`).join("")}</div>${v.cap?`<div class="wLineCap">${esc(v.cap)}</div>`:""}</div>`; }
+  if(v.t==="bars"){ const mx=Math.max(1,...v.data); return `<div class="wViz"><div class="wHours" style="gap:calc(var(--u)*${v.data.length>40?.25:.7})">${v.data.map((h,i)=>`<i class="${i===v.top?"top":""}" style="height:${Math.max(4,h/mx*100)}%"></i>`).join("")}</div></div>`; }
   if(v.t==="badges") return `<div class="wViz"><div class="wBadges">${v.data.slice(0,18).map(b=>`<span>${b.e}</span>`).join("")}</div></div>`;
   if(v.t==="summary"){ const L=W.L, cells=[[tr(L,"ชิ้นรวม","pieces"),m.n],[tr(L,"วันที่ส่ง","active days"),m.activeDays],[tr(L,"streak สูงสุด","best streak"),m.longestStreak],[tr(L,"ครบเป้า","goals hit"),m.weeksTotal?`${m.weeksHit}/${m.weeksTotal}`:"—"]];
     return `<div class="wViz"><div class="wSum">${cells.map(([l,x])=>`<div><b>${x}</b>${l}</div>`).join("")}</div><div class="wBadges" style="grid-template-columns:repeat(8,1fr);font-size:calc(var(--u)*5.6);margin-top:calc(var(--u)*3)">${m.badges.slice(0,16).map(k=>`<span>${badgeMeta(k).e}</span>`).join("")}</div></div>`; }
@@ -455,8 +461,8 @@ function show(i){
   stage.querySelectorAll(".wrapSlide").forEach(e=>e.remove()); stage.insertAdjacentHTML("afterbegin",slideHTML(sl,ST.W,ST.i));
   stage.querySelectorAll(".wBig[data-count]").forEach(countUp);
   const bars=stage.querySelectorAll(".wrapBars i"); bars.forEach((b,k)=>{ b.className=k<ST.i?"done":k===ST.i?"cur":""; const cur=b.querySelector("b"); if(k===ST.i){ cur.style.animation="none"; void cur.offsetWidth; cur.style.animation=""; } });
-  musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); stage.classList.toggle("isgroup",sl.sec==="group"); stage.classList.toggle("wide",sl.sec==="group"&&gWide()&&isWide()); stage.classList.toggle("letter",sl.sec==="group"&&gWide()&&!isWide()); stage.querySelectorAll(".wSeg").forEach(e=>e.remove()); if(sl.sec==="group"){ stage.insertAdjacentHTML("beforeend",'<div class="wSeg"><button data-w="gm" data-m="p" class="'+(!gWide()?"on":"")+'"><i class="ic p"></i>'+tr(ST.lang,"แนวตั้ง","Portrait")+'</button><button data-w="gm" data-m="w" class="'+(gWide()?"on":"")+'"><i class="ic w"></i>'+tr(ST.lang,"แนวนอน","Landscape")+'</button></div>'); const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0,gWide()).then(cv=>{ if(ST&&im&&im.isConnected){ im.src=cv.toDataURL("image/jpeg",0.92); } }); } stage.style.setProperty("--dur",(sl.final?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
-  if(!sl.final) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
+  musLevel(sl.final||sl.sec==="letter"||sl.sec==="group"); stage.classList.toggle("isgroup",sl.sec==="group"); stage.classList.toggle("wide",sl.sec==="group"&&gWide()&&isWide()); stage.classList.toggle("letter",sl.sec==="group"&&gWide()&&!isWide()); stage.querySelectorAll(".wSeg").forEach(e=>e.remove()); if(sl.sec==="group"){ stage.insertAdjacentHTML("beforeend",'<div class="wSeg"><button data-w="gm" data-m="p" class="'+(!gWide()?"on":"")+'"><i class="ic p"></i>'+tr(ST.lang,"แนวตั้ง","Portrait")+'</button><button data-w="gm" data-m="w" class="'+(gWide()?"on":"")+'"><i class="ic w"></i>'+tr(ST.lang,"แนวนอน","Landscape")+'</button></div>'); const im=stage.querySelector(".wCrowd"), L0=ST.lang; crowdFor(ST.W,L0,gWide()).then(cv=>{ if(ST&&im&&im.isConnected){ im.src=cv.toDataURL("image/jpeg",0.92); } }); } stage.style.setProperty("--dur",(sl.final||ST.W.noAuto?3600:sl.sec==="letter"?10:7)+"s"); clearTimeout(ST.timer); ST.timer=null;
+  if(!sl.final && !ST.W.noAuto) ST.timer=setTimeout(()=>{ if(!ST.hold) show(ST.i+1); },sl.sec==="letter"?10000:7000);
   stage.querySelector(".wBtns").innerHTML=sl.sec==="group"?`<button class="g" data-w="shareGroup">${tr(ST.lang,"📸 บันทึก / แชร์","📸 Save / share")}</button><button class="ic2" data-w="copyCap" aria-label="${tr(ST.lang,"คัดลอกแคปชัน","Copy caption")}">📋</button>${ST.slides.some(x=>x.id==="final")?`<button data-w="shareAll">${tr(ST.lang,"💾 การ์ดของฉัน","💾 My card")}</button>`:""}`:sl.final?`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button><button data-w="shareAll">${tr(ST.lang,"💾 เซฟการ์ดสรุป","💾 Save summary card")}</button>`:`<button class="g" data-w="share">${tr(ST.lang,"📸 แชร์สไลด์นี้","📸 Share this slide")}</button>`;
 }
 function setLang(L,keep){
@@ -553,6 +559,127 @@ async function openLive(pid){
       load:async id=>{ const w=await getW(id); if(w.empty){ tst("คนนี้ไม่มีข้อมูล Wrapped (ไม่เคยส่ง หรือยังไม่ได้กดคำนวณ)"); return null; } return w; }}; }
   if(W.empty) tst("ยังไม่มีข้อมูลของคุณ · เลือกคนอื่นจากรายชื่อ หรือกดคำนวณในหน้า admin ก่อน");
   mountW(W.empty?null:W,opt);
+}
+/* ---------------------------------------------------------------- 🌏 WRAPPED ของทั้งรุ่น (Benz 25 พ.ย.)
+   หัวหน้าโค้ชเปิดโชว์ในไลฟ์: สถิติภาพรวมของทั้งเกม · คิดสดจากฐานข้อมูลตอนกด (ไม่ต้องอัปโหลด) · ไม่เลื่อนเอง กด/ลูกศรเพื่อไปต่อ */
+function cohortAgg(all){
+  const raw=all.raw, fin=(typeof FINISH!=="undefined"?FINISH:90), stu=all.M.filter(m=>m.p.role==="student"&&m.n>0), A={stu, n:sum(stu.map(m=>m.n))};
+  const hours=Array(24).fill(0), dow=Array(7).fill(0), days={}, weeks={}, plats={}, house={};
+  stu.forEach(m=>{ (m.hours||[]).forEach((v,i)=>{ hours[i]+=N(v); }); (m.dow||[]).forEach((v,i)=>{ dow[i]+=N(v); });
+    Object.entries(m.days||{}).forEach(([d,v])=>{ days[d]=(days[d]||0)+v; }); Object.entries(m.weeksDone||{}).forEach(([w,v])=>{ weeks[w]=(weeks[w]||0)+v; });
+    Object.entries(m.plats||{}).forEach(([k,v])=>{ plats[k]=(plats[k]||0)+v; }); house[m.p.house]=(house[m.p.house]||0)+m.n; });
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]||null, bd=top(days), bw=top(weeks);
+  A.hours=hours; A.topHour=hours.indexOf(Math.max(...hours)); A.topDow=dow.indexOf(Math.max(...dow));
+  A.plats=Object.entries(plats).sort((a,b)=>b[1]-a[1]); A.house=Object.entries(house).sort((a,b)=>b[1]-a[1]);
+  A.bestDay=bd?{d:+bd[0],n:bd[1]}:{d:0,n:0}; A.bestWeek=bw?{w:+bw[0],n:bw[1]}:{w:0,n:0};
+  A.lastDay=Math.min(90,Math.max(1,N(raw.today)||90,...Object.keys(days).map(Number).filter(d=>d<=90)));
+  A.dayArr=[]; for(let d=1; d<=A.lastDay; d++) A.dayArr.push(days[d]||0);
+  const lw=Math.max(1,...Object.keys(weeks).map(Number)); A.weekArr=[]; for(let w=1; w<=lw; w++) A.weekArr.push(weeks[w]||0);
+  A.activeDays=A.dayArr.filter(Boolean).length; A.fin=stu.filter(m=>m.n>=fin).length; A.finN=fin;
+  A.late=sum(stu.map(m=>N(m.c&&m.c.late))); A.maxStreak=Math.max(0,...stu.map(m=>N(m.longestStreak))); A.streak7=stu.filter(m=>N(m.longestStreak)>=7).length;
+  A.perfect=sum(stu.map(m=>N(m.perfectWeeks))); A.weeksHit=sum(stu.map(m=>N(m.weeksHit))); A.promax=stu.filter(m=>N(m.promax)>0).length; A.laser=stu.filter(m=>N(m.laser)>0).length; A.revived=stu.filter(m=>m.revived).length;
+  A.damage=sum(all.M.map(m=>N(m.damage))); A.c3=sum(all.M.map(m=>N(m.c3))); A.c5=sum(all.M.map(m=>N(m.c5))); A.c10=sum(all.M.map(m=>N(m.c10)));
+  A.bosses=(raw.bosses||[]).length; A.slain=(raw.bosses||[]).filter(b=>N(b.damage)>=N(b.hp)).length;
+  A.duels=(raw.duels||[]).length; A.cheers=(raw.cheers||[]).length; A.nudges=(raw.nudges||[]).length; A.buddies=(raw.buddies||[]).length; A.hearts=sum(stu.map(m=>N(m.hearts)));
+  return A;
+}
+function cohortSlides(W,L){
+  /* Wrapped ของ อจบ. = ชุดแซว Top ของรุ่น (Benz 25 พ.ย.): หน้าละ 1 ตำแหน่ง โชว์ 3 อันดับแรก · ตำแหน่งที่ไม่มีข้อมูลข้ามเอง */
+  const A=W.agg, raw=W.raw, stu=A.stu, S=[], T=(a,b)=>tr(L,a,b), nf=n=>Number(n||0).toLocaleString("en-US"), md=["🥇","🥈","🥉"];
+  const add=(id,sec,o)=>S.push(Object.assign({id,sec},o)), hn=id=>{ const h=(typeof houseOf==="function")?houseOf(+id):{name:"",emoji:""}; return (h.emoji?h.emoji+" ":"")+h.name; };
+  const rank=(f,k,pool)=>(pool||stu).map(m=>({m,v:N(f(m))})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v||y.m.n-x.m.n).slice(0,k||3);
+  /* หน้าตำแหน่ง: ตัวเลขใหญ่ = สถิติของอันดับ 1 · รายชื่อ 3 อันดับ */
+  const award=(id,sec,kick,head,unit,list,fmt,sticker)=>{ if(!list.length) return; add(id,sec,{kick,head,big:list[0].v,unit,sticker,lines:list.map((x,i)=>[md[i]||"▫️",`${x.m.p.name} · ${fmt(x)}`])}); };
+  if(!stu.length){ add("intro","intro",{kick:"WRAPPED",head:"OPB GANG #4",lines:[["🌱",T("ยังไม่มีสถิติของรุ่นนี้","No cohort stats yet")]]}); add("group","group",{kick:T("ทั้งรุ่น","THE WHOLE GANG"),final:true}); return S; }
+  /* 1 หน้าปก: ผู้ต้องสงสัยยืนเรียงแถวเป็นเงาดำ (อันดับ 1 ของแต่ละตำแหน่ง · ยังไม่เฉลยชื่อ) */
+  { const chC={}; (raw.duels||[]).forEach(x=>{ chC[x.a]=(chC[x.a]||0)+1; }); const ids=[];
+    [m=>chC[m.id], m=>m.c&&m.c.early, m=>m.c&&m.c.late, m=>m.c&&m.c.lastMin, m=>m.damage, m=>m.n, m=>m.longestStreak, m=>m.given].forEach(f=>{ const t=rank(f,3).find(x=>!ids.includes(x.m.id)); if(t&&ids.length<5) ids.push(t.m.id); });
+    add("c-intro","intro",{kick:T("WRAPPED · อจบ.","WRAPPED · HEAD COACH"),head:T("90 วันของ\nOPB GANG #4","90 days of\nOPB GANG #4"),unit:T(`ฉบับ อจบ. ขอแซว · ${nf(stu.length)} คนโดนหมด`,`The roast edition · all ${nf(stu.length)} of you`),
+      viz:{t:"lineup",ids,cap:T("ผู้ต้องสงสัยชุดแรกของคืนนี้ · ใครเป็นใคร เดี๋ยวรู้กัน","Tonight's first suspects. You'll find out who's who.")}}); }
+  /* 2 */ add("c-vol","vol",{kick:T("ทั้งรุ่น","THE COHORT"),head:T("ทั้งรุ่นร่วมกันปล่อยคอนเทนต์","Together we published"),big:A.n,unit:T("ชิ้น","pieces"),sticker:"📤",viz:{t:"bars",data:A.dayArr,top:A.bestDay.d-1},
+    lines:[["📅",T(`เฉลี่ยวันละ ${nf(Math.round(A.n/A.lastDay))} ชิ้น · วันที่พีคสุดคือวันที่ ${A.bestDay.d} (${nf(A.bestDay.n)} ชิ้น)`,`${nf(Math.round(A.n/A.lastDay))} a day · peak on day ${A.bestDay.d} (${nf(A.bestDay.n)})`)],
+      ["🏁",T(`ถึงเส้นชัย ${A.finN} ชิ้นแล้ว ${nf(A.fin)} คน`,`${nf(A.fin)} people crossed the ${A.finN}-piece line`)],["🗡️",T(`ล้มบอส ${A.slain} จาก ${A.bosses} ตัว`,`${A.slain} of ${A.bosses} bosses slain`)]]});
+  /* 3 นักเลงประจำรุ่น: เปิดศึกท้าดวลคนอื่นบ่อยสุด */
+  { const ch={}; (raw.duels||[]).forEach(x=>{ ch[x.a]=(ch[x.a]||0)+1; });
+    award("c-thug","pvp",T("ชอบชวนคนต่อยตี","ALWAYS PICKING FIGHTS"),T("นักเลงประจำรุ่น","The cohort's brawler"),T("ครั้งที่เปิดศึกท้าดวลคนอื่น","duels started"),rank(m=>ch[m.id],3),
+      x=>T(`ท้า ${nf(x.v)} ครั้ง · ชนะ ${nf(x.m.duel.won)}`,`${nf(x.v)} challenges · ${nf(x.m.duel.won)} wins`),"🥊"); }
+  /* 4 นกหาเช้ากินข้าว */
+  award("c-early","goal",T("ตื่นก่อนไก่","UP BEFORE THE ROOSTER"),T("นกหาเช้ากินข้าว","The early bird"),T("ชิ้นที่ส่งช่วงตีสี่ถึงหกโมงเช้า","pieces shipped 04:00–06:00"),rank(m=>m.c&&m.c.early,3),x=>T(`${nf(x.v)} ชิ้น`,`${nf(x.v)} pieces`),"🌅");
+  /* 5 นกตื่นสาย */
+  award("c-late","rhythm",T("เช้าไม่ไหว ดึกค่อยว่ากัน","NOT A MORNING PERSON"),T("นกตื่นสาย","The late bird"),T("ชิ้นที่ส่งช่วงสี่ทุ่มถึงตีสี่","pieces shipped 22:00–04:00"),rank(m=>m.c&&m.c.late,3),x=>T(`${nf(x.v)} ชิ้น`,`${nf(x.v)} pieces`),"🦉");
+  /* 6 นักเลงแซงทางโค้ง: ส่งใน 10 นาทีสุดท้ายก่อนตัดรอบ (พุธ 20:20–20:30) · ไม่มีใครเลย = ใช้ยอดโค้งสุดท้าย 14 วันแทน */
+  { const lm=rank(m=>m.c&&m.c.lastMin,3), from=A.lastDay-13, sprint=m=>{ let k=0; for(let d=Math.max(1,from); d<=A.lastDay; d++) k+=N((m.days||{})[d]); return k; };
+    if(lm.length){ const sp=rank(sprint,1)[0];
+      award("c-curve","boss",T("ตัดหน้าไฟแดง","CUTTING IT CLOSE"),T("นักเลงแซงทางโค้ง","The last-corner overtaker"),T("ชิ้นที่ส่งใน 10 นาทีสุดท้ายก่อนตัดรอบ","pieces in the last 10 minutes before the cut"),lm,x=>T(`${nf(x.v)} ชิ้น`,`${nf(x.v)} pieces`),"🏎️");
+      if(sp) S[S.length-1].lines.push(["🚀",T(`โค้งสุดท้าย 14 วัน ส่งเยอะสุด: ${sp.m.p.name} (${nf(sp.v)} ชิ้น)`,`Most in the final 14 days: ${sp.m.p.name} (${nf(sp.v)})`)]); }
+    else award("c-curve","boss",T("เร่งเครื่องตอนจบ","FINAL SPRINT"),T("นักเลงแซงทางโค้ง","The last-corner overtaker"),T("ชิ้นที่ส่งในโค้งสุดท้าย 14 วัน","pieces in the final 14 days"),rank(sprint,3),x=>T(`${nf(x.v)} ชิ้น`,`${nf(x.v)} pieces`),"🏎️"); }
+  /* 7–8 จากบันทึกการเข้าใช้ (เปิดแอป + หน้าค้างทุก 5 นาที) · โหลดไม่ได้ = ข้ามสองหน้านี้ */
+  if(W.eng&&W.eng.length){ const E={}; W.eng.forEach(u=>{ E[u.id]=u; }); const hrs=v=>v>=120?T(`ราว ${nf(Math.round(v/60))} ชม.`,`~${nf(Math.round(v/60))} h`):T(`${nf(v)} นาที`,`${nf(v)} min`);
+    { const l=rank(m=>E[m.id]&&E[m.id].minutes,3); if(l.length) add("c-ghost","social",{kick:T("บ้านอยู่ไหน ทำไมอยู่แต่ในเกม","DO YOU LIVE HERE?"),head:T("สิงอยู่ในเกมนานสุด","Haunting the game the longest"),big:Math.round(l[0].v/60),unit:T("ชั่วโมงที่เปิดเกมค้างไว้ (โดยประมาณ)","hours in the game (approx.)"),sticker:"👻",
+        lines:l.map((x,i)=>[md[i],`${x.m.p.name} · ${hrs(x.v)} · ${T("เข้า","opened")} ${nf(E[x.m.id].opens)} ${T("ครั้ง","times")}`])}); }
+    { const pool=A.all.filter(m=>m.p.role==="student"&&E[m.id]&&N(E[m.id].opens)>=20), l=pool.map(m=>({m,v:N(E[m.id].opens),r:N(E[m.id].opens)/(m.n+1)})).sort((x,y)=>y.r-x.r).slice(0,3);
+      if(l.length) add("c-peek","streak",{kick:T("มาดูเฉย ๆ ไม่ได้มาส่ง","JUST LOOKING, THANKS"),head:T("เข้าเกมเยอะ แต่ส่งงานน้อย","Lots of visits, few pieces"),big:l[0].v,unit:T("ครั้งที่เข้าเกม","visits"),sticker:"👀",
+        lines:l.map((x,i)=>[md[i],T(`${x.m.p.name} · เข้า ${nf(x.v)} ครั้ง · ส่ง ${nf(x.m.n)} ชิ้น`,`${x.m.p.name} · ${nf(x.v)} visits · ${nf(x.m.n)} pieces`)])}); } }
+  /* 9 นักล่าบอส */
+  { const l=rank(m=>m.damage,3,A.all.filter(m=>m.p.role==="student"));
+    award("c-boss","boss",T("บอสเห็นแล้วต้องหลบ","BOSSES RUN FROM THEM"),T("นักล่าบอส ตีเยอะสุด","The boss hunter"),T("ดาเมจที่ใส่บอสรวมทุกตัว","total boss damage"),l,x=>{ const cr=N(x.m.c3)+N(x.m.c5)+N(x.m.c10); return T(`${nf(x.v)} ดาเมจ${cr?` · คริ ${nf(cr)} ครั้ง`:""}`,`${nf(x.v)} damage${cr?` · ${nf(cr)} crits`:""}`); },"🗡️"); }
+  /* 10 สายแบกของแต่ละบ้าน */
+  { const he=id=>{ const h=(typeof houseOf==="function")?houseOf(+id):{emoji:"🏠"}; return h.emoji||"🏠"; };
+    const l=A.house.map(([id])=>{ const t=rank(m=>m.n,1,stu.filter(m=>String(m.p.house)===String(id)))[0]; return t?[he(id),T(`${t.m.p.name} · ${nf(t.v)} ชิ้น (${N(t.m.houseShare)}%)`,`${t.m.p.name} · ${nf(t.v)} pieces (${N(t.m.houseShare)}%)`)]:null; }).filter(Boolean);
+    if(l.length) add("c-carry","house",{kick:T("ถ้าไม่มีคนนี้ บ้านเหนื่อยแน่","CARRYING THE HOUSE"),head:T("สายแบกของแต่ละบ้าน","The carry of each house"),unit:T("จำนวนชิ้น และ % ของงานทั้งบ้าน","pieces and share of the house's output"),lines:l,sticker:"💪"}); }
+  add("group","group",{kick:T("ทั้งรุ่น","THE WHOLE GANG"),final:true});
+  return S;
+}
+let COH=null;
+async function openCohort(){
+  injectCss(); let all=null, eng=null;
+  if(typeof DB!=="undefined" && DB.mode==="live"){
+    if(!COH){
+      const sb=DB._sb(); if(((await sb.rpc("is_head_coach")).data)!==true){ if(typeof toast==="function") toast("Wrapped ชุดนี้เปิดได้เฉพาะหัวหน้าโค้ช"); return; }
+      mountW(null,{}); ST.stage.insertAdjacentHTML("beforeend",'<div class="wLoad" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:600 16px/1.5 sans-serif;text-align:center;padding:24px;pointer-events:none"><div style="font-size:40px">🌏</div><div>กำลังรวมสถิติของทั้งรุ่น…</div><small data-wl style="opacity:.75"></small></div>');
+      const lab=ST.stage.querySelector("[data-wl]"), say=t=>{ if(lab&&lab.isConnected) lab.textContent=t; };
+      try{ const raw=await gatherLive(sb,say); const built=build(raw);
+        say("บันทึกการเข้าเกม…"); try{ const r=await sb.rpc("admin_engagement",{days:120}); if(!r.error&&r.data&&Array.isArray(r.data.users)) built.eng=r.data.users; }catch(e){}
+        COH=built; }
+      catch(e){ close(); if(typeof toast==="function") toast("รวมสถิติไม่สำเร็จ: "+(e&&e.message||e)); return; }
+      if(!document.getElementById("wrapOv")) return;                 // ปิดไปก่อนโหลดเสร็จ (ข้อมูลเก็บไว้แล้ว กดใหม่เปิดได้ทันที)
+    }
+    all=COH; eng=COH.eng||null;
+  } else { all=await ensureAll();
+    /* โหมดทดลอง: ไม่มีบันทึกการเข้าใช้จริง → สุ่มแบบคงที่ไว้ดูหน้าตาเท่านั้น */
+    eng=all.M.map((m,i)=>({id:m.id,opens:20+((i*37)%190),minutes:60+((i*211)%2400)})); }
+  const A=cohortAgg(all); A.all=all.M;
+  /* แนวนอนเต็มจอ (Benz 25 พ.ย.: เปิดโชว์จากคอม) — ซ้าย = ตำแหน่ง + ตัวเลขใหญ่ · ขวา = รายชื่อ · จอแนวตั้ง (มือถือ) ใช้แบบเดิม */
+  if(!document.getElementById("wrapLandCss")){ const st=document.createElement("style"); st.id="wrapLandCss"; st.textContent=
+    ".wrapStage.land{--u:min(.316vw,.5625vh);width:calc(var(--u)*316.4);height:calc(var(--u)*177.78)}"
+    +".wLineUp{display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--u)*3);padding:calc(var(--u)*5) calc(var(--u)*3) calc(var(--u)*3);border-radius:calc(var(--u)*2.5);border:calc(var(--u)*.5) solid rgba(255,255,255,.28);background:repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 calc(var(--u)*.35),transparent calc(var(--u)*.35) calc(var(--u)*5.5)),#1d1d1d}"
+    +".wLineUp .sus{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6)}"
+    +".wLineUp .sp{filter:brightness(0) drop-shadow(0 0 calc(var(--u)*1.2) rgba(30,215,96,.75));line-height:0}"
+    +".wLineUp .sus b{min-width:calc(var(--u)*7);text-align:center;font:800 calc(var(--u)*4)/1.5 inherit;background:#fff;color:#111;border-radius:calc(var(--u)*.8)}"
+    +".wLineCap{margin-top:calc(var(--u)*3);font-weight:600;font-size:calc(var(--u)*4.2);line-height:1.45;opacity:.9;text-align:center}"
+    +".wrapStage.land .wInner>.wViz.wLine{grid-column:2;grid-row:1 / span 6;align-self:center}"
+    +".wrapStage.land .wLineUp{gap:calc(var(--u)*5);padding:calc(var(--u)*8) calc(var(--u)*5) calc(var(--u)*5)}"
+    +".wrapStage.land .wLineUp .sus b{font-size:calc(var(--u)*5.4);min-width:calc(var(--u)*10)}"
+    +".wrapStage.land .wLineCap{font-size:calc(var(--u)*4.6)}"
+    +".wrapStage.land .wrapSlide{padding:calc(var(--u)*24) calc(var(--u)*16) calc(var(--u)*22)}"
+    +".wrapStage.land .wInner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:calc(var(--u)*12);row-gap:calc(var(--u)*3.4);align-items:center;align-content:center}"
+    +".wrapStage.land .wInner>*{grid-column:1}"
+    +".wrapStage.land .wInner>.wTag{justify-self:start}"
+    +".wrapStage.land .wInner>.wList{grid-column:2;grid-row:1 / span 6;align-self:center;margin:0}"
+    +".wrapStage.land .wHead{font-size:calc(var(--u)*10)}"
+    +".wrapStage.land .wBig{font-size:calc(var(--u)*44)}"
+    +".wrapStage.land .wUnit{font-size:calc(var(--u)*5.2)}"
+    +".wrapStage.land .wList li{font-size:calc(var(--u)*6.4);padding:calc(var(--u)*3.4) 0;gap:calc(var(--u)*4)}"
+    +".wrapStage.land .wList li b{flex-basis:calc(var(--u)*9)}"
+    +".wrapStage.land .wSticker{right:calc(var(--u)*10);top:calc(var(--u)*16);font-size:calc(var(--u)*20)}"
+    +".wrapStage.land .wShapes{position:absolute;top:0;bottom:0;left:calc(var(--u)*108);width:calc(var(--u)*100);transform:scale(2.3);transform-origin:50% 50%}"
+    +".wrapStage.land .wBtns{left:auto;right:calc(var(--u)*5);bottom:calc(var(--u)*5);gap:calc(var(--u)*1.4)}"
+    +".wrapStage.land .wBtns button{font-size:calc(var(--u)*2.7);height:calc(var(--u)*6.6);padding:0 calc(var(--u)*3)}"
+    +".wrapStage.land .wCtl{left:calc(var(--u)*6);right:calc(var(--u)*6)} .wrapStage.land .wrapBars{left:calc(var(--u)*6);right:calc(var(--u)*6)}";
+    document.head.appendChild(st); }
+  const land=isWide()||innerWidth>=600;                             // คอม = แนวนอนเสมอ (หน้าต่างสูงก็ย่อให้พอดี) · มือถือแนวตั้ง = แบบเดิม
+  mountW({m:{id:null,n:A.n,p:{name:"OPB GANG #4",role:"head",house:0},hours:A.hours,topHour:A.topHour,days:{},wk:[],badges:[],records:[]},P:all.P,raw:all.raw,agg:A,eng,cohortDeck:true,noAuto:true,hideNames:false,L:"th"},{});
+  if(land&&ST&&ST.stage){ ST.stage.classList.add("land"); ST.gm="w"; }
 }
 let ALL=null;
 function ensureAll(){ if(ALL) return Promise.resolve(ALL);
@@ -842,5 +969,5 @@ async function shareSlide(all){
 /* ตัวช่วยตรวจ (dev) */
 function _sheet(id,L){ L=L||"th"; const all=ALL, m=all.P[id], W={m,P:all.P,raw:all.raw,hideNames:false,L}; return slides(W,L).map((sl,i)=>({id:sl.id,html:slideHTML(sl,W,i)})); }
 async function _card(id,idx,L){ L=L||"th"; try{ await document.fonts.load('800 60px "Prompt"'); await document.fonts.load('600 40px "Prompt"'); await document.fonts.load('700 40px "Prompt"'); }catch(e){} const all=ALL, m=all.P[id], W={m,P:all.P,raw:all.raw,hideNames:false,L}, sl=slides(W,L), i=idx<0?sl.length-1:idx; W.idx=i; return drawCard(sl[i],W,L,i===sl.length-1?true:null); }
-window.WRAP={open,close,build,slides,rawFromDemo,gatherLive,buildAndUpload,serialize,wFromD,RECS,STYLES,_all:()=>ALL,_sheet,_card};
+window.WRAP={open,openCohort,cohortAgg,close,build,slides,rawFromDemo,gatherLive,buildAndUpload,serialize,wFromD,RECS,STYLES,_all:()=>ALL,_sheet,_card};
 })();

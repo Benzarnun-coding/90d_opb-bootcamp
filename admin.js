@@ -388,20 +388,53 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-c10copy]"
   const t=`${x.recipient}\n${x.phone}\n${x.address}\n(${x.book})`; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("คัดลอกแล้ว"),()=>toast("คัดลอกไม่ได้ — ลากคลุมข้อความเอง")); });
 
 /* ---- 🎓 ใบประกาศ FINAL (079): อนุมัติจากรายชื่ออีเมลคนที่สอบผ่าน + ส่งการบ้านครบ ---- */
-let certRows=[], certPending=null, certDead=false;
+let certRows=[], certPending=null, certDead=false, winOff=false;   // winOff = ยังไม่ได้รัน 084 (Conqueror Board)
 async function certRefresh(){
   const st=$("certStatus"); if(!st) return;
-  const [{data,error},{data:lb},{data:bs}]=await Promise.all([sb.rpc("cert_list"), sb.from("v_leaderboard").select("id,contents").limit(1000), sb.from("v_boss_progress").select("id,hp,damage").eq("id",10)]);
+  const [{data,error},{data:lb},{data:bs},win]=await Promise.all([sb.rpc("cert_list"), sb.from("v_leaderboard").select("id,contents").limit(1000), sb.from("v_boss_progress").select("id,hp,damage").eq("id",10),
+    sb.rpc("winner_board").then(r=>r, e=>({error:e}))]);
   if(error){ st.innerHTML=/cert_list|schema cache|does not exist/i.test(error.message)?"ยังไม่ได้รัน migration 079":esc(error.message); return; }
   const cnt={}; (lb||[]).forEach(x=>cnt[x.id]=+x.contents||0);
   const b=(bs||[])[0]; certDead=!!b && +b.damage>=+b.hp;
-  certRows=(data||[]).map(x=>({...x, contents:cnt[x.id]||0}));
+  winOff=!!(win&&win.error); const wb={}; ((win&&win.data)||[]).forEach(x=>wb[x.id]=x);
+  certRows=(data||[]).map(x=>({...x, contents:cnt[x.id]||0, pass:!!wb[x.id], hw:!!(wb[x.id]&&wb[x.id].hw_ok)}));
   const n90=certRows.filter(x=>x.contents>=90).length;
   st.innerHTML=`มังกรร่างสุดท้าย: ${certDead?"<b style='color:var(--green,#5ef08c)'>ล้มแล้ว ✅</b>":`<b style="color:var(--red,#ff6b81)">ยังไม่ล้ม</b> (${b?b.damage+"/"+b.hp:"?"}) — ตามกติกาตอนนี้ยังออกใบประกาศไม่ได้`}`
-    +` · นักเรียน ${certRows.length} คน · ครบ 90 ชิ้น <b>${n90}</b> คน · ได้ใบประกาศแล้ว <b>${certRows.filter(x=>x.cert).length}</b> คน`;
-  $("certList").innerHTML=`<table style="border-collapse:collapse;width:100%"><tr style="text-align:left"><th>ชื่อ</th><th>อีเมล</th><th>ชิ้น</th><th>ใบประกาศ</th></tr>`
-    +certRows.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${x.contents>=90?"<b>"+x.contents+"</b> ✅":x.contents}</td><td><label style="cursor:pointer"><input type="checkbox" data-cert="${x.id}" ${x.cert?"checked":""}> ${x.cert?"ได้แล้ว":""}</label></td></tr>`).join("")+`</table>`;
+    +` · นักเรียน ${certRows.length} คน · ครบ 90 ชิ้น <b>${n90}</b> คน · ได้ใบประกาศแล้ว <b>${certRows.filter(x=>x.cert).length}</b> คน`
+    +(winOff?` · <b style="color:var(--red,#ff6b81)">Conqueror Board: ยังไม่ได้รัน migration 084</b>`:` · ขึ้น Conqueror Board <b>${certRows.filter(x=>x.pass).length}</b> คน`);
+  if($("winSave")) $("winSave").disabled=winOff;
+  /* คนที่ได้ใบประกาศแล้วขึ้นกระดานเอง (ถอนไม่ได้จากช่องสอบผ่าน ต้องถอนใบประกาศ) */
+  const tick=(attr,x,on,dis,label)=>winOff?"—":`<label style="cursor:pointer;white-space:nowrap"><input type="checkbox" ${attr}="${x.id}" ${on?"checked":""} ${dis?"disabled":""}> ${label}</label>`;
+  $("certList").innerHTML=`<table style="border-collapse:collapse;width:100%"><tr style="text-align:left"><th>ชื่อ</th><th>อีเมล</th><th>ชิ้น</th><th>🏆 สอบผ่าน</th><th>📝 การบ้านครบ</th><th>🎓 ใบประกาศ</th></tr>`
+    +certRows.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${x.contents>=90?"<b>"+x.contents+"</b> ✅":x.contents}</td>`
+      +`<td>${tick("data-pass",x,x.pass,x.cert,x.pass?"ขึ้นกระดาน":"")}</td><td>${tick("data-hw",x,x.hw,x.cert||!x.pass,x.hw?"ครบ":"")}</td>`
+      +`<td><label style="cursor:pointer"><input type="checkbox" data-cert="${x.id}" ${x.cert?"checked":""}> ${x.cert?"ได้แล้ว":""}</label></td></tr>`).join("")+`</table>`;
 }
+/* 🏆 CONQUEROR BOARD (084): วางอีเมลคนสอบผ่าน → ขึ้นกระดานเขียวในหน้าเว็บ */
+if($("winSave")) $("winSave").onclick=async()=>{
+  await certRefresh(); if(winOff) return toast("ยังไม่ได้รัน migration 084");
+  const byEm={}; certRows.forEach(x=>byEm[String(x.email||"").toLowerCase()]=x);
+  const ems=[...new Set($("winPaste").value.split(/[\s,;]+/).map(s=>s.trim().toLowerCase()).filter(s=>s.includes("@")))];
+  if(!ems.length) return toast("วางอีเมลก่อน");
+  const ok=[], unk=[], already=[];
+  ems.forEach(e=>{ const x=byEm[e]; if(!x) return unk.push(e); if(x.pass) return already.push(x.name); ok.push(x); });
+  if(ok.length){
+    if(!confirm(`ขึ้น Conqueror Board ${ok.length} คน?\n${ok.map(x=>x.name).join(", ")}`)) return;
+    const b=$("winSave"); b.disabled=true;
+    const {error}=await sb.rpc("exam_pass_set_emails",{p_emails:ok.map(x=>x.email)});
+    b.disabled=false; if(error) return toast(esc(error.message));
+    $("winPaste").value="";
+  }
+  $("winPreview").innerHTML=`🏆 ขึ้นกระดานแล้ว <b>${ok.length}</b> คน${ok.length?": "+esc(ok.map(x=>x.name).join(" · ")):""}`
+    +(already.length?`<br>อยู่บนกระดานอยู่แล้ว: ${esc(already.join(" · "))}`:"")
+    +(unk.length?`<br>❓ ไม่พบอีเมลนี้ในรุ่น (ตรวจตัวสะกด หรือเป็นอีเมลที่ไม่ได้ใช้สมัคร): ${esc(unk.join(", "))}`:"");
+  await certRefresh();
+};
+document.addEventListener("change",async e=>{ const c=e.target.closest("[data-pass],[data-hw]"); if(!c) return;
+  const isHw=c.hasAttribute("data-hw"), id=isHw?c.dataset.hw:c.dataset.pass, x=certRows.find(r=>r.id===id);
+  if(!isHw && !c.checked && !confirm(`ถอน ${x?x.name:""} ออกจาก Conqueror Board?`)){ c.checked=true; return; }
+  const {error}=await sb.rpc("exam_pass_set", isHw ? {p_profile:id, p_pass:true, p_hw:c.checked} : {p_profile:id, p_pass:c.checked, p_hw:null});
+  if(error) toast(esc(error.message)); certRefresh(); });
 if($("certCheck")) $("certCheck").onclick=async()=>{
   await certRefresh();
   const byEm={}; certRows.forEach(x=>byEm[String(x.email||"").toLowerCase()]=x);

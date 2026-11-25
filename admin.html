@@ -295,6 +295,15 @@
       <div class="titlebar"><h2>🎓 ใบประกาศ FINAL · อนุมัติ</h2><span>ครบ 4 ข้อภายใน 5 ธ.ค.: 90 ชิ้น + มังกรร่างสุดท้ายล้ม + สอบ ≥ 85 + การบ้านครบ 29 (079)</span></div>
       <div class="body">
         <div class="hint" id="certStatus" style="margin:0 0 10px">กำลังโหลด…</div>
+        <!-- 🏆 CONQUEROR BOARD (084): คนสอบผ่านขึ้นกระดานเขียวในหน้าเว็บ + วงเล็บว่ายังขาดอะไร -->
+        <div style="margin:0 0 14px;padding:10px;border:2px solid #2f7a55;background:rgba(31,77,58,.35)">
+          <div style="font-weight:700;margin:0 0 6px">🏆 CONQUEROR BOARD · คนที่สอบผ่านแล้ว</div>
+          <div class="hint" style="margin:0 0 8px;line-height:1.7">วาง<b>อีเมล</b>ของคนที่<b>สอบ FINAL ผ่าน ≥ 85</b> (ยังไม่ต้องครบข้ออื่น) บรรทัดละ 1 อีเมล → <b>🏆 ขึ้นกระดาน</b> · ชื่อจะขึ้นกระดานเขียวในหน้าเว็บทันที พร้อมวงเล็บว่ายังขาดอะไร (ยังส่งการบ้านไม่ครบ / ยังไม่ครบ 90 ชิ้น) · <b>คนสอบไม่ผ่านไม่ขึ้นชื่อ</b> · การบ้านครบแล้วให้ติ๊กช่อง "การบ้านครบ" ในรายชื่อด้านล่าง</div>
+          <textarea id="winPaste" rows="3" style="width:100%;box-sizing:border-box;font:13px/1.5 monospace" placeholder="a@gmail.com&#10;b@gmail.com"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px"><button class="btn xs gold" id="winSave">🏆 ขึ้นกระดาน</button></div>
+          <div id="winPreview" style="font-size:13px;line-height:1.6"></div>
+        </div>
+        <div style="font-weight:700;margin:0 0 6px">🎓 อนุมัติใบประกาศ</div>
         <div class="hint" style="margin:0 0 8px;line-height:1.7">วาง<b>อีเมล</b>ของคนที่สอบผ่าน ≥ 85 และส่งการบ้านครบ 29 ข้อ (จากชีตคำตอบ Google Form) บรรทัดละ 1 อีเมล → <b>🔍 ตรวจ</b> ระบบจะกรองคนที่ยังไม่ครบ 90 ชิ้นออก และเช็กว่ามังกรล้มแล้ว → <b>🎓 อนุมัติ</b></div>
         <textarea id="certPaste" rows="5" style="width:100%;box-sizing:border-box;font:13px/1.5 monospace" placeholder="a@gmail.com&#10;b@gmail.com"></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
@@ -302,7 +311,7 @@
           <button class="btn xs gold" id="certSave" disabled>🎓 อนุมัติใบประกาศ</button>
         </div>
         <div id="certPreview" style="font-size:13px;line-height:1.6"></div>
-        <details style="margin-top:12px"><summary style="cursor:pointer">รายชื่อนักเรียนทั้งหมด (ติ๊กเพื่ออนุมัติ/ถอนทีละคน)</summary><div id="certList" style="margin-top:8px;font-size:12px;overflow-x:auto"></div></details>
+        <details style="margin-top:12px"><summary style="cursor:pointer">รายชื่อนักเรียนทั้งหมด (ติ๊ก สอบผ่าน / การบ้านครบ / ใบประกาศ ทีละคน)</summary><div id="certList" style="margin-top:8px;font-size:12px;overflow-x:auto"></div></details>
       </div>
     </section>
 
