@@ -9,6 +9,7 @@
    ============================================================ */
 import { createAuth, getUserId, handleOtpSend, authPathAllowed } from "./auth.js";
 import { createGen5, HttpError, lbRefreshStmt, bumpStmt } from "./gen5.js";
+import { createSocial } from "./social.js";
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
@@ -65,6 +66,17 @@ async function route(request, env) {
     return json({ rows: r.results.map((x) => ({ ...x, avatar: JSON.parse(x.avatar || "{}") })) });
   }
 
+  /* อ่านได้โดยไม่ต้องล็อกอิน (โหมดคนดู #watch เหมือนรุ่น 4) */
+  const pub = createSocial(env.DB);
+  let pm;
+  if (path === "/api/duels" && method === "GET") return json(await pub.duelList());
+  if (path === "/api/bosses" && method === "GET") {
+    const w = url.searchParams.get("week");
+    return json(await pub.bossProgress(w == null || w === "" ? null : Number(w)));
+  }
+  if ((pm = path.match(/^\/api\/bosses\/(\d+)\/hits$/)) && method === "GET") return json(await pub.bossHits(Number(pm[1])));
+  if (path === "/api/guildwar" && method === "GET") return json(await pub.gwBoard());
+
   if (!path.startsWith("/api/")) return new Response("not found", { status: 404 });
 
   /* ทุกการเขียนของเกม: ต้องเป็น JSON (บังคับ preflight ข้ามโดเมน) + Origin (ถ้ามี) ต้องอยู่ในรายชื่อที่เชื่อถือ */
@@ -103,6 +115,27 @@ async function route(request, env) {
   }
   if (path === "/api/gen5/settings" && method === "POST") return json(await g.setSettings(uid, await body(request)));
 
+  /* ---- ส่งงาน · ดวล · บอส · GUILD WAR (src/social.js) ---- */
+  const s = createSocial(env.DB);
+  if (path === "/api/submissions" && method === "POST") return json(await s.submit(uid, (await body(request)).url));
+  if (path === "/api/duels" && method === "POST") return json(await s.duelCreate(uid, (await body(request)).opponent));
+  if ((m = path.match(/^\/api\/duels\/(\d+)\/(accept|decline|close|hat)$/)) && method === "POST") {
+    const id = Number(m[1]), b = await body(request);
+    if (m[2] === "accept") return json(await s.duelRespond(uid, id, true));
+    if (m[2] === "decline") return json(await s.duelRespond(uid, id, false));
+    if (m[2] === "close") { if (!uid) throw new HttpError(401, "ต้องล็อกอินก่อน"); return json(await s.duelClose(id)); }
+    return json(await s.duelHat(uid, id, b.hat));
+  }
+  if (path === "/api/bosses" && method === "POST") return json(await s.bossUpsert(uid, await body(request)));
+  if ((m = path.match(/^\/api\/bosses\/(\d+)$/)) && method === "DELETE") return json(await s.bossDelete(uid, Number(m[1])));
+  if ((m = path.match(/^\/api\/guildwar\/(\d+)\/(toggle|score)$/)) && method === "POST") {
+    const id = Number(m[1]), b = await body(request);
+    if (m[2] === "toggle") return json(await s.gwToggle(uid, id));
+    return json(await s.gwScore(uid, id, b.likes, b.comments, b.shares));
+  }
+  if (path === "/api/guildwar/set" && method === "POST") { const b = await body(request); return json(await s.gwSet(uid, b.rows, !!b.final)); }
+  if (path === "/api/guildwar/settings" && method === "POST") return json(await s.gwSettings(uid, await body(request)));
+
   return json({ error: "ไม่พบเส้นทางนี้" }, 404);
 }
 
@@ -117,6 +150,9 @@ export default {
     }
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(createGen5(env.DB).refreshLeaderboard());
+    ctx.waitUntil(Promise.all([
+      createGen5(env.DB).refreshLeaderboard(),
+      createSocial(env.DB).duelHousekeeping()            // แทน cron duel-housekeeping (048)
+    ]));
   }
 };

@@ -29,8 +29,13 @@ export async function start(bindings = {}) {
   const dir = join(root, "migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     const sql = readFileSync(join(dir, f), "utf8");
-    for (let pass = 0; pass < 2; pass++)                  // รันซ้ำ 2 รอบ: migration ต้องรันซ้ำได้
-      for (const s of statements(sql)) await db.prepare(s).run();
+    /* รันซ้ำ 2 รอบ: migration ต้องรันซ้ำได้ · ยกเว้น ALTER ADD COLUMN ที่ซ้ำไม่ได้ใน SQLite
+       (D1 จริงจำว่ารันไฟล์ไหนไปแล้ว จึงไม่รันซ้ำอยู่แล้ว) — รอบสองยอมเฉพาะ error "duplicate column" */
+    for (let pass = 0; pass < 2; pass++)
+      for (const s of statements(sql)) {
+        try { await db.prepare(s).run(); }
+        catch (e) { if (!(pass === 1 && /duplicate column/i.test(String(e.message)))) throw e; }
+      }
   }
 
   async function call(method, path, { body, cookie, headers = {} } = {}) {

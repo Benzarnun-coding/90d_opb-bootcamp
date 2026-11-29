@@ -46,7 +46,10 @@ const SQL_LB_REFRESH = `
 insert or replace into leaderboard_cache
   (profile_id, name, handle, color, avatar, role, house_id, contents, gen5_xp, lessons_cleared, stage, stage_title, updated_at)
 select pr.id, pr.name, pr.handle, pr.color, pr.avatar, pr.role, pr.house_id,
-       (select count(*) from submissions s where s.profile_id = pr.id and s.status = 'approved'),
+       (select count(*) from (select row_number() over (partition by s.day_index order by s.created_at, s.id) as rn
+                                from submissions s where s.profile_id = pr.id and s.status = 'approved') q
+         where coalesce((select max_per_day from cohort_settings where id = 1), 0) = 0
+            or q.rn <= (select max_per_day from cohort_settings where id = 1)),     -- ชิ้นที่นับได้ (แทน v_counted)
        x.xp, x.cleared,
        (select max(stage) from gen5_stages where min_xp <= x.xp),
        (select title from gen5_stages where stage = (select max(stage) from gen5_stages where min_xp <= x.xp)),
