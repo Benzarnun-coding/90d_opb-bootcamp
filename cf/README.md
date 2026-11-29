@@ -45,3 +45,14 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 | realtime channel | `GET /api/version` (แคช 2 วิ) หน้าเว็บ poll เลขเปลี่ยนค่อยโหลดใหม่ · ไม่ใช้ Durable Objects |
 | pg_cron / keepalive (038) | Workers Cron Triggers · ไม่ต้อง keepalive |
 | Supabase Auth (รหัส) | Better Auth emailOTP ไม่มีรหัสผ่าน |
+
+## ด่านหน้า login (justice รอบ 2)
+
+- ขอ OTP: จำกัด 3 ครั้ง/นาที/IP โดยใช้ `cf-connecting-ip` (Cloudflare ใส่ให้ ปลอมไม่ได้ · ไม่เชื่อ `x-forwarded-for`) + 3 ครั้ง/10 นาที/อีเมล (`auth_otp_sends`)
+- รายชื่อที่เข้าได้ `auth_allowlist` (0005): อีเมลนอกรายชื่อได้ 200 เหมือนกันแต่ไม่มี OTP และสร้างบัญชีไม่ได้ · ปิดด้วย `AUTH_ALLOWLIST=off`
+- outbox ต้อง localhost ทั้ง `BETTER_AUTH_URL` และ host ของคำขอจริง · `MAIL_MODE=outbox` อยู่ใน `[env.dev]` เท่านั้น (`npx wrangler dev --env dev`)
+- โค้ชตรวจการบ้านต้องส่ง `submitted_at` ของฉบับที่เปิดดู · นักเรียนแก้หลังจากนั้น = 409 ต้องโหลดใหม่
+- ทุกการเขียนของเกมต้องเป็น JSON และ Origin (ถ้ามี) ต้องอยู่ใน `TRUSTED_ORIGINS` / `BETTER_AUTH_URL`
+- วันเริ่มรุ่นต้องเป็นวันที่มีจริง · ค่าเพี้ยน = ล็อกทุกบท · บทที่ยังล็อกไม่ส่ง `content_url`
+
+ที่รู้แล้วและยอมรับไว้ (ย้อนกลับได้): บทไม่มีการบ้านนับใน `lessons_cleared` แต่ 0 XP · แก้ XP บทหลังมีคนได้ไปแล้ว คนเก่าได้ค่าเดิม · TA สองคนบ้านเดียวกันตรวจให้กันได้

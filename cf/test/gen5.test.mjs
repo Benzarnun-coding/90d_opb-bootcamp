@@ -10,10 +10,10 @@ const Gen5 = createRequire(import.meta.url)(join(dirname(fileURLToPath(import.me
 
 let h, U = {};
 const LESSONS = [
-  { id: "w1-hook",  week_no: 1, title: "Hook 101", min_seconds: 300 },
+  { id: "w1-hook",  week_no: 1, title: "Hook 101", min_seconds: 300, content_url: "https://example.com/lesson/hook" },
   { id: "w1-intro", week_no: 1, title: "ปฐมนิเทศ", min_seconds: 60, needs_homework: false },
   { id: "w1-offer", week_no: 1, title: "Offer",    min_seconds: 300 },
-  { id: "w2-story", week_no: 2, title: "Story",    min_seconds: 300 }
+  { id: "w2-story", week_no: 2, title: "Story",    min_seconds: 300, content_url: "https://example.com/lesson/story-secret" }
 ];
 const post = (who, path, body = {}) => h.call("POST", path, { cookie: U[who].cookie, body });
 const get = (who, path) => h.call("GET", path, { cookie: U[who].cookie });
@@ -22,7 +22,9 @@ const complete = (who, l) => post(who, `/api/gen5/lessons/${l}/complete`);
 const hw = (who, l, url, text) => post(who, `/api/gen5/lessons/${l}/homework`, { url, text });
 const me = async (who) => (await get(who, "/api/gen5/me")).data;
 const hwId = async (who, l) => (await h.db.prepare("select id from gen5_homework where profile_id = ?1 and lesson_id = ?2").bind(U[who].id, l).first()).id;
-const review = (who, id, status, note) => post(who, `/api/gen5/homework/${id}/review`, { status, note });
+const seenAt = async (id) => (await h.db.prepare("select submitted_at from gen5_homework where id = ?1").bind(id).first()).submitted_at;
+const review = async (who, id, status, note, submitted_at) =>
+  post(who, `/api/gen5/homework/${id}/review`, { status, note, submitted_at: submitted_at ?? await seenAt(id) });
 const evCount = async (who) => (await h.db.prepare("select count(*) n from gen5_xp_events where profile_id = ?1").bind(U[who].id).first()).n;
 const seq = async () => (await h.call("GET", "/api/version")).data.seq;
 
@@ -51,11 +53,17 @@ test("รุ่น 5 ยังไม่ตั้งวันเริ่ม = �
 test("ตั้งวันเริ่ม = วันนี้ → สัปดาห์ 1 เปิด สัปดาห์ 2 ยังล็อก · นักเรียนตั้งเองไม่ได้", async () => {
   assert.equal((await post("ann", "/api/gen5/settings", { start_date: bkkDay(0) })).status, 403);
   assert.equal((await post("ta1", "/api/gen5/settings", { start_date: bkkDay(0) })).status, 403);
+  for (const bad of ["2026-99-99", "2026-02-30", "30/11/2026", 20261130])            // [justice2 2]
+    assert.equal((await post("head", "/api/gen5/settings", { start_date: bad })).status, 400, String(bad));
+  await h.db.prepare("update gen5_settings set start_date = '2026-99-99' where id = 1").run();   // ค่าเพี้ยนหลุดเข้าฐานได้ก็ยังล็อก
+  assert.equal((await open("ann", "w2-story")).status, 403);
   const s = await post("head", "/api/gen5/settings", { start_date: bkkDay(0) });
   assert.equal(s.status, 200); assert.equal(s.data.hw_counts_when, "submitted");
   const l = (await get("ann", "/api/gen5/lessons")).data;
   assert.equal(l.week, 1);
   assert.deepEqual(l.lessons.map((x) => [x.id, x.unlocked]), [["w1-hook", true], ["w1-intro", true], ["w1-offer", true], ["w2-story", false]]);
+  assert.equal(l.lessons.find((x) => x.id === "w2-story").content_url, null);           // [justice2 5] บทล็อกไม่ส่งลิงก์
+  assert.equal(l.lessons.find((x) => x.id === "w1-hook").content_url, "https://example.com/lesson/hook");
   const r = await open("ann", "w2-story");
   assert.equal(r.status, 403); assert.match(r.data.error, /สัปดาห์ 2/);
 });
@@ -133,8 +141,12 @@ test("ไม่เปิดบทก่อน / บทไม่มี / กา�
   assert.equal((await h.call("POST", "/api/gen5/lessons/w1-hook/open", { body: {} })).status, 401);
   const ghost = await h.login("ghost@example.test");
   assert.equal((await h.call("POST", "/api/gen5/lessons/w1-hook/open", { cookie: ghost.cookie, body: {} })).status, 403);
-  const form = await h.call("POST", "/api/gen5/lessons/w1-hook/homework", { cookie: U.ann.cookie, headers: { "content-type": "text/plain" } });
-  assert.equal(form.status, 415);
+  for (const act of ["open", "complete", "homework"]) {
+    const form = await h.call("POST", `/api/gen5/lessons/w1-hook/${act}`, { cookie: U.ann.cookie, headers: { "content-type": "text/plain" } });
+    assert.equal(form.status, 415, act);
+    const evil = await h.call("POST", `/api/gen5/lessons/w1-hook/${act}`, { cookie: U.ann.cookie, body: {}, headers: { origin: "https://evil.example" } });
+    assert.equal(evil.status, 403, act);
+  }
 });
 
 test("ตรวจการบ้าน: นักเรียน / TA ต่างบ้าน / ตรวจของตัวเอง ไม่ได้ · TA บ้านเดียวกันอนุมัติ +20 ครั้งเดียว", async () => {
@@ -142,6 +154,13 @@ test("ตรวจการบ้าน: นักเรียน / TA ต่า
   assert.equal((await review("bob", id, "approved")).status, 403);
   assert.equal((await review("ta2", id, "approved")).status, 403);
   assert.equal((await review("ta1", id, "maybe")).status, 400);
+  assert.equal((await post("ta1", `/api/gen5/homework/${id}/review`, { status: "approved" })).status, 400);   // ไม่บอกฉบับที่ดู
+  /* [justice2 4] โค้ชเปิดดูฉบับหนึ่ง แล้วนักเรียนแก้ก่อนกดอนุมัติ → อนุมัติไม่ผ่าน */
+  const seen = await seenAt(id);
+  await new Promise((r) => setTimeout(r, 5));
+  await hw("ann", "w1-hook", null, "สลับเป็นของมั่ว");
+  assert.equal((await review("ta1", id, "approved", null, seen)).status, 409);
+  assert.equal((await me("ann")).xp, 100);
   assert.equal((await review("ta1", id, "approved", "ดี")).status, 200);
   assert.equal((await review("ta1", id, "approved", "ซ้ำ")).status, 200);
   assert.equal((await me("ann")).xp, 120);
@@ -253,7 +272,10 @@ test("โหมด DEMO (progression.js) ได้ผลเท่า Worker ใ�
       if (op === "open") { w = await W(s.id, "POST", `/api/gen5/lessons/${l}/open`, {}); d = demo.openLesson(s.id, l); }
       if (op === "complete") { w = await W(s.id, "POST", `/api/gen5/lessons/${l}/complete`, {}); d = demo.completeLesson(s.id, l); }
       if (op === "hw") { w = await W(s.id, "POST", `/api/gen5/lessons/${l}/homework`, { url: a, text: b }); d = demo.submitHomework(s.id, l, a, b); }
-      if (op === "review") { w = await W(ta.id, "POST", `/api/gen5/homework/${await hid(l)}/review`, { status: a }); d = demo.reviewHomework(ta.id, s.id, l, a); }
+      if (op === "review") {
+        const id = await hid(l), sa = (await h2.db.prepare("select submitted_at from gen5_homework where id = ?1").bind(id).first()).submitted_at;
+        w = await W(ta.id, "POST", `/api/gen5/homework/${id}/review`, { status: a, submitted_at: sa }); d = demo.reviewHomework(ta.id, s.id, l, a);
+      }
       if (op === "mode") { await W(head.id, "POST", "/api/gen5/settings", { hw_counts_when: l }); d = demo.setHwCountsWhen(l); w = d; }
       for (const k of ["ok", "cleared_now", "cleared", "needs_homework", "lesson_done", "reason", "status"])
         if (k in d || k in w) assert.equal(d[k], w[k], `${op} ${l}: ${k}`);

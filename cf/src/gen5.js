@@ -59,6 +59,10 @@ select pr.id, pr.name, pr.handle, pr.color, pr.avatar, pr.role, pr.house_id,
  where (?1 is null or pr.id = ?1)`;
 const SQL_BUMP = `update change_seq set seq = seq + 1 where id = 1`;
 
+/* ให้ index.js ใส่การคำนวณกระดานของคนเดียวลงใน batch เดียวกับการสร้างตัวละคร */
+export const lbRefreshStmt = (db, uid, t) => db.prepare(SQL_LB_REFRESH).bind(uid, t);
+export const bumpStmt = (db) => db.prepare(SQL_BUMP);
+
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -69,9 +73,15 @@ const isHttpUrl = (u) => /^https?:\/\//i.test(u);
 /* วันที่วันนี้ตามเวลาไทย (YYYY-MM-DD) และสัปดาห์ของรุ่น 5 · 0 = ยังไม่เริ่ม */
 export function bkkDate(nowMs) { return new Date(nowMs + 7 * 3600e3).toISOString().slice(0, 10); }
 export function gen5Week(startDate, nowMs) {
-  if (!startDate) return 0;
+  if (!validDate(startDate)) return 0;                    // ว่าง / วันที่เพี้ยน = ล็อกทุกบท (ไม่ใช่ NaN ที่ปลดล็อกหมด)
   const d = (Date.parse(bkkDate(nowMs)) - Date.parse(startDate)) / 86400e3;
-  return d < 0 ? 0 : Math.floor(d / 7) + 1;
+  return !(d >= 0) ? 0 : Math.floor(d / 7) + 1;
+}
+/* YYYY-MM-DD ที่มีอยู่จริง (2026-02-30 / 2026-99-99 ไม่ผ่าน) */
+export function validDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(s + "T00:00:00Z");
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s;
 }
 
 export function createGen5(db, now = () => Date.now()) {
@@ -186,10 +196,12 @@ export function createGen5(db, now = () => Date.now()) {
       return { ok: true, cleared_now: clearedNow, cleared: await hasClear(uid, lessonId), lesson_done: !!(p && p.completed_at != null) };
     },
 
-    /* โค้ชตรวจการบ้าน: หัวหน้าโค้ช หรือ TA บ้านเดียวกัน · ตรวจของตัวเองไม่ได้ */
-    async reviewHomework(uid, hwId, status, note) {
+    /* โค้ชตรวจการบ้าน: หัวหน้าโค้ช หรือ TA บ้านเดียวกัน · ตรวจของตัวเองไม่ได้
+       seenSubmittedAt = submitted_at ของฉบับที่โค้ชเปิดดู · นักเรียนแก้หลังจากนั้น = ตรวจไม่ผ่าน ต้องเปิดดูใหม่ */
+    async reviewHomework(uid, hwId, status, note, seenSubmittedAt) {
       const me = await needProfile(uid);
       if (status !== "approved" && status !== "rejected") throw new HttpError(400, "สถานะต้องเป็น approved หรือ rejected");
+      if (!Number.isInteger(seenSubmittedAt)) throw new HttpError(400, "ต้องส่ง submitted_at ของฉบับที่ตรวจ");
       const nt = String(note || "").trim() || null;
       if (nt && chars(nt) > 500) throw new HttpError(400, "โน้ตยาวเกิน 500 ตัวอักษร");
       const h = await db.prepare(`select h.id, h.profile_id, h.lesson_id, pr.house_id
@@ -197,10 +209,11 @@ export function createGen5(db, now = () => Date.now()) {
       if (!h) throw new HttpError(404, "ไม่พบการบ้านนี้");
       if (!(isHead(me) || (isTa(me) && me.house_id === h.house_id))) throw new HttpError(403, "เฉพาะโค้ชบ้านนี้หรือหัวหน้าโค้ช");
       if (h.profile_id === uid) throw new HttpError(403, "ตรวจการบ้านตัวเองไม่ได้");
-      await writeAndReconcile([
-        (t) => db.prepare("update gen5_homework set status = ?2, reviewed_by = ?3, reviewed_at = ?4, note = ?5 where id = ?1")
-          .bind(hwId, status, uid, t, nt)
+      const { writes } = await writeAndReconcile([
+        (t) => db.prepare("update gen5_homework set status = ?2, reviewed_by = ?3, reviewed_at = ?4, note = ?5 where id = ?1 and submitted_at = ?6")
+          .bind(hwId, status, uid, t, nt, seenSubmittedAt)
       ], h.profile_id, h.lesson_id);
+      if (writes[0].meta.changes === 0) throw new HttpError(409, "นักเรียนแก้การบ้านหลังจากที่คุณเปิดดู โหลดใหม่แล้วตรวจอีกครั้ง");
       return { ok: true, status };
     },
 
@@ -208,7 +221,7 @@ export function createGen5(db, now = () => Date.now()) {
     async setSettings(uid, { start_date, hw_counts_when } = {}) {
       const me = await needProfile(uid);
       if (!isHead(me)) throw new HttpError(403, "เฉพาะหัวหน้าโค้ช");
-      if (start_date !== undefined && start_date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(start_date)) throw new HttpError(400, "start_date ต้องเป็น YYYY-MM-DD");
+      if (start_date !== undefined && start_date !== null && !validDate(start_date)) throw new HttpError(400, "start_date ต้องเป็นวันที่จริงแบบ YYYY-MM-DD");
       if (hw_counts_when !== undefined && !["submitted", "approved"].includes(hw_counts_when)) throw new HttpError(400, "hw_counts_when ต้องเป็น submitted หรือ approved");
       const w = [];
       if (start_date !== undefined) w.push(db.prepare("update gen5_settings set start_date = ?1 where id = 1").bind(start_date));
@@ -257,7 +270,10 @@ export function createGen5(db, now = () => Date.now()) {
           left join gen5_homework h on h.lesson_id = l.id and h.profile_id = ?1
          where l.active = 1 order by l.week_no, l.ord`).bind(uid).all();
       return { week: w, hw_counts_when: s.hw_counts_when,
-               lessons: r.results.map((x) => ({ ...x, needs_homework: !!x.needs_homework, cleared: !!x.cleared, unlocked: x.week_no <= w })) };
+               lessons: r.results.map((x) => {
+                 const unlocked = x.week_no <= w;              // บทที่ยังล็อก: ไม่ส่งลิงก์คอนเทนต์ออกไป
+                 return { ...x, content_url: unlocked ? x.content_url : null, needs_homework: !!x.needs_homework, cleared: !!x.cleared, unlocked };
+               }) };
     },
 
     /* การบ้านรอตรวจ: หัวหน้าโค้ช = ทั้งรุ่น · TA = บ้านตัวเอง */

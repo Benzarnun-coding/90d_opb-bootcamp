@@ -48,9 +48,14 @@ export async function start(bindings = {}) {
     return r && r.otp;
   }
 
-  /* ล็อกอินด้วย OTP จริงทั้งวงจร → คืน cookie + user id */
+  /* ใส่อีเมลในรายชื่อที่เข้าได้ (0005 auth_allowlist) */
+  const allow = (email) => db.prepare("insert or ignore into auth_allowlist (email, added_at) values (?1, ?2)").bind(email.toLowerCase(), Date.now()).run();
+
+  /* ล็อกอินด้วย OTP จริงทั้งวงจร → คืน cookie + user id
+     cf-connecting-ip = IP จริงที่ Cloudflare ใส่ให้ (client ปลอมไม่ได้) */
   async function login(email, ip = "10.0.0." + Math.floor(Math.random() * 250 + 1)) {
-    const headers = { "x-forwarded-for": ip };
+    await allow(email);
+    const headers = { "cf-connecting-ip": ip };
     const s = await call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email, type: "sign-in" }, headers });
     if (s.status !== 200) throw new Error("send otp " + s.status + " " + JSON.stringify(s.data));
     const otp = await lastOtp(email);
@@ -73,7 +78,7 @@ export async function start(bindings = {}) {
   const ageOpen = (uid, lesson, secs) =>
     db.prepare("update gen5_lesson_progress set opened_at = opened_at - ?3 where profile_id = ?1 and lesson_id = ?2").bind(uid, lesson, secs * 1000).run();
 
-  return { mf, db, call, login, player, lastOtp, ageOpen, dispose: () => mf.dispose() };
+  return { mf, db, call, allow, login,player, lastOtp, ageOpen, dispose: () => mf.dispose() };
 }
 
 /* วันนี้ตามเวลาไทย ± n วัน */

@@ -7,8 +7,8 @@
    /api/gen5/*        → บทเรียน / การบ้าน / ขั้นตัวละคร · src/gen5.js
    scheduled()        → Cron Trigger คำนวณกระดานใหม่ (แทน pg_cron)
    ============================================================ */
-import { createAuth, getUserId } from "./auth.js";
-import { createGen5, HttpError } from "./gen5.js";
+import { createAuth, getUserId, guardOtpSend } from "./auth.js";
+import { createGen5, HttpError, lbRefreshStmt, bumpStmt } from "./gen5.js";
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
@@ -30,15 +30,15 @@ async function createProfile(env, uid, b) {
   if (!/^@[A-Za-z0-9._-]{2,30}$/.test(handle)) throw new HttpError(400, "handle ต้องเป็น @ชื่อ 2–30 ตัว (A-Z 0-9 . _ -)");
   const t = Date.now();
   try {
-    await env.DB.batch([
+    await env.DB.batch([                                    // สร้างตัวละคร + ขึ้นกระดาน + bump เลขรุ่น ใน batch เดียว
       env.DB.prepare("insert into profiles (id, name, handle, color, created_at) values (?1, ?2, ?3, ?4, ?5)").bind(uid, name, handle, color, t),
-      env.DB.prepare("update change_seq set seq = seq + 1 where id = 1")
+      lbRefreshStmt(env.DB, uid, t),
+      bumpStmt(env.DB)
     ]);
   } catch (e) {
     if (/UNIQUE/i.test(String(e.message))) throw new HttpError(409, "ชื่อหรือ handle นี้มีคนใช้แล้ว หรือสร้างตัวละครไปแล้ว");
     throw e;
   }
-  await createGen5(env.DB).refreshLeaderboard();
   return { ok: true };
 }
 
@@ -46,7 +46,13 @@ async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname, method = request.method;
 
-  if (path.startsWith("/api/auth/")) return createAuth(env).handler(request);
+  if (path.startsWith("/api/auth/")) {
+    if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST") {
+      const stop = await guardOtpSend(env, request);
+      if (stop) return stop;
+    }
+    return createAuth(env, request).handler(request);
+  }
 
   if (path === "/api/version" && method === "GET") {
     const r = await env.DB.prepare("select seq from change_seq where id = 1").first();
@@ -61,7 +67,14 @@ async function route(request, env) {
 
   if (!path.startsWith("/api/")) return new Response("not found", { status: 404 });
 
-  const auth = createAuth(env);
+  /* ทุกการเขียนของเกม: ต้องเป็น JSON (บังคับ preflight ข้ามโดเมน) + Origin (ถ้ามี) ต้องอยู่ในรายชื่อที่เชื่อถือ */
+  if (method !== "GET") {
+    const origin = request.headers.get("origin");
+    const trusted = (env.TRUSTED_ORIGINS || env.BETTER_AUTH_URL || "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (origin && !trusted.includes(origin)) throw new HttpError(403, "Origin ไม่ได้รับอนุญาต");
+    if (!/^application\/json\b/i.test(request.headers.get("content-type") || "")) throw new HttpError(415, "ต้องส่งเป็น JSON");
+  }
+  const auth = createAuth(env, request);
   const uid = await getUserId(auth, request);
   const g = createGen5(env.DB);
   let m;
@@ -86,7 +99,7 @@ async function route(request, env) {
   if (path === "/api/gen5/homework" && method === "GET") return json(await g.pendingHomework(uid));
   if ((m = path.match(/^\/api\/gen5\/homework\/(\d+)\/review$/)) && method === "POST") {
     const b = await body(request);
-    return json(await g.reviewHomework(uid, Number(m[1]), b.status, b.note));
+    return json(await g.reviewHomework(uid, Number(m[1]), b.status, b.note, b.submitted_at));
   }
   if (path === "/api/gen5/settings" && method === "POST") return json(await g.setSettings(uid, await body(request)));
 
