@@ -1,0 +1,23 @@
+# OPB รุ่น 5 · Cloudflare Worker + D1
+# ไฟล์นี้ใช้ทดสอบ local เท่านั้นตอนนี้: database_id เป็นค่าปลอม ยังไม่มีฐาน D1 จริง
+# ห้าม `wrangler deploy` / `wrangler d1 create` / `--remote` จนกว่าเบ๊นสั่ง
+name = "opb-gen5"
+main = "src/index.js"
+compatibility_date = "2026-07-30"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "opb-gen5-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# ตัวแทน pg_cron: คำนวณกระดานคะแนนใหม่ทุกนาที (สำรอง · ปกติคำนวณทันทีตอนเขียน)
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+# outbox = เก็บ OTP ลงตาราง dev_outbox ใน D1 ไม่ส่งอีเมลจริง (local เท่านั้น)
+MAIL_MODE = "outbox"
+BETTER_AUTH_URL = "http://localhost:8787"
+# BETTER_AUTH_SECRET ตั้งเป็น secret ตอนมีฐานจริง (ไม่เก็บในไฟล์) · เทสส่งค่าทดสอบเข้าทาง Miniflare

@@ -1,0 +1,47 @@
+# OPB รุ่น 5 · Cloudflare Worker + D1
+
+รุ่น 4 อยู่บน Supabase ต่อจนถึง 31 ธ.ค. · รุ่น 5 ย้ายมาที่นี่ทั้งหมด (Pages + Worker + D1)
+**ตอนนี้ทดสอบ local เท่านั้น** — `wrangler.toml` ใช้ database_id ปลอม ยังไม่มีฐาน D1 จริง ห้าม deploy / `d1 create` / `--remote` จนกว่าเบ๊นสั่ง
+
+```bash
+cd cf
+npm install
+npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโหลด) แล้วรันเทสบน Miniflare + D1 ในหน่วยความจำ
+```
+
+## โครง
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `src/index.js` | router · `/api/version` · `/api/leaderboard` · `/api/profile` · `scheduled()` (Cron) |
+| `src/auth.js` | **โมดูล login แยกจากเกม** — Better Auth + emailOTP บน D1 (OTP 6 หลัก, hash, 10 นาที, ผิดได้ 5 ครั้ง, ขอได้ 3 ครั้ง/นาที) |
+| `src/mailer.js` | ผู้ส่ง OTP · `MAIL_MODE=outbox` = เก็บลงตาราง `dev_outbox` ไม่ส่งจริง ใช้ได้เฉพาะ localhost · ทางส่งจริงยังไม่เปิด |
+| `src/gen5.js` | กติกาเลื่อนขั้น gen5 ทั้งหมด |
+| `migrations/0001_auth.sql` | ตาราง Better Auth + `dev_outbox` |
+| `migrations/0002_core.sql` | ตารางหลักของเกม: รุ่น บ้าน โปรไฟล์ งานที่ส่ง เป้า เชียร์ (ดวล/บอส/guild war พอร์ตรอบถัดไป) |
+| `migrations/0003_gen5.sql` | บทเรียน ความคืบหน้า การบ้าน ledger XP ขั้น ค่าตั้ง |
+| `migrations/0004_leaderboard.sql` | `leaderboard_cache` (แทน mv_leaderboard) · `change_seq` (แทน realtime) |
+| `../progression.js` | ตารางขั้น + โหมด DEMO ฝั่งหน้าเว็บ (กติกาเดียวกัน เทสเทียบผลให้) |
+
+## กติกา gen5
+
+- เปิดบท / กดลิงก์คอนเทนต์ = **0 XP**
+- จบบท = เปิดมาแล้ว ≥ `min_seconds` (ขั้นต่ำ 60) + บทปลดล็อกตามสัปดาห์ของ**รุ่น 5** (`gen5_settings.start_date` ว่าง = ล็อกทุกบท)
+- ผ่านบท `lesson_clear` (+`xp_clear`) = จบบท + การบ้านที่นับได้ + ไม่ถูกตีกลับ
+  - `gen5_settings.hw_counts_when = 'submitted'` (ค่าเริ่มต้น, DIABLO 01:41) ส่งแล้วนับเลย · `'approved'` รอโค้ชอนุมัติ · สลับแล้วกระทบยอดทั้งรุ่นทันที
+- โบนัส `homework_approved` (+`xp_approved`) = โค้ชอนุมัติ **และ** ผ่านบทแล้ว
+- บทไม่มีการบ้าน = 0 XP (constraint)
+- ตีกลับ → XP บทนั้นถูกถอน · ส่งใหม่ → แถวเดิมกลับมา (xp เดิม)
+
+**กันนับซ้ำ / race**: ทุกการเขียนตามด้วยการกระทบยอด 3 คำสั่ง (ถอนที่ไม่จริง → ให้ผ่านบท → ให้โบนัส) ที่เช็กเงื่อนไขกับเขียนในคำสั่งเดียว
+และอยู่ใน `db.batch()` เดียวกับการเขียนต้นเหตุ (D1 batch = transaction) · ledger unique (profile, lesson, kind) = 1 แถวต่อคนต่อบทต่อชนิด
+
+## แทนของเดิมบน Supabase
+
+| Supabase (รุ่น 4) | D1 (รุ่น 5) |
+|---|---|
+| RLS + RPC security definer | Worker เป็นทางเดียวเข้า D1 · เช็กสิทธิ์ใน `gen5.js` (หัวหน้าโค้ช = coach ไม่มีบ้าน · TA = coach มีบ้าน) |
+| `mv_leaderboard` + `lb_refresh` (080) | `leaderboard_cache` เขียนใหม่ใน batch เดียวกับทุกการเขียน + Cron ทุกนาทีเป็นตัวสำรอง |
+| realtime channel | `GET /api/version` (แคช 2 วิ) หน้าเว็บ poll เลขเปลี่ยนค่อยโหลดใหม่ · ไม่ใช้ Durable Objects |
+| pg_cron / keepalive (038) | Workers Cron Triggers · ไม่ต้อง keepalive |
+| Supabase Auth (รหัส) | Better Auth emailOTP ไม่มีรหัสผ่าน |
