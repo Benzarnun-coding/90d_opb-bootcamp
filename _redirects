@@ -1,0 +1,7 @@
+/play      /?demo         302
+/demo      /?demo         302
+/watch     /#watch        302
+/install   /install.html  302
+/ta        /ta.html       302
+/backend/* /404.html      404
+/serve.js  /404.html      404

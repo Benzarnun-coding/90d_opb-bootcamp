@@ -8,3 +8,5 @@ bgm-boss.mp3
 
 backend/war/.env
 backend/war/out/
+
+.wrangler/
