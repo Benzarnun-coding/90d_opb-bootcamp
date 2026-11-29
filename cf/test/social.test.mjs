@@ -268,3 +268,32 @@ test("[j4 nit] crit_rolls จำผลเฉพาะตอนมีบอส (�
   const row = await h.db.prepare("select 1 from crit_rolls where profile_id = ?1 and url_key like '%noboss%'").bind(U.dan.id).first();
   assert.ok(!row);
 });
+
+test("[j5 blocker] void ล้างด้วยลบ+ส่งใหม่ไม่ได้ · เจ้าของลบ = soft delete ลิงก์ยังจอง ส่งซ้ำไม่ได้ (กันย้ายงานเก่ามาวันนี้)", async () => {
+  const url = "https://www.tiktok.com/@ann/video/void-loop";
+  const s = (await submit("ann", url)).data.id;
+  assert.equal((await post("ta1", `/api/submissions/${s}/void`)).status, 200);
+  assert.equal((await h.call("DELETE", `/api/submissions/${s}`, { cookie: U.ann.cookie, body: {} })).status, 404);
+  assert.equal((await submit("ann", url)).status, 409);
+  assert.equal((await h.db.prepare("select status from submissions where id = ?1").bind(s).first()).status, "rejected");
+  const url2 = "https://www.tiktok.com/@ann/video/del-loop";
+  const s2 = (await submit("ann", url2)).data.id;
+  await h.db.prepare("update submissions set day_index = 1, created_at = created_at - 9 * 86400000 where id = ?1").bind(s2).run();   // งานเก่า
+  assert.equal((await h.call("DELETE", `/api/submissions/${s2}`, { cookie: U.ann.cookie, body: {} })).status, 200);
+  assert.equal((await submit("ann", url2)).status, 409);                                           // ย้ายมาเป็นวันนี้ไม่ได้
+  assert.equal((await h.db.prepare("select count(*) n from submissions where url_key like '%del-loop%'").first()).n, 1);
+});
+
+test("[j5] งานที่ส่งประกวด guild war อยู่ เจ้าของลบไม่ได้ (กันลบหลังปิดศึกเพื่อล้างผล/DQ)", async () => {
+  const t = Date.now();
+  await post("head", "/api/guildwar/settings", { sub_from: t - 3600e3, sub_to: t + 3600e3 });
+  const s = (await submit("dan", "https://www.threads.net/@dan/post/gwdel")).data.id;
+  assert.equal((await post("dan", `/api/guildwar/${s}/toggle`)).data.on, true);
+  const d = await h.call("DELETE", `/api/submissions/${s}`, { cookie: U.dan.cookie, body: {} });
+  assert.equal(d.status, 409);
+  await h.db.prepare("update guild_war_settings set sub_to = ?1 where id = 1").bind(Date.now() - 1).run();
+  assert.equal((await post("dan", `/api/guildwar/${s}/toggle`)).status, 403);                     // ปิดศึกแล้วถอนไม่ได้
+  assert.equal((await h.call("DELETE", `/api/submissions/${s}`, { cookie: U.dan.cookie, body: {} })).status, 409);
+  assert.ok((await get("/api/guildwar")).data.entries.some((x) => x.sub_id === s));
+  assert.equal((await post("head", "/api/bosses", { week_no: 2, name: { toString: 1 }, hp: 5 })).status, 400);
+});

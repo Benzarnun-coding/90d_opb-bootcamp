@@ -53,12 +53,16 @@ export async function start(bindings = {}) {
     return r && r.otp;
   }
 
+  /* IP ไม่ซ้ำกันทุกครั้งที่ล็อกอิน (เดิมสุ่ม → ชนกันบางทีแล้วโดนจำกัด 3 ครั้ง/นาที/IP = เทสสะดุด) */
+  let ipN = 0;
+  const nextIp = () => { ipN++; return `10.250.${Math.floor(ipN / 250)}.${(ipN % 250) + 1}`; };
+
   /* ใส่อีเมลในรายชื่อที่เข้าได้ (0005 auth_allowlist) */
   const allow = (email) => db.prepare("insert or ignore into auth_allowlist (email, added_at) values (?1, ?2)").bind(email.toLowerCase(), Date.now()).run();
 
   /* ล็อกอินด้วย OTP จริงทั้งวงจร → คืน cookie + user id
      cf-connecting-ip = IP จริงที่ Cloudflare ใส่ให้ (client ปลอมไม่ได้) */
-  async function login(email, ip = "10.0.0." + Math.floor(Math.random() * 250 + 1)) {
+  async function login(email, ip = nextIp()) {
     await allow(email);
     const headers = { "cf-connecting-ip": ip };
     const s = await call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email, type: "sign-in" }, headers });

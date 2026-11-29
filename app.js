@@ -2090,7 +2090,9 @@ $("gen5Card").onclick=e=>{
   else if(act==="complete") gen5Act(()=>G5.complete(id), "บันทึกว่าเรียนจบแล้ว · ส่งการบ้านเพื่อผ่านบท");
   else if(act==="hw"){ G5S.hwFor=id; G5S.draftUrl=""; G5S.draftText=""; renderGen5(true); const u=$("g5Url"); if(u) u.focus(); }
   else if(act==="hwCancel"){ G5S.hwFor=null; renderGen5(true); }
-  else if(act==="hwSend"){ const lid=G5S.hwFor, u=($("g5Url")||{}).value||"", t=($("g5Text")||{}).value||""; G5S.hwFor=null; gen5Act(()=>G5.homework(lid,u,t), "ส่งการบ้านแล้ว"); }
+  else if(act==="hwSend"){ const lid=G5S.hwFor, u=($("g5Url")||{}).value||"", t=($("g5Text")||{}).value||"";
+    /* ปิดฟอร์มเฉพาะตอนส่งสำเร็จ · ล้มเหลว = ฟอร์ม + ข้อความที่พิมพ์ยังอยู่ */
+    gen5Act(async()=>{ const r=await G5.homework(lid,u,t); G5S.hwFor=null; G5S.draftUrl=""; G5S.draftText=""; return r; }, "ส่งการบ้านแล้ว"); }
 };
 /* จำข้อความการบ้านที่พิมพ์ค้างไว้ ไม่ให้หายตอนการ์ดวาดใหม่ */
 $("gen5Card").oninput=e=>{ if(e.target.id==="g5Url") G5S.draftUrl=e.target.value; if(e.target.id==="g5Text") G5S.draftText=e.target.value; };

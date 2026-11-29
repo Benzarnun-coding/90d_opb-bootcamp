@@ -118,8 +118,7 @@ export function createSocial(db, now = () => Date.now()) {
       }
     },
 
-    /* ยกเลิกงาน: หัวหน้าโค้ช หรือ TA บ้านเดียวกับเจ้าของงาน → status = rejected (ไม่นับทุกที่ ถอนจาก guild war)
-       เจ้าของลบงานตัวเองได้ · ผลคริถูกจำใน crit_rolls ส่งลิงก์เดิมซ้ำได้คริเดิม */
+    /* ยกเลิกงาน: หัวหน้าโค้ช หรือ TA บ้านเดียวกับเจ้าของงาน → status = rejected (ไม่นับทุกที่ ถอนจาก guild war) */
     async voidSubmission(uid, id) {
       const me = await needProfile(uid);
       const s = await db.prepare("select s.id, s.profile_id, p.house_id from submissions s join profiles p on p.id = s.profile_id where s.id = ?1").bind(id).first();
@@ -133,14 +132,25 @@ export function createSocial(db, now = () => Date.now()) {
       ]);
       return { ok: true };
     },
+    /* เจ้าของ "ลบ" งานตัวเอง = soft delete (status = rejected) ไม่ลบแถวจริง
+       → ลิงก์ (url_key) ยังจองไว้ ส่งซ้ำไม่ได้: กันลบแล้วส่งใหม่เพื่อ ล้างการ void ของโค้ช / ย้ายงานเก่ามาเป็นวันนี้
+         (ดวล บอส คริ ช่วง guild war) · งานที่ถูก void แล้วลบไม่ได้ (ไม่ใช่ approved)
+       งานที่ส่งประกวด guild war อยู่ลบไม่ได้ → ถอนด้วยปุ่มประกวดก่อน (ซึ่งปิดตามเวลาศึก) */
     async deleteSubmission(uid, id) {
       await needProfile(uid);
       const t = now();
       const r = await db.batch([
-        db.prepare("delete from submissions where id = ?1 and profile_id = ?2").bind(id, uid),
+        db.prepare(`update submissions set status = 'rejected'
+                     where id = ?1 and profile_id = ?2 and status = 'approved'
+                       and not exists (select 1 from guild_war g where g.sub_id = ?1)`).bind(id, uid),
         lbRefreshStmt(db, uid, t), bumpStmt(db)
       ]);
-      if (r[0].meta.changes === 0) throw new HttpError(404, "ไม่พบงานชิ้นนี้ของคุณ");
+      if (r[0].meta.changes === 0) {
+        const s = await db.prepare("select status, (select 1 from guild_war g where g.sub_id = s.id) as gw from submissions s where id = ?1 and profile_id = ?2").bind(id, uid).first();
+        if (!s || s.status !== "approved") throw new HttpError(404, "ไม่พบงานชิ้นนี้ของคุณ (หรือถูกยกเลิกไปแล้ว)");
+        if (s.gw) throw new HttpError(409, "งานนี้ส่งประกวด GUILD WAR อยู่ ถอนจากการประกวดก่อน");
+        throw new HttpError(409, "ลบไม่ได้");
+      }
       return { ok: true };
     },
 
@@ -231,7 +241,7 @@ export function createSocial(db, now = () => Date.now()) {
       if (!isHead(me)) throw new HttpError(403, "เฉพาะหัวหน้าโค้ช");
       const { c } = await today();
       if (!b || typeof b !== "object") throw new HttpError(400, "ข้อมูลบอสไม่ถูกต้อง");
-      const v = { id: b.id ?? null, week_no: b.week_no, house_id: b.house_id ?? null, name: String(b.name || "").trim(), emoji: b.emoji || "👹",
+      const v = { id: b.id ?? null, week_no: b.week_no, house_id: b.house_id ?? null, name: typeof b.name === "string" ? b.name.trim() : "", emoji: b.emoji || "👹",
                   hp: b.hp, reward: b.reward ?? null, skin: b.skin ?? null, start_at: b.start_at ?? null, end_at: b.end_at ?? null };
       if (!Number.isInteger(v.week_no) || !Number.isInteger(v.hp)) throw new HttpError(400, "week_no และ hp ต้องเป็นจำนวนเต็ม");
       if (!optInt(v.id) || !optInt(v.house_id) || !optInt(v.start_at) || !optInt(v.end_at)) throw new HttpError(400, "id / house_id / start_at / end_at ต้องเป็นจำนวนเต็ม (เวลา = epoch ms)");

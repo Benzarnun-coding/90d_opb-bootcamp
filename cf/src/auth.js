@@ -99,7 +99,7 @@ export async function handleOtpSend(env, request, handler) {
      หยุดเองก่อนชนโควตาผู้ส่ง (กันคนยิงอีเมลในรายชื่อจนโควตาหมดทั้งวัน) */
   const cap = Number(env.OTP_DAILY_CAP || 0);
   if (cap > 0 && day.results[0].n >= cap)
-    return jsonRes({ message: "วันนี้ระบบส่งรหัสครบโควตาแล้ว ลองใหม่พรุ่งนี้ หรือแจ้งโค้ช" }, 503);
+    return jsonRes({ message: "ระบบส่งรหัสครบโควตา 24 ชั่วโมงแล้ว ลองใหม่อีกครั้งภายหลัง หรือแจ้งโค้ช" }, 503);
   const res = await handler(request);
   if (res.status === 200)
     await env.DB.prepare("insert into auth_otp_sends (email, sent_at) values (?1, ?2)").bind(email, t).run();
