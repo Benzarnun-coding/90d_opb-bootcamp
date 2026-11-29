@@ -351,7 +351,8 @@ export function createSocial(db, now = () => Date.now()) {
       if (!JSON.parse(g.platforms).includes(s.platform)) throw new HttpError(400, `แพลตฟอร์ม ${s.platform} ไม่นับใน GUILD WAR`);
       const r = await db.batch([
         db.prepare(`insert or ignore into guild_war (sub_id, profile_id, created_at)
-                    select ?1, ?2, ?3 where (select count(*) from guild_war where profile_id = ?2) < (select max_per from guild_war_settings where id = 1)`)
+                    select ?1, ?2, ?3 where (select count(*) from guild_war where profile_id = ?2) < (select max_per from guild_war_settings where id = 1)
+                      and exists (select 1 from submissions x where x.id = ?1 and x.profile_id = ?2 and x.status = 'approved')`)
           .bind(subId, uid, t),
         bumpStmt(db)
       ]);
@@ -411,6 +412,7 @@ export function createSocial(db, now = () => Date.now()) {
                g.likes, g.comments, g.shares, g.score_at, g.verified, g.dq,
                case when g.dq = 1 then 0 else ${GW_PTS("g.likes", "g.comments", "g.shares")} end as pts
           from guild_war g join submissions s on s.id = g.sub_id join profiles p on p.id = g.profile_id
+         where s.status = 'approved'
          order by pts desc, g.created_at`).all();
       const rows = r.results.map((x) => ({ ...x, verified: !!x.verified, dq: !!x.dq }));
       const sum = (team) => rows.filter((x) => x.team === team).reduce((a, x) => a + x.pts, 0);
