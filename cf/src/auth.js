@@ -65,24 +65,39 @@ export function createAuth(env, request) {
   });
 }
 
-/* ก่อนส่งต่อคำขอ OTP ให้ Better Auth: เช็กรายชื่อ + จำกัดต่ออีเมล
-   คืน Response เมื่อต้องหยุด · null = ไปต่อ
-   คนนอกรายชื่อได้ 200 เหมือนกัน (ไม่บอกว่าอีเมลไหนอยู่ในรายชื่อ) แต่ไม่มี OTP ถูกสร้าง/ส่ง */
-export async function guardOtpSend(env, request) {
-  let email = "";
-  try { email = normEmail((await request.clone().json()).email); } catch { return null; }
-  if (!email) return null;
-  const ok200 = () => new Response(JSON.stringify({ success: true }), { status: 200, headers: { "content-type": "application/json" } });
-  if (!(await allowed(env, email))) return ok200();
-  const t = Date.now(), win = 10 * 60 * 1000;
+/* เส้นทาง Better Auth ที่แอปนี้ใช้จริง · ที่เหลือ (reset password, verify-email, change-email ฯลฯ) = 404
+   กันช่องส่ง OTP ทางอื่นที่ข้ามด่านต่ออีเมล และกันสร้างรหัสผ่านลับ ๆ ไว้ใช้วันหลัง */
+const AUTH_PATHS = new Set([
+  "/api/auth/email-otp/send-verification-otp",
+  "/api/auth/sign-in/email-otp",
+  "/api/auth/get-session",
+  "/api/auth/sign-out"
+]);
+export const authPathAllowed = (path) => AUTH_PATHS.has(path);
+
+const jsonRes = (data, status) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+const OTP_WINDOW = 10 * 60 * 1000, OTP_MAX = 3;
+
+/* ขอ OTP: เช็กรายชื่อ + จำกัดต่ออีเมล แล้วค่อยส่งต่อให้ Better Auth
+   - ใช้ได้แค่ type "sign-in"
+   - คนนอกรายชื่อได้ 200 เหมือนกัน (ไม่บอกว่าอีเมลไหนอยู่ในรายชื่อ) แต่ไม่มี OTP ถูกสร้าง/ส่ง
+   - นับโควตาเฉพาะครั้งที่ Better Auth ตอบ 200 (ส่งจริง) → คำขอมั่ว / โดน 429 จาก IP ไม่กินโควตาของเจ้าของอีเมล */
+export async function handleOtpSend(env, request, handler) {
+  let b;
+  try { b = await request.clone().json(); } catch { return jsonRes({ message: "ต้องส่งเป็น JSON" }, 400); }
+  const email = normEmail(b && b.email);
+  if (!email || (b.type !== "sign-in")) return jsonRes({ message: "ข้อมูลไม่ถูกต้อง" }, 400);
+  if (!(await allowed(env, email))) return jsonRes({ success: true }, 200);
+  const t = Date.now();
   const [, cnt] = await env.DB.batch([
-    env.DB.prepare("delete from auth_otp_sends where sent_at < ?1").bind(t - win),
+    env.DB.prepare("delete from auth_otp_sends where sent_at < ?1").bind(t - OTP_WINDOW),
     env.DB.prepare("select count(*) as n from auth_otp_sends where email = ?1").bind(email)
   ]);
-  if (cnt.results[0].n >= 3)
-    return new Response(JSON.stringify({ message: "ขอรหัสบ่อยเกินไป รอ 10 นาทีแล้วลองใหม่" }), { status: 429, headers: { "content-type": "application/json" } });
-  await env.DB.prepare("insert into auth_otp_sends (email, sent_at) values (?1, ?2)").bind(email, t).run();
-  return null;
+  if (cnt.results[0].n >= OTP_MAX) return jsonRes({ message: "ขอรหัสบ่อยเกินไป รอ 10 นาทีแล้วลองใหม่" }, 429);
+  const res = await handler(request);
+  if (res.status === 200)
+    await env.DB.prepare("insert into auth_otp_sends (email, sent_at) values (?1, ?2)").bind(email, t).run();
+  return res;
 }
 
 /* คืน user.id ของคนที่ล็อกอิน หรือ null */

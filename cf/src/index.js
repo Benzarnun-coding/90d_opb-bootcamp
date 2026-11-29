@@ -7,7 +7,7 @@
    /api/gen5/*        → บทเรียน / การบ้าน / ขั้นตัวละคร · src/gen5.js
    scheduled()        → Cron Trigger คำนวณกระดานใหม่ (แทน pg_cron)
    ============================================================ */
-import { createAuth, getUserId, guardOtpSend } from "./auth.js";
+import { createAuth, getUserId, handleOtpSend, authPathAllowed } from "./auth.js";
 import { createGen5, HttpError, lbRefreshStmt, bumpStmt } from "./gen5.js";
 
 const json = (data, status = 200, headers = {}) =>
@@ -47,11 +47,11 @@ async function route(request, env) {
   const path = url.pathname, method = request.method;
 
   if (path.startsWith("/api/auth/")) {
-    if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST") {
-      const stop = await guardOtpSend(env, request);
-      if (stop) return stop;
-    }
-    return createAuth(env, request).handler(request);
+    if (!authPathAllowed(path)) return json({ error: "ไม่พบเส้นทางนี้" }, 404);   // ใช้แค่ login ด้วย OTP เท่านั้น
+    const auth = createAuth(env, request);
+    if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST")
+      return handleOtpSend(env, request, (r) => auth.handler(r));
+    return auth.handler(request);
   }
 
   if (path === "/api/version" && method === "GET") {

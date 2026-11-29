@@ -63,6 +63,39 @@ test("[justice2 1] ขอ OTP ให้อีเมลเดียวเกิ�
   assert.equal(await outboxCount("victim@example.test"), 3);
 });
 
+test("[justice3 S1] เส้นทาง Better Auth ที่ไม่ได้ใช้ (reset password / verify-email / change-email ฯลฯ) = 404 ไม่ส่ง OTP", async () => {
+  await h.allow("vic2@example.test");
+  const before = await outboxCount("vic2@example.test");
+  for (const p of ["/api/auth/email-otp/request-password-reset", "/api/auth/forget-password/email-otp", "/api/auth/email-otp/reset-password",
+                   "/api/auth/email-otp/verify-email", "/api/auth/email-otp/request-email-change", "/api/auth/sign-up/email", "/api/auth/sign-in/email"]) {
+    const r = await h.call("POST", p, { body: { email: "vic2@example.test", type: "forget-password" }, headers: { "cf-connecting-ip": "10.6.0.1" } });
+    assert.equal(r.status, 404, p);
+  }
+  assert.equal(await outboxCount("vic2@example.test"), before);
+  const sess = await h.call("GET", "/api/auth/get-session");
+  assert.equal(sess.status, 200);                          // เส้นที่ใช้จริงยังทำงาน
+});
+
+test("[justice3 S2] คำขอมั่ว (type ผิด) / คำขอที่โดน 429 จาก IP ไม่กินโควตาต่ออีเมลของเจ้าของ", async () => {
+  await h.allow("vic3@example.test");
+  for (let i = 0; i < 3; i++) {
+    const r = await send("vic3@example.test", "10.3.3.3");
+    const bogus = await h.call("POST", "/api/auth/email-otp/send-verification-otp",
+      { body: { email: " VIC3@example.test ", type: "bogus" }, headers: { "cf-connecting-ip": "10.3.3.4" } });
+    assert.equal(bogus.status, 400);
+    assert.equal(r.status, 200);
+  }
+  // IP 10.3.3.3 ใช้ไป 3 ครั้ง (ส่งจริง 3) → ครั้งที่ 4 จาก IP เดิมโดน 429 จาก IP และไม่ถูกนับ
+  assert.equal((await send("vic3@example.test", "10.3.3.3")).status, 429);
+  const n = (await h.db.prepare("select count(*) n from auth_otp_sends where email = 'vic3@example.test'").first()).n;
+  assert.equal(n, 3);
+  // อีเมลใหม่ที่โดนแค่คำขอมั่ว ยังขอได้ปกติ
+  await h.allow("vic4@example.test");
+  for (let i = 0; i < 5; i++)
+    await h.call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email: "vic4@example.test", type: "bogus" }, headers: { "cf-connecting-ip": "10.3.4." + i } });
+  assert.equal((await send("vic4@example.test", "10.3.5.1")).status, 200);
+});
+
 test("[justice2 6] อีเมลนอกรายชื่อ: ได้ 200 เหมือนกัน (ไม่บอกว่ามีในรายชื่อไหม) แต่ไม่มี OTP และสร้างบัญชีไม่ได้", async () => {
   const r = await send("stranger@example.test", "10.7.7.7");
   assert.equal(r.status, 200);
