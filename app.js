@@ -2041,9 +2041,56 @@ function renderAll(){
   /* แถบเตือนโหมดทดลอง — กันคนเข้าใจผิดว่าส่งงานจริงแล้ว */
   $("demoBar").style.display = DB.mode==="demo" ? "" : "none";
   renderFilters(); renderPledge(); renderBoss(); try{ renderFinal(); }catch(e){ console.error(e); } try{ renderWin(); }catch(e){ console.error(e); } try{ renderWar(); }catch(e){ console.error(e); } renderTrack(); renderFeed(); renderHud(); renderQuests();
+  try{ renderGen5(); }catch(e){ console.error(e); }
   if($("pgBoard").classList.contains("on")) renderBoard();
   if($("pgStatus").classList.contains("on")) renderStatus();
 }
+
+/* ================= GEN5: บทเรียน + เลื่อนขั้นตัวละคร =================
+   เปิดใช้: config.js GEN5_ENABLED = true หรือเปิดหน้าด้วย ?gen5 · ปิด (ค่าเริ่มต้น) = หน้ารุ่น 4 เหมือนเดิมทุกอย่าง
+   โหมด DEMO → Gen5Client.demo (progression.js ใน localStorage) · โหมดจริง → Worker รุ่น 5 ที่ C.GEN5_API (ว่าง = โดเมนเดียวกัน)
+   กติกาเลื่อนขั้นอยู่ที่ Worker (cf/src/gen5.js) หน้าเว็บแค่แสดงผล */
+const GEN5_ON = (()=>{ try{ return C.GEN5_ENABLED===true || /[?&]gen5\b/.test(location.search); }catch(e){ return false; } })();
+const G5 = !GEN5_ON || typeof Gen5Client==="undefined" ? null
+  : (DB.mode==="demo" ? Gen5Client.demo({ storage: localStorage }) : Gen5Client.live({ base: C.GEN5_API || "" }));
+const G5S = { data:null, me:null, err:null, busy:false, hwFor:null, at:0 };
+async function gen5Load(force){
+  if(!G5 || G5S.busy || (!force && Date.now()-G5S.at<30000 && G5S.data)) return;
+  G5S.busy=true;
+  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); }
+  catch(e){ G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); }
+  finally{ G5S.busy=false; }
+  renderGen5(true);
+}
+function renderGen5(fromLoad){
+  const box=$("gen5Card"); if(!box) return;
+  if(!G5 || S.spectator || !S.me){ box.hidden=true; return; }      // การ์ดอยู่ในหน้า scArena อยู่แล้ว ซ่อนตามหน้าจอเอง
+  box.hidden=false;
+  if(!fromLoad) gen5Load(false);
+  if(!G5S.data){ box.innerHTML=`<div class="titlebar"><h2>📚 บทเรียนรุ่น 5</h2></div><div class="body"><p class="dimTxt">${G5S.err?Gen5Client.esc(G5S.err):"กำลังโหลด…"}</p></div>`; return; }
+  box.innerHTML=Gen5Client.cardHTML(G5S.data, G5S.me);
+  if(G5S.hwFor){ const f=box.querySelector(".g5Form"); if(f) f.hidden=false; }
+}
+async function gen5Act(fn, okMsg){
+  try{
+    const r=await fn();
+    if(r && r.ok===false && r.reason==="too_soon"){ toast(`ยังเรียนไม่ครบเวลา อีก ${Math.ceil(r.wait_seconds/60)} นาที`); return; }
+    const before=G5S.me ? G5S.me.stage : 1;
+    await gen5Load(true);
+    if(G5S.me && G5S.me.stage>before){ bigPop(`เลื่อนขั้นเป็น ${G5S.me.stage_title}!`, `ขั้น ${G5S.me.stage} · ${G5S.me.xp} XP`, "pass"); try{ SFX.unlock(); }catch(e){} }
+    else if(r && r.cleared_now) toast("ผ่านบทแล้ว! +XP");
+    else if(okMsg) toast(okMsg);
+  }catch(e){ toast(e.message||"ทำไม่สำเร็จ"); }
+}
+$("gen5Card").onclick=e=>{
+  const b=e.target.closest("button[data-g5]"); if(!b || !G5) return;
+  const id=b.dataset.id, act=b.dataset.g5;
+  if(act==="open"){ const u=b.dataset.url; if(/^https?:\/\//i.test(u||"")) window.open(u,"_blank","noopener"); gen5Act(()=>G5.open(id), "เปิดบทเรียนแล้ว เรียนจบแล้วกลับมากด \"เรียนจบแล้ว\""); }
+  else if(act==="complete") gen5Act(()=>G5.complete(id), "บันทึกว่าเรียนจบแล้ว · ส่งการบ้านเพื่อผ่านบท");
+  else if(act==="hw"){ G5S.hwFor=id; renderGen5(true); const u=$("g5Url"); if(u) u.focus(); }
+  else if(act==="hwCancel"){ G5S.hwFor=null; renderGen5(true); }
+  else if(act==="hwSend"){ const lid=G5S.hwFor, u=($("g5Url")||{}).value||"", t=($("g5Text")||{}).value||""; G5S.hwFor=null; gen5Act(()=>G5.homework(lid,u,t), "ส่งการบ้านแล้ว"); }
+};
 
 /* ================= ONBOARDING ================= */
 let pickColor=COLORS[0], pickPledge=7, pickAv=Object.assign({},DEF_AV);

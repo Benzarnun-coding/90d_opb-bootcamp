@@ -794,6 +794,15 @@
   .lvTitle{font-family:var(--f-px); font-size:13px; color:#fff; text-shadow:0 2px 0 #000}
   .lvBar{flex:1 1 120px; height:12px; background:#0b0316; border:2px solid var(--line); position:relative; overflow:hidden}
   .lvBar i{position:absolute; inset:0; width:0; background:linear-gradient(90deg,#b06bff,#ffcc4d); transition:width .8s ease}
+  /* GEN5 การ์ดบทเรียน (app.js renderGen5 / gen5-client.js cardHTML) */
+  .g5Body{display:flex; flex-direction:column; gap:8px}
+  .g5Stage{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+  .g5Row{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px; border:2px solid var(--line); background:#0b0316}
+  .g5Row.g5-clear{border-color:#5ef08c} .g5Row.g5-lock{opacity:.55} .g5Row.g5-rej{border-color:#ff4d6d}
+  .g5T{display:flex; flex-direction:column; gap:2px; min-width:0} .g5T small{opacity:.8}
+  .g5B{display:flex; flex-wrap:wrap; gap:6px} .g5B .btn{min-height:36px}
+  .g5Form{display:flex; flex-direction:column; gap:6px} .g5Form[hidden]{display:none}
+  .g5Form input,.g5Form textarea{width:100%; box-sizing:border-box; font:inherit; padding:8px; background:#0b0316; color:inherit; border:2px solid var(--line)}
   .lvXp{font-family:var(--f-px); font-size:11px; color:var(--dim)}
   .lvMini{font-style:normal; font-family:var(--f-px); font-size:10px; color:var(--dim); margin-left:4px; font-weight:400}
   .qList{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
@@ -1628,6 +1637,7 @@
       <div class="dlSub" id="dlSub">พุธ 20:30 น.</div>
     </section>
     <section class="panel bevel today" id="todayCard" hidden></section>
+    <section class="panel bevel gen5" id="gen5Card" hidden></section>
 
     <section class="panel bevel" id="submitPanel">
       <div class="titlebar"><h2>SUBMIT CONTENT</h2><span>วางลิงก์แล้วกดส่ง — ระบบเลือกแพลตฟอร์มให้เอง</span></div>
@@ -2042,6 +2052,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="boss.js"></script>
+<script src="progression.js"></script>
+<script src="gen5-client.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

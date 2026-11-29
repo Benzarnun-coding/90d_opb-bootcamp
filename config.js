@@ -85,6 +85,12 @@ window.CFG = {
   /* ---- 7. แพลตฟอร์มที่ให้ส่งได้ ------------------------------ */
   PLATFORMS: ["TikTok","YouTube","Instagram","Threads","Facebook","X","Blog"],
 
+  /* ---- 7a. รุ่น 5: การ์ดบทเรียน + เลื่อนขั้นตัวละคร (Worker + D1 ใน cf/) ----
+     false = ปิด หน้าเว็บเหมือนรุ่น 4 ทุกอย่าง (ทดลองได้ด้วย ?gen5 ต่อท้ายลิงก์)
+     GEN5_API = ที่อยู่ Worker รุ่น 5 · ว่าง = โดเมนเดียวกับหน้าเว็บ (/api/...) */
+  GEN5_ENABLED: false,
+  GEN5_API: "",
+
   /* ---- 7b. เพลงประกอบ (ไฟล์ bgm.mp3 ที่รากเว็บ · เปิด/ปิดได้จากปุ่มลำโพงบน HUD) ---- */
   BGM_URL:    "bgm.mp3",                       // เพลงปกติ เล่นวนทั้งวัน
   BGM_TITLE:  "Chillhop Jazz Sunny Cafe · alex-morgan",
