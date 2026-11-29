@@ -8,6 +8,7 @@
 import { HttpError, lbRefreshStmt, bumpStmt, bkkDate } from "./gen5.js";
 
 const chars = (s) => [...s].length;
+const optInt = (x) => x == null || Number.isInteger(x);                 // ว่าง หรือจำนวนเต็ม
 
 /* ---------- ลิงก์ (พอร์ต norm_url ของ 020) ---------- */
 export function normUrl(u) {
@@ -79,11 +80,6 @@ export function createSocial(db, now = () => Date.now()) {
     const p10 = c.crit10, p5 = c.crit5, p3 = c.crit3;
     return r < p10 ? 10 : r < p10 + p5 ? 5 : r < p10 + p5 + p3 ? 3 : 1;
   }
-  async function scoreOf(pid, from, to) {
-    const r = await db.prepare(`select count(*) n from ${COUNTED} c where c.profile_id = ?1 and c.day_index between ?2 and ?3 and ${COUNTED_OK}`)
-      .bind(pid, from, to).first();
-    return r.n;
-  }
 
   return {
     /* ================= ส่งงาน ================= */
@@ -96,7 +92,7 @@ export function createSocial(db, now = () => Date.now()) {
       if (ended) throw new HttpError(403, "จบรุ่นแล้ว");
       const key = normUrl(u), plat = platformOf(u), week = weekOfDay(day), t = now();
       /* คริ: สุ่มเมื่อมีบอสในสัปดาห์นี้ (ทั้งรุ่น หรือบ้านตัวเอง) และเป็นนักเรียน/TA · จำผลต่อ (คน + ลิงก์) */
-      let crit = 1;
+      let crit = 1, rolled = false;
       if (me.role === "student" || isTa(me)) {
         const boss = await db.prepare(`select 1 from bosses b where (b.house_id is null or b.house_id = ?2)
             and (case when b.start_at is null then b.week_no = ?1 else ?3 >= b.start_at and ?3 < b.end_at end) limit 1`)
@@ -104,13 +100,14 @@ export function createSocial(db, now = () => Date.now()) {
         if (boss) {
           const prev = await db.prepare("select crit from crit_rolls where profile_id = ?1 and url_key = ?2").bind(uid, key).first();
           crit = prev ? prev.crit : rollCrit(c);
+          rolled = true;
         }
       }
       try {
         const res = await db.batch([
           db.prepare(`insert into submissions (profile_id, url, url_key, platform, day_index, week_no, status, crit, created_at)
                       values (?1, ?2, ?3, ?4, ?5, ?6, 'approved', ?7, ?8)`).bind(uid, u, key, plat, day, week, crit, t),
-          db.prepare("insert or ignore into crit_rolls (profile_id, url_key, crit) values (?1, ?2, ?3)").bind(uid, key, crit),
+          db.prepare("insert or ignore into crit_rolls (profile_id, url_key, crit) select ?1, ?2, ?3 where ?4").bind(uid, key, crit, rolled ? 1 : 0),
           lbRefreshStmt(db, uid, t),
           bumpStmt(db)
         ]);
@@ -121,10 +118,36 @@ export function createSocial(db, now = () => Date.now()) {
       }
     },
 
+    /* ยกเลิกงาน: หัวหน้าโค้ช หรือ TA บ้านเดียวกับเจ้าของงาน → status = rejected (ไม่นับทุกที่ ถอนจาก guild war)
+       เจ้าของลบงานตัวเองได้ · ผลคริถูกจำใน crit_rolls ส่งลิงก์เดิมซ้ำได้คริเดิม */
+    async voidSubmission(uid, id) {
+      const me = await needProfile(uid);
+      const s = await db.prepare("select s.id, s.profile_id, p.house_id from submissions s join profiles p on p.id = s.profile_id where s.id = ?1").bind(id).first();
+      if (!s) throw new HttpError(404, "ไม่พบงานชิ้นนี้");
+      if (!(isHead(me) || (isTa(me) && me.house_id === s.house_id))) throw new HttpError(403, "เฉพาะหัวหน้าโค้ชหรือ TA บ้านนี้");
+      const t = now();
+      await db.batch([
+        db.prepare("update submissions set status = 'rejected' where id = ?1").bind(id),
+        db.prepare("delete from guild_war where sub_id = ?1").bind(id),
+        lbRefreshStmt(db, s.profile_id, t), bumpStmt(db)
+      ]);
+      return { ok: true };
+    },
+    async deleteSubmission(uid, id) {
+      await needProfile(uid);
+      const t = now();
+      const r = await db.batch([
+        db.prepare("delete from submissions where id = ?1 and profile_id = ?2").bind(id, uid),
+        lbRefreshStmt(db, uid, t), bumpStmt(db)
+      ]);
+      if (r[0].meta.changes === 0) throw new HttpError(404, "ไม่พบงานชิ้นนี้ของคุณ");
+      return { ok: true };
+    },
+
     /* ================= ดวล ================= */
     async duelCreate(uid, opponent) {
       await needProfile(uid);
-      if (!opponent || opponent === uid) throw new HttpError(400, "เลือกคู่ดวลที่ไม่ใช่ตัวเอง");
+      if (typeof opponent !== "string" || !opponent || opponent === uid) throw new HttpError(400, "เลือกคู่ดวลที่ไม่ใช่ตัวเอง");
       if (!(await profile(opponent))) throw new HttpError(404, "ไม่พบคู่ดวล");
       if (!(await today()).started) throw new HttpError(403, "รุ่นยังไม่เริ่ม");
       /* ค้างได้คนละ 1 ดวล (pending/active) ทั้งฝั่งคนท้าและคนถูกท้า — เช็กกับเขียนในคำสั่งเดียว */
@@ -177,20 +200,18 @@ export function createSocial(db, now = () => Date.now()) {
       if (r[0].meta.changes === 0) throw new HttpError(409, "ผู้ชนะเท่านั้นที่เลือกหมวกได้ และเลือกได้ครั้งเดียว");
       return { ok: true };
     },
+    /* คะแนนดวลคิดในคำสั่งเดียว (ไม่ยิงทีละดวล — เส้นนี้เปิดสาธารณะ) */
     async duelList() {
       const { day } = await today();
-      const r = await db.prepare(`select d.*, pc.name as challenger_name, po.name as opponent_name from duels d
-          join profiles pc on pc.id = d.challenger join profiles po on po.id = d.opponent
+      const sc = (who) => `(case when d.start_day is null then 0 else
+          (select count(*) from ${COUNTED} c where c.profile_id = d.${who}
+             and c.day_index between d.start_day and d.end_day and ${COUNTED_OK}) end)`;
+      const r = await db.prepare(`select d.*, pc.name as challenger_name, po.name as opponent_name,
+               ${sc("challenger")} as challenger_score, ${sc("opponent")} as opponent_score
+          from duels d join profiles pc on pc.id = d.challenger join profiles po on po.id = d.opponent
          where d.status in ('pending','active') or d.id in (select id from duels where status = 'done' order by id desc limit 50)
          order by d.id desc`).all();
-      const rows = [];
-      for (const d of r.results) {
-        const live = d.start_day != null;
-        rows.push({ ...d,
-          challenger_score: live ? await scoreOf(d.challenger, d.start_day, d.end_day) : 0,
-          opponent_score: live ? await scoreOf(d.opponent, d.start_day, d.end_day) : 0 });
-      }
-      return { today: day, duels: rows };
+      return { today: day, duels: r.results };
     },
     /* Cron (แทน duel_housekeeping 048): คำท้าค้าง 7 วันหมดอายุ · ดวลที่ครบแล้วปิดผลให้ */
     async duelHousekeeping() {
@@ -209,9 +230,14 @@ export function createSocial(db, now = () => Date.now()) {
       const me = await needProfile(uid);
       if (!isHead(me)) throw new HttpError(403, "เฉพาะหัวหน้าโค้ช");
       const { c } = await today();
+      if (!b || typeof b !== "object") throw new HttpError(400, "ข้อมูลบอสไม่ถูกต้อง");
       const v = { id: b.id ?? null, week_no: b.week_no, house_id: b.house_id ?? null, name: String(b.name || "").trim(), emoji: b.emoji || "👹",
                   hp: b.hp, reward: b.reward ?? null, skin: b.skin ?? null, start_at: b.start_at ?? null, end_at: b.end_at ?? null };
       if (!Number.isInteger(v.week_no) || !Number.isInteger(v.hp)) throw new HttpError(400, "week_no และ hp ต้องเป็นจำนวนเต็ม");
+      if (!optInt(v.id) || !optInt(v.house_id) || !optInt(v.start_at) || !optInt(v.end_at)) throw new HttpError(400, "id / house_id / start_at / end_at ต้องเป็นจำนวนเต็ม (เวลา = epoch ms)");
+      if (typeof v.emoji !== "string" || chars(v.emoji) > 8) throw new HttpError(400, "emoji ยาวเกิน 8 ตัว");
+      if (v.skin != null && (typeof v.skin !== "string" || chars(v.skin) > 40)) throw new HttpError(400, "skin ยาวเกิน 40 ตัว");
+      if (v.reward != null && typeof v.reward !== "string") throw new HttpError(400, "reward ต้องเป็นข้อความ");
       if (v.start_at != null && v.end_at == null) {
         if (!c || !c.start_date) throw new HttpError(400, "ตั้งวันเริ่มรุ่นก่อน (ใช้คำนวณเวลาจบสัปดาห์)");
         v.end_at = weekEndMs(c.start_date, v.week_no, c.cutoff_hour);
@@ -234,7 +260,8 @@ export function createSocial(db, now = () => Date.now()) {
     async bossDelete(uid, id) {
       const me = await needProfile(uid);
       if (!isHead(me)) throw new HttpError(403, "เฉพาะหัวหน้าโค้ช");
-      await db.batch([db.prepare("delete from bosses where id = ?1").bind(id), bumpStmt(db)]);
+      const r = await db.batch([db.prepare("delete from bosses where id = ?1").bind(id), bumpStmt(db)]);
+      if (r[0].meta.changes === 0) throw new HttpError(404, "ไม่พบบอสนี้");
       return { ok: true };
     },
     /* ดาเมจ = ผลรวม crit ของชิ้นที่นับได้ในช่วงบอส จากคนในบ้านนั้น (หรือทั้งรุ่น) · แทน v_boss_progress (077) */
@@ -276,10 +303,14 @@ export function createSocial(db, now = () => Date.now()) {
     async gwSettings(uid, s = {}) {
       const me = await needProfile(uid);
       if (!isHead(me)) throw new HttpError(403, "เฉพาะหัวหน้าโค้ช");
+      if (!s || typeof s !== "object") throw new HttpError(400, "ค่าตั้ง GUILD WAR ไม่ถูกต้อง");
       const cur = await db.prepare("select * from guild_war_settings where id = 1").first();
       const v = { ...cur, ...s };
+      if (!optInt(v.sub_from) || !optInt(v.sub_to)) throw new HttpError(400, "sub_from / sub_to ต้องเป็นเวลาแบบ epoch ms (จำนวนเต็ม)");
+      if (!Number.isInteger(v.max_per) || !Number.isInteger(v.cap)) throw new HttpError(400, "max_per และ cap ต้องเป็นจำนวนเต็ม");
       if (v.platforms && typeof v.platforms !== "string") v.platforms = JSON.stringify(v.platforms);
-      try { JSON.parse(v.platforms); } catch { throw new HttpError(400, "platforms ต้องเป็นรายการ"); }
+      let pl; try { pl = JSON.parse(v.platforms); } catch { pl = null; }
+      if (!Array.isArray(pl) || !pl.every((x) => typeof x === "string")) throw new HttpError(400, "platforms ต้องเป็นรายการชื่อแพลตฟอร์ม");
       try {
         await db.batch([db.prepare("update guild_war_settings set sub_from = ?1, sub_to = ?2, max_per = ?3, cap = ?4, platforms = ?5 where id = 1")
           .bind(v.sub_from ?? null, v.sub_to ?? null, v.max_per, v.cap, v.platforms), bumpStmt(db)]);
@@ -294,7 +325,7 @@ export function createSocial(db, now = () => Date.now()) {
       const me = await needProfile(uid);
       const g = await db.prepare("select * from guild_war_settings where id = 1").first();
       const t = now();
-      if (g.sub_from == null || t < g.sub_from) throw new HttpError(403, "GUILD WAR ยังไม่เปิด");
+      if (g.sub_from == null || g.sub_to == null || t < g.sub_from) throw new HttpError(403, "GUILD WAR ยังไม่เปิด");
       if (t >= g.sub_to) throw new HttpError(403, "ปิดรอบ GUILD WAR แล้ว");
       if (me.role !== "student" && me.role !== "coach") throw new HttpError(403, "GUILD WAR สำหรับนักเรียน TA และหัวหน้าโค้ช");
       const del = await db.batch([db.prepare("delete from guild_war where sub_id = ?1 and profile_id = ?2").bind(subId, uid)]);

@@ -78,3 +78,10 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - `gen5-client.js` = ตัวคุยกับ `/api/gen5/*` (โหมดจริง) หรือ `progression.js` (โหมด DEMO) เมธอดชื่อเดียวกัน + `cardHTML()`
 - `app.js` `renderGen5()` = การ์ด "บทเรียนรุ่น 5" ในหน้าสนามแข่ง: เริ่มเรียน → เรียนจบแล้ว → ส่งการบ้าน → ป๊อปอัปเลื่อนขั้น
 - เปิดด้วย `config.js` `GEN5_ENABLED: true` หรือ `?gen5` · ค่าเริ่มต้นปิด = หน้ารุ่น 4 ไม่เปลี่ยน · `sw.js` ไม่แคช `/api/` (cache v38)
+
+### เพิ่มหลัง justice รอบ 4
+- `POST /api/submissions/:id/void` (หัวหน้าโค้ช / TA บ้านเดียวกัน → rejected ไม่นับทุกที่ ถอนจาก guild war) · `DELETE /api/submissions/:id` (เจ้าของลบเอง)
+- `OTP_DAILY_CAP` (wrangler.toml `[vars]` = 95): ส่ง OTP รวมทั้งระบบครบใน 24 ชม. = หยุดส่ง (503) ก่อนชนโควตาผู้ส่ง
+- สัปดาห์รุ่น 5 = ทุก 7 วันจากวันเริ่ม ตัดตี 4 (รุ่น 4 ตัดพุธ 20:30) — เปลี่ยนได้ที่ `weekOfDay/weekEndMs` ใน src/social.js · บทเรียน gen5 ตัดเที่ยงคืน (`gen5Week`)
+- หน้าเว็บกับ Worker ต้องอยู่โดเมนเดียวกัน (`/api/*`) — Worker ยังไม่รองรับ CORS · cookie login ใช้ข้ามโดเมนไม่ได้
+- ยังไม่ได้ใส่ `progression.js` / `gen5-client.js` ใน `_headers` (no-cache) — `_headers` เป็นไฟล์ที่ห้ามแตะในงานนี้ ให้เบ๊นเพิ่มตอนขึ้นจริง

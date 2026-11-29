@@ -132,3 +132,16 @@ test("ไม่มี BETTER_AUTH_SECRET = API ไม่ทำงาน (ไม�
     assert.equal(r.status, 500);
   } finally { await h3.dispose(); }
 });
+
+test("OTP_DAILY_CAP: ส่งรวมทั้งระบบครบเพดานใน 24 ชม. = หยุดส่ง (503) ก่อนชนโควตาผู้ส่ง", async () => {
+  const h4 = await start({ OTP_DAILY_CAP: "2" });
+  try {
+    for (const e of ["c1", "c2", "c3"]) await h4.allow(e + "@example.test");
+    const s = (e, ip) => h4.call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email: e, type: "sign-in" }, headers: { "cf-connecting-ip": ip } });
+    assert.equal((await s("c1@example.test", "10.2.0.1")).status, 200);
+    assert.equal((await s("c2@example.test", "10.2.0.2")).status, 200);
+    const third = await s("c3@example.test", "10.2.0.3");
+    assert.equal(third.status, 503);
+    assert.ok(!(await h4.lastOtp("c3@example.test")));
+  } finally { await h4.dispose(); }
+});

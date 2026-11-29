@@ -16,6 +16,10 @@ migrations_dir = "migrations"
 [triggers]
 crons = ["* * * * *"]
 
+[vars]
+# เพดานส่ง OTP รวมทั้งระบบต่อ 24 ชม. (Resend ฟรี = 100/วัน → หยุดที่ 95) · ปรับ/ลบได้ตามผู้ส่งที่เลือก
+OTP_DAILY_CAP = "95"
+
 # ระดับบนสุดไม่มี MAIL_MODE → deploy ปกติจะไม่ส่ง/ไม่เก็บ OTP เลยจนกว่าจะตั้งผู้ส่งจริง
 # BETTER_AUTH_SECRET ตั้งเป็น secret ตอนมีฐานจริง (ไม่เก็บในไฟล์) · เทสส่งค่าทดสอบเข้าทาง Miniflare
 

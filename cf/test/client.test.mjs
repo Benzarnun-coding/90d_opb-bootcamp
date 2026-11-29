@@ -93,3 +93,8 @@ test("LIVE: ไม่ล็อกอิน = error 401 ที่หน้าเ�
   const g = C.live({ base: BASE, fetchImpl: browserFetch(stu.cookie) });
   await assert.rejects(g.open("w2-b"), (e) => e.status === 403 && /สัปดาห์ 2/.test(e.message));
 });
+
+test("[j4-5] LIVE: ได้ 200 แต่ไม่ใช่ JSON (เช่นหน้าเว็บ 404 ของ Netlify) = error ไม่ค้าง 'กำลังโหลด'", async () => {
+  const g = C.live({ base: "", fetchImpl: async () => new Response("<html>not found</html>", { status: 200, headers: { "content-type": "text/html" } }) });
+  await assert.rejects(g.lessons(), (e) => e.status === 502);
+});

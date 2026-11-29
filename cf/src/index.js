@@ -17,7 +17,9 @@ const json = (data, status = 200, headers = {}) =>
 async function body(request) {
   /* POST ต้องเป็น JSON เสมอ → ข้ามโดเมนต้อง preflight (กัน CSRF แบบ form) */
   if (!/^application\/json\b/i.test(request.headers.get("content-type") || "")) throw new HttpError(415, "ต้องส่งเป็น JSON");
-  try { return await request.json(); } catch { throw new HttpError(400, "JSON ไม่ถูกต้อง"); }
+  let b; try { b = await request.json(); } catch { throw new HttpError(400, "JSON ไม่ถูกต้อง"); }
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "ข้อมูลต้องเป็น JSON object");
+  return b;
 }
 
 const chars = (s) => [...s].length;
@@ -118,6 +120,8 @@ async function route(request, env) {
   /* ---- ส่งงาน · ดวล · บอส · GUILD WAR (src/social.js) ---- */
   const s = createSocial(env.DB);
   if (path === "/api/submissions" && method === "POST") return json(await s.submit(uid, (await body(request)).url));
+  if ((m = path.match(/^\/api\/submissions\/(\d+)\/void$/)) && method === "POST") { await body(request); return json(await s.voidSubmission(uid, Number(m[1]))); }
+  if ((m = path.match(/^\/api\/submissions\/(\d+)$/)) && method === "DELETE") return json(await s.deleteSubmission(uid, Number(m[1])));
   if (path === "/api/duels" && method === "POST") return json(await s.duelCreate(uid, (await body(request)).opponent));
   if ((m = path.match(/^\/api\/duels\/(\d+)\/(accept|decline|close|hat)$/)) && method === "POST") {
     const id = Number(m[1]), b = await body(request);

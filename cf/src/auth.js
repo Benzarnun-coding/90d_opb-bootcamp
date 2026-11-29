@@ -89,11 +89,17 @@ export async function handleOtpSend(env, request, handler) {
   if (!email || (b.type !== "sign-in")) return jsonRes({ message: "ข้อมูลไม่ถูกต้อง" }, 400);
   if (!(await allowed(env, email))) return jsonRes({ success: true }, 200);
   const t = Date.now();
-  const [, cnt] = await env.DB.batch([
-    env.DB.prepare("delete from auth_otp_sends where sent_at < ?1").bind(t - OTP_WINDOW),
-    env.DB.prepare("select count(*) as n from auth_otp_sends where email = ?1").bind(email)
+  const [, cnt, day] = await env.DB.batch([
+    env.DB.prepare("delete from auth_otp_sends where sent_at < ?1").bind(t - 86400e3),          // เก็บ 24 ชม. ไว้นับเพดานรายวัน
+    env.DB.prepare("select count(*) as n from auth_otp_sends where email = ?1 and sent_at >= ?2").bind(email, t - OTP_WINDOW),
+    env.DB.prepare("select count(*) as n from auth_otp_sends")
   ]);
   if (cnt.results[0].n >= OTP_MAX) return jsonRes({ message: "ขอรหัสบ่อยเกินไป รอ 10 นาทีแล้วลองใหม่" }, 429);
+  /* เพดานส่งรวมทั้งระบบใน 24 ชม. (OTP_DAILY_CAP เช่น 95 สำหรับ Resend ฟรี 100/วัน) · ว่าง/0 = ไม่จำกัด
+     หยุดเองก่อนชนโควตาผู้ส่ง (กันคนยิงอีเมลในรายชื่อจนโควตาหมดทั้งวัน) */
+  const cap = Number(env.OTP_DAILY_CAP || 0);
+  if (cap > 0 && day.results[0].n >= cap)
+    return jsonRes({ message: "วันนี้ระบบส่งรหัสครบโควตาแล้ว ลองใหม่พรุ่งนี้ หรือแจ้งโค้ช" }, 503);
   const res = await handler(request);
   if (res.status === 200)
     await env.DB.prepare("insert into auth_otp_sends (email, sent_at) values (?1, ?2)").bind(email, t).run();

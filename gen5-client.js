@@ -57,7 +57,9 @@
         body: body === undefined ? undefined : JSON.stringify(body)
       });
       let data = null; try { data = await res.json(); } catch (e) {}
-      if (!res.ok) { const err = new Error((data && data.error) || ("โหลดไม่ได้ (" + res.status + ")")); err.status = res.status; throw err; }
+      if (!res.ok || data == null || typeof data !== "object") {          // 200 ที่ไม่ใช่ JSON (เช่นหน้า 404 ของเว็บ) = ล้มเหลว
+        const err = new Error((data && data.error) || ("โหลดไม่ได้ (" + res.status + ")")); err.status = res.ok ? 502 : res.status; throw err;
+      }
       return data;
     }
     return {

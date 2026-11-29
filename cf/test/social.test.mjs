@@ -222,3 +222,49 @@ test("อ่านสาธารณะ (ไม่ล็อกอิน) ได�
   assert.equal((await h.call("POST", "/api/duels", { body: { opponent: U.bob.id } })).status, 401);
   assert.equal((await h.call("POST", `/api/guildwar/${sAnn}/toggle`, { body: {} })).status, 401);
 });
+
+// ================= justice รอบ 4 =================
+test("[j4-1] รายการดวลคิดคะแนนในคำสั่งเดียว: ดวลเยอะก็ยังตอบได้และคะแนนตรง", async () => {
+  for (let i = 0; i < 30; i++)
+    await h.db.prepare("insert into duels (challenger, opponent, status, start_day, end_day, winner, created_at) values (?1, ?2, 'done', 1, 7, ?1, ?3)")
+      .bind(U.cat.id, U.dan.id, Date.now()).run();
+  const r = await get("/api/duels");
+  assert.equal(r.status, 200);
+  assert.ok(r.data.duels.length >= 30);
+  const d = r.data.duels.find((x) => x.challenger === U.cat.id && x.start_day === 1 && x.end_day === 7);
+  const expect = (await h.db.prepare("select count(*) n from submissions where profile_id = ?1 and status = 'approved' and day_index between 1 and 7").bind(U.cat.id).first()).n;
+  assert.equal(d.challenger_score, expect);
+});
+
+test("[j4-2] ชนิดข้อมูลผิดถูกปฏิเสธ: เวลา guild war แบบข้อความ / cap ไม่ใช่ตัวเลข / บอส start_at ข้อความ / emoji ยาว / body null", async () => {
+  for (const bad of [{ sub_from: "2030-01-01", sub_to: "2030-02-01" }, { max_per: 2.5 }, { cap: "abc" }, { platforms: "Facebook" }, { platforms: [1, 2] }])
+    assert.equal((await post("head", "/api/guildwar/settings", bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ week_no: 2, name: "x", hp: 5, start_at: "2026-12-01" }, { week_no: 2, name: "x", hp: 5, emoji: "👹".repeat(9) }, { week_no: 2, name: "x", hp: 5, skin: 5 }])
+    assert.equal((await post("head", "/api/bosses", bad)).status, 400, JSON.stringify(bad));
+  const nul = await h.call("POST", "/api/bosses", { cookie: U.head.cookie, headers: { "content-type": "application/json" } });
+  assert.equal(nul.status, 400);
+  assert.equal((await post("ann", "/api/duels", { opponent: { id: 1 } })).status, 400);
+  assert.equal((await h.call("DELETE", "/api/bosses/99999", { cookie: U.head.cookie, body: {} })).status, 404);
+});
+
+test("[j4-4] ยกเลิกงาน: หัวหน้าโค้ช / TA บ้านเดียวกันเท่านั้น · ไม่นับบนกระดาน + ถอนจาก guild war · เจ้าของลบงานตัวเองได้ คนอื่นลบไม่ได้", async () => {
+  const before = (await lb("bob")).contents;
+  const s1 = (await submit("bob", "https://www.tiktok.com/@bob/video/void1")).data.id;
+  assert.equal((await lb("bob")).contents, before + 1);
+  assert.equal((await post("ta2", `/api/submissions/${s1}/void`)).status, 403);
+  assert.equal((await post("ann", `/api/submissions/${s1}/void`)).status, 403);
+  assert.equal((await post("ta1", `/api/submissions/${s1}/void`)).status, 200);
+  assert.equal((await lb("bob")).contents, before);
+  const s2 = (await submit("bob", "https://www.tiktok.com/@bob/video/del1")).data.id;
+  assert.equal((await h.call("DELETE", `/api/submissions/${s2}`, { cookie: U.ann.cookie, body: {} })).status, 404);
+  assert.equal((await h.call("DELETE", `/api/submissions/${s2}`, { cookie: U.bob.cookie, body: {} })).status, 200);
+  assert.equal((await lb("bob")).contents, before);
+});
+
+test("[j4 nit] crit_rolls จำผลเฉพาะตอนมีบอส (เหมือน 059b)", async () => {
+  await h.db.prepare("delete from bosses").run();
+  const r = await submit("dan", "https://www.tiktok.com/@dan/video/noboss");
+  assert.equal(r.data.crit, 1);
+  const row = await h.db.prepare("select 1 from crit_rolls where profile_id = ?1 and url_key like '%noboss%'").bind(U.dan.id).first();
+  assert.ok(!row);
+});
