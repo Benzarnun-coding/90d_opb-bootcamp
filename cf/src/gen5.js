@@ -1,3 +1,4 @@
+import { weekAt } from "./week.js";
 /* ============================================================
    GEN5 PROGRESSION บน D1 — กติกาทั้งหมดอยู่ที่นี่ (ตารางอยู่ใน migrations/0003_gen5.sql)
 
@@ -75,10 +76,10 @@ const isHttpUrl = (u) => /^https?:\/\//i.test(u);
 
 /* วันที่วันนี้ตามเวลาไทย (YYYY-MM-DD) และสัปดาห์ของรุ่น 5 · 0 = ยังไม่เริ่ม */
 export function bkkDate(nowMs) { return new Date(nowMs + 7 * 3600e3).toISOString().slice(0, 10); }
+/* สัปดาห์ตัดรอบพุธ 20:30 เวลาไทย (src/week.js) */
 export function gen5Week(startDate, nowMs) {
   if (!validDate(startDate)) return 0;                    // ว่าง / วันที่เพี้ยน = ล็อกทุกบท (ไม่ใช่ NaN ที่ปลดล็อกหมด)
-  const d = (Date.parse(bkkDate(nowMs)) - Date.parse(startDate)) / 86400e3;
-  return !(d >= 0) ? 0 : Math.floor(d / 7) + 1;
+  return weekAt(startDate, nowMs);
 }
 /* YYYY-MM-DD ที่มีอยู่จริง (2026-02-30 / 2026-99-99 ไม่ผ่าน) */
 export function validDate(s) {

@@ -6,6 +6,7 @@
    (INSERT…SELECT…WHERE / UPDATE…WHERE) แล้วดู meta.changes · ไม่มีช่องว่างระหว่างอ่านกับเขียน
    ============================================================ */
 import { HttpError, lbRefreshStmt, bumpStmt, bkkDate } from "./gen5.js";
+import { weekAt, weekEndAt } from "./week.js";
 
 const chars = (s) => [...s].length;
 const optInt = (x) => x == null || Number.isInteger(x);                 // ว่าง หรือจำนวนเต็ม
@@ -34,17 +35,13 @@ export function platformOf(u) {
   return "Blog";
 }
 
-/* ---------- วัน/สัปดาห์ของรุ่น (เวลาไทย ตัดรอบ cutoff_hour) ---------- */
+/* ---------- วันของรุ่น (เวลาไทย ตัดรอบวัน cutoff_hour) · สัปดาห์ = ตัดพุธ 20:30 (src/week.js) ---------- */
 export function dayIndexOf(nowMs, startDate, cutoffHour = 4) {
   if (!startDate) return 0;
   const d = (Date.parse(bkkDate(nowMs - cutoffHour * 3600e3)) - Date.parse(startDate)) / 86400e3;
   return Number.isFinite(d) ? d + 1 : 0;
 }
-export const weekOfDay = (day) => (day >= 1 ? Math.floor((day - 1) / 7) + 1 : 0);
-/* เวลาจบสัปดาห์ w (ms) = เวลาตัดรอบของวันแรกของสัปดาห์ถัดไป */
-export function weekEndMs(startDate, w, cutoffHour = 4) {
-  return Date.parse(startDate + "T00:00:00+07:00") + (w * 7) * 86400e3 + cutoffHour * 3600e3;
-}
+
 
 /* ชิ้นที่ "นับได้" = approved และไม่เกินเพดานต่อวัน (max_per_day ว่าง/0 = ไม่จำกัด) — แทน v_counted */
 const COUNTED = `(select s.*, row_number() over (partition by s.profile_id, s.day_index order by s.created_at, s.id) as rn
@@ -90,7 +87,7 @@ export function createSocial(db, now = () => Date.now()) {
       const { c, day, started, ended } = await today();
       if (!started) throw new HttpError(403, "รุ่นยังไม่เริ่ม");
       if (ended) throw new HttpError(403, "จบรุ่นแล้ว");
-      const key = normUrl(u), plat = platformOf(u), week = weekOfDay(day), t = now();
+      const t = now(), key = normUrl(u), plat = platformOf(u), week = Math.max(1, weekAt(c.start_date, t));
       /* คริ: สุ่มเมื่อมีบอสในสัปดาห์นี้ (ทั้งรุ่น หรือบ้านตัวเอง) และเป็นนักเรียน/TA · จำผลต่อ (คน + ลิงก์) */
       let crit = 1, rolled = false;
       if (me.role === "student" || isTa(me)) {
@@ -250,7 +247,7 @@ export function createSocial(db, now = () => Date.now()) {
       if (v.reward != null && typeof v.reward !== "string") throw new HttpError(400, "reward ต้องเป็นข้อความ");
       if (v.start_at != null && v.end_at == null) {
         if (!c || !c.start_date) throw new HttpError(400, "ตั้งวันเริ่มรุ่นก่อน (ใช้คำนวณเวลาจบสัปดาห์)");
-        v.end_at = weekEndMs(c.start_date, v.week_no, c.cutoff_hour);
+        v.end_at = weekEndAt(c.start_date, v.week_no);
       }
       try {
         const sql = v.id == null
