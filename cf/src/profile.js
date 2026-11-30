@@ -25,17 +25,32 @@ const invisibleChar = (ch) => {
   const cp = ch.codePointAt(0);
   return /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/u.test(ch) || FILLERS.has(cp) || (cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0000 && cp <= 0xe0fff);
 };
+const VS_EMOJI = new Set([0xfe0e, 0xfe0f]);
+const PICTO = /\p{Extended_Pictographic}/u;
+/* ZWJ (200D) ยอมเฉพาะระหว่างอีโมจิสองตัว (👨‍👩‍👧, 👩‍💻 · รวมกรณีมีสีผิวคั่น) · ที่อื่น = อักขระล่องหน */
+function badChars(name) {
+  const a = [...name];
+  return a.some((ch, i) => {
+    if (ch.codePointAt(0) === 0x200d) {
+      const prev = a[i - 1], prev2 = a[i - 2], next = a[i + 1];
+      const prevOk = prev && (PICTO.test(prev) || (/\p{Emoji_Modifier}/u.test(prev) && prev2 && PICTO.test(prev2)));
+      return !(prevOk && next && PICTO.test(next));
+    }
+    return invisibleChar(ch);
+  });
+}
 
 /* ตรวจข้อมูลตอนสร้างตัวละคร → คืนค่าที่สะอาดแล้ว หรือโยน HttpError 400 พร้อมข้อความไทย */
 export function validateProfileInput(b, uid) {
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "ข้อมูลไม่ถูกต้อง");
   if (b.name !== undefined && typeof b.name !== "string") throw new HttpError(400, "ชื่อต้องเป็นข้อความ", "BAD_NAME");
-  const name = String(b.name || "").normalize("NFC").trim().replace(/\s+/g, " ");
+  /* ตัด variation selector ของอีโมจิ (FE0E/FE0F ที่คีย์บอร์ดมือถือแปะให้ เช่น ❤️) ทิ้งก่อน แทนที่จะปฏิเสธ */
+  const name = [...String(b.name || "").normalize("NFC")].filter((c) => !VS_EMOJI.has(c.codePointAt(0))).join("").trim().replace(/\s+/g, " ");
   if (!name) throw new HttpError(400, "ใส่ชื่อตัวละครก่อน", "NAME_EMPTY");
   if (chars(name) > 10) throw new HttpError(400, "ชื่อยาวได้ไม่เกิน 10 ตัวอักษร", "BAD_NAME");
-  if (NAME_BAD.test(name) || [...name].some(invisibleChar))
+  if (NAME_BAD.test(name) || badChars(name))
     throw new HttpError(400, "ชื่อห้ามมี < > ' \" ` หรืออักขระพิเศษที่มองไม่เห็น", "BAD_NAME");
-  if (!/[\p{L}\p{N}\p{So}]/u.test(name)) throw new HttpError(400, "ชื่อต้องมีตัวอักษรหรือตัวเลขอย่างน้อย 1 ตัว", "BAD_NAME");
+  if (!/[\p{L}\p{N}\p{So}\p{Extended_Pictographic}]/u.test(name)) throw new HttpError(400, "ชื่อต้องมีตัวอักษรหรือตัวเลขอย่างน้อย 1 ตัว", "BAD_NAME");
 
   let handle;
   if (b.handle === undefined || b.handle === null || b.handle === "") {
@@ -83,7 +98,8 @@ export async function createProfile(env, uid, b) {
                     select ?1, ?2, ?3, ?4, ?5, ?6 where not exists (select 1 from profiles where id = ?1)
                     on conflict do nothing`).bind(uid, v.name, v.handle, v.color, JSON.stringify(v.avatar), t).run();
   if (ins.meta.changes === 1) {
-    await env.DB.batch([lbRefreshStmt(env.DB, uid, t), bumpStmt(env.DB)]);
+    /* ตัวละครถูกบันทึกแล้ว · ขั้นนี้พลาดก็ยังตอบสำเร็จ (cron คำนวณกระดานให้ทุกนาที) */
+    try { await env.DB.batch([lbRefreshStmt(env.DB, uid, t), bumpStmt(env.DB)]); } catch (e) { console.error("profile lb/bump", e); }
     return { ok: true, profile: (await getProfile(env, uid)).profile };
   }
   const [mine, sameName] = await Promise.all([

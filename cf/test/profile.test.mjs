@@ -25,10 +25,15 @@ test("ชื่อเกิน 10 ตัว / มี < > ' \" ` / อักข�
 
 test("[justice8 S1] ชื่อล่องหน/ช่องว่างปลอม (ตัวเติมฮันกึล, เบรลล์ว่าง, word joiner, soft hyphen, tag, VS16 เดี่ยว, สระลอยล้วน) = 400 BAD_NAME", () => {
   const cp = (...a) => String.fromCodePoint(...a);
-  const bad = [cp(0x3164), cp(0x115f), cp(0xffa0), cp(0x2800), "a" + cp(0x2060) + "b", cp(0x2061), "ab" + cp(0xad), cp(0x180e), cp(0xfe0f), cp(0xe0041),
+  const bad = [cp(0x3164), cp(0x115f), cp(0xffa0), cp(0x2800), "a" + cp(0x2060) + "b", cp(0x2061), "ab" + cp(0xad), cp(0x180e), cp(0xe0041), "a" + cp(0x200d) + "b", cp(0x200d, 0x1f600),
                cp(0x0e31, 0x0e31), cp(0x3164, 0x3164), "x" + cp(0xe000)];
   for (const name of bad) assert.deepEqual(code(() => validateProfileInput({ name }, "u1")), [400, "BAD_NAME"], [...name].map((c) => c.codePointAt(0).toString(16)).join(" "));
   for (const name of ["ไข่ต้ม", "Mango", "A1", "😀", "นัท"]) assert.equal(code(() => validateProfileInput({ name }, "u1")), "ok", name);
+  // [justice9 S1] อีโมจิจากคีย์บอร์ดมือถือ (มี FE0F / ZWJ) ต้องผ่าน · FE0F ถูกตัดทิ้ง
+  for (const name of ["มะม่วง" + cp(0x2764, 0xfe0f), cp(0x263a, 0xfe0f), cp(0x203c, 0xfe0f), cp(0x31, 0xfe0f, 0x20e3), cp(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467), cp(0x1f469, 0x1f3fd, 0x200d, 0x1f4bb)])
+    assert.equal(code(() => validateProfileInput({ name }, "u1")), "ok", [...name].map((c) => c.codePointAt(0).toString(16)).join(" "));
+  assert.equal(validateProfileInput({ name: "A" + cp(0x2764, 0xfe0f) }, "u1").name, "A" + cp(0x2764));
+  assert.deepEqual(code(() => validateProfileInput({ name: cp(0xfe0f) }, "u1")), [400, "NAME_EMPTY"]);
 });
 
 test("[justice8 N4/N6] avatar รับเฉพาะหมวดของตัวเอง (ไม่รับ constructor/hasOwnProperty) · user id สั้นมาก handle ยังถูกรูป", () => {

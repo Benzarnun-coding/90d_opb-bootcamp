@@ -1145,6 +1145,8 @@ function show(id){
   const ld=$("loader"); if(ld) ld.hidden=true;
   clearInterval(_ldTimer);
   if(id==="scArena") setTimeout(renderTodayBar, 0);
+  /* รุ่น 5: โหลดเสร็จก่อนหน้าเกมโผล่ (ยังไม่มีตัวละคร) → พาไปหน้าสร้างเมื่อหน้าเกมแสดง */
+  if(id==="scArena") setTimeout(()=>{ try{ if(G5S.needCreate && !G5S.createSkipped) gen5OpenCreate(); }catch(e){} }, 0);
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id));
   $("sky").style.opacity = id==="scArena" ? ".28" : "1";
   window.scrollTo(0,0);
@@ -2091,7 +2093,7 @@ async function gen5Load(force){
   }
   catch(e){
     G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now();
-    if(e.status===401 && G5.mode==="live"){ G5S.data=null; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }
+    if(e.status===401 && G5.mode==="live"){ G5S.data=null; G5S.profile=null; G5S.needCreate=false; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }   // หลุด session = ลืมตัวละครเดิม (อาจล็อกอินใหม่เป็นอีกบัญชี)
   }
   finally{ G5S.busy=false; }
   renderGen5(true);
