@@ -2078,8 +2078,7 @@ async function gen5Load(force){
   /* โหลดสำเร็จ = พัก 30 วิ · ล้มเหลว = พัก 60 วิ (ไม่ยิงซ้ำทุกครั้งที่ renderAll) */
   if(!G5 || G5S.busy || (!force && Date.now()-G5S.at < (G5S.data?30000:60000))) return;
   G5S.busy=true;
-  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now();
-    if(G5S.login && G5S.login.msg) toast(Gen5Client.esc(G5S.login.msg)); G5S.login=null; }
+  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }   // ล็อกอินอยู่แล้ว = ไม่โชว์ข้อความ error เก่าของหน้า Google
   catch(e){
     G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now();
     if(e.status===401 && G5.mode==="live"){ G5S.data=null; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }

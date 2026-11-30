@@ -148,7 +148,7 @@
            <button class="btn gold" data-g5="otpSend"${dis}>ส่งรหัส 6 หลักไปที่อีเมล</button>
            ${st.google ? `<button class="g5Link" data-g5="loginBack"${dis}>← กลับไปเข้าด้วย Google</button>` : ""}`;
     } else {
-      body = `<p>ส่งรหัสไปที่ <b>${esc(st.email || "")}</b> แล้ว (ดูในกล่องจดหมาย/สแปม รหัสใช้ได้ 10 นาที)</p>
+      body = `<p>ส่งรหัสไปที่ <b>${esc(st.email || "")}</b> แล้ว (ดูในกล่องจดหมาย/สแปม รหัสใช้ได้ 10 นาที · ไม่ได้รับใน 2–3 นาที = อีเมลอาจไม่อยู่ในรายชื่อ แจ้งโค้ช)</p>
            <label class="g5Lbl" for="g5Otp">รหัส 6 หลัก</label>
            <input id="g5Otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(st.otp || "")}" placeholder="123456">
            <button class="btn gold" data-g5="otpVerify"${dis}>เข้าสู่ระบบ</button>

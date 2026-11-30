@@ -34,3 +34,4 @@ migrations_dir = "migrations"
 [env.dev.vars]
 MAIL_MODE = "outbox"
 BETTER_AUTH_URL = "http://localhost:8787"
+LOGIN_ERROR_PATH = "/?demo&gen5=live&login=fail"
