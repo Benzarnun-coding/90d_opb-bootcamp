@@ -14,7 +14,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `src/index.js` | router · `/api/version` · `/api/leaderboard` · `/api/profile` · `scheduled()` (Cron) |
-| `src/auth.js` | **โมดูล login แยกจากเกม** — Better Auth + emailOTP บน D1 (OTP 6 หลัก, hash, 10 นาที, ผิดได้ 5 ครั้ง, ขอได้ 3 ครั้ง/นาที) |
+| `src/auth.js` | **โมดูล login แยกจากเกม** — Better Auth บน D1 · ทางหลัก Login with Google (PKCE) · ทางสำรอง emailOTP (6 หลัก, hash, 10 นาที, ผิดได้ 5 ครั้ง, ขอได้ 3 ครั้ง/นาที) · session 90 วัน |
 | `src/mailer.js` | ผู้ส่ง OTP · `MAIL_MODE=outbox` = เก็บลงตาราง `dev_outbox` ไม่ส่งจริง ใช้ได้เฉพาะ localhost · ทางส่งจริงยังไม่เปิด |
 | `src/gen5.js` | กติกาเลื่อนขั้น gen5 ทั้งหมด |
 | `migrations/0001_auth.sql` | ตาราง Better Auth + `dev_outbox` |
@@ -62,6 +62,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 1. สร้าง D1 จริง แล้วใส่ database_id · รัน migrations
 2. ตั้ง vars `BETTER_AUTH_URL` + `TRUSTED_ORIGINS` เป็นโดเมนรุ่น 5 (ไม่ตั้ง = ทุกการเขียนจากเบราว์เซอร์ได้ 403) · ตั้ง secret `BETTER_AUTH_SECRET`
 3. เลือกผู้ส่งอีเมลจริง (ตอนนี้ยังไม่มี) · ใส่รายชื่อนักเรียนลง `auth_allowlist`
+4. Google OAuth client จริง (ดูหัวข้อ Login with Google ข้างล่าง)
 
 ## ส่งงาน · ดวล · บอส · GUILD WAR (0006 · src/social.js)
 
@@ -86,4 +87,23 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - หน้าเว็บกับ Worker ต้องอยู่โดเมนเดียวกัน (`/api/*`) — Worker ยังไม่รองรับ CORS · cookie login ใช้ข้ามโดเมนไม่ได้
 - ยังไม่ได้ใส่ `progression.js` / `gen5-client.js` ใน `_headers` (no-cache) — `_headers` เป็นไฟล์ที่ห้ามแตะในงานนี้ ให้เบ๊นเพิ่มตอนขึ้นจริง
 - **justice รอบ 5:** เจ้าของ "ลบ" งาน = soft delete (status rejected) ลิงก์ยังจอง ส่งซ้ำไม่ได้ → ล้างการ void ของโค้ช / ย้ายงานเก่ามาเป็นวันนี้ (ดวล บอส คริ guild war) ไม่ได้ · งานที่ส่งประกวด guild war อยู่ลบไม่ได้ (ถอนด้วยปุ่มประกวดซึ่งปิดตามเวลาศึก) · ยังไม่มีปุ่ม "ยกเลิกการ void" (แก้ที่ฐานโดยหัวหน้าโค้ช)
-- **ความเสี่ยงที่รู้ไว้:** คนที่รู้อีเมลในรายชื่อ ~32 อีเมลและมีหลาย IP ยิงขอรหัสจนครบ `OTP_DAILY_CAP` ได้ใน ~10 นาที → ทุกคนล็อกอินใหม่ไม่ได้ ~24 ชม. (คนที่ล็อกอินอยู่แล้วไม่กระทบ · session 30 วัน) — เป็นข้อจำกัดของโควตาผู้ส่ง ถ้าเกิดจริงให้ปรับเพดาน/ผู้ส่ง
+- **ความเสี่ยงที่รู้ไว้:** คนที่รู้อีเมลในรายชื่อ ~32 อีเมลและมีหลาย IP ยิงขอรหัสจนครบ `OTP_DAILY_CAP` ได้ใน ~10 นาที → ทุกคนล็อกอินใหม่ไม่ได้ ~24 ชม. (คนที่ล็อกอินอยู่แล้วไม่กระทบ · session 90 วัน · ทางหลัก Google ไม่ใช้อีเมลจึงไม่โดน) — เป็นข้อจำกัดของโควตาผู้ส่ง ถ้าเกิดจริงให้ปรับเพดาน/ผู้ส่ง
+
+## Login with Google (ทางหลัก) + OTP (ทางสำรอง) · session 90 วัน
+เป้า: วันเปิดตัวนักเรียนเข้าด้วย Google แทบทั้งหมด → ไม่ใช้อีเมล → อยู่ในโควตา Resend ฟรี 100/วัน โดยไม่ต้องจัดคิว · `OTP_DAILY_CAP=95` ยังกันไว้เหมือนเดิม
+- หน้าเกม: การ์ด "บทเรียนรุ่น 5 · เข้าสู่ระบบ" ปุ่มใหญ่ **เข้าสู่ระบบด้วย Google** · ลิงก์เล็กข้างล่าง "ไม่มี Google หรือเข้าไม่ได้? รับรหัสทางอีเมลแทน"
+- Worker เปิด Google เมื่อมีทั้ง `GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_SECRET` เท่านั้น · ไม่ตั้ง = `/api/login-options` ตอบ `google:false` หน้าเว็บเข้าขั้นอีเมลเลย และเส้น Google = 404
+- เส้นที่เพิ่ม: `POST /api/auth/sign-in/social` (รับเฉพาะ provider google · callbackURL/errorCallbackURL ต้องเป็น path ในเว็บเดียวกัน · ไม่รับ idToken ตรง) และ `GET /api/auth/callback/google`
+- ด่าน: อีเมล Google ต้อง `email_verified=true` · ต้องอยู่ใน `auth_allowlist` (ตอนสร้างบัญชี และ **ทุกครั้งที่ออก session** ทั้ง Google และ OTP → ถอดชื่อแล้วเข้าใหม่ไม่ได้ทั้งสองทาง) · บัญชี OTP เดิมกับ Google อีเมลเดียวกัน = ตัวละครเดิม
+- เทส: `test/google.test.mjs`, `test/login-ui.test.mjs` ใช้ Google ปลอม `test/google-mock.mjs` (token endpoint ตรวจ client secret + PKCE S256 + redirect_uri · id_token เซ็น RS256 ด้วยกุญแจทดสอบ) · Worker ออกเน็ตไม่ได้นอกจาก Google ปลอม
+- Chrome E2E: `npm run build && node e2e/login.e2e.mjs "<chrome.exe>" <โฟลเดอร์โปรไฟล์ทิ้งได้> [โฟลเดอร์ภาพ]` → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
+- `?gen5=live` = การ์ดรุ่น 5 ใช้ Worker จริงแม้หน้ารุ่น 4 เป็นโหมด DEMO (ไว้ทดสอบ)
+- ยังไม่มีหน้าสร้างตัวละครรุ่น 5 บน D1 (`POST /api/profile`) — E2E เรียก API ตรง · ต้องทำก่อนเปิดจริง
+
+### สิ่งที่เบ๊นต้องทำเอง (เมื่อจะขึ้นจริง · ฟรี 0 บาท)
+1. Google Cloud Console → APIs & Services → **OAuth consent screen**: User type **External** · scopes แค่ `openid`, `email`, `profile` (ไม่ต้องขอ verification) · กด **Publish app** ให้เป็น In production (ไม่งั้นเข้าได้เฉพาะ test users ≤100 คน)
+2. **Credentials → Create credentials → OAuth client ID** → Application type **Web application**
+   - Authorized redirect URI: `https://<โดเมนรุ่น 5>/api/auth/callback/google` (โดเมนเดียวกับหน้าเกม และตรงกับ `BETTER_AUTH_URL`)
+   - Authorized JavaScript origin: `https://<โดเมนรุ่น 5>`
+   - ถ้าจะลองบนเครื่องกับ Google จริง: เพิ่ม `http://localhost:8787/api/auth/callback/google`
+3. ใส่ค่าเอง (ห้ามส่งค่าในแชต/แท็บ): `GOOGLE_CLIENT_ID` (vars หรือ secret) · `GOOGLE_CLIENT_SECRET` (secret: เบ๊นรัน `npx wrangler secret put GOOGLE_CLIENT_SECRET` เอง)

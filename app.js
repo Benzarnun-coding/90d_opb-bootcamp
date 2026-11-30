@@ -2050,23 +2050,53 @@ function renderAll(){
    เปิดใช้: config.js GEN5_ENABLED = true หรือเปิดหน้าด้วย ?gen5 · ปิด (ค่าเริ่มต้น) = หน้ารุ่น 4 เหมือนเดิมทุกอย่าง
    โหมด DEMO → Gen5Client.demo (progression.js ใน localStorage) · โหมดจริง → Worker รุ่น 5 ที่ C.GEN5_API (ว่าง = โดเมนเดียวกัน)
    กติกาเลื่อนขั้นอยู่ที่ Worker (cf/src/gen5.js) หน้าเว็บแค่แสดงผล */
-const GEN5_ON = (()=>{ try{ return C.GEN5_ENABLED===true || /[?&]gen5(=1|=true)?(&|$)/.test(location.search); }catch(e){ return false; } })();
+const GEN5_ON = (()=>{ try{ return C.GEN5_ENABLED===true || /[?&]gen5(=1|=true|=live)?(&|$)/.test(location.search); }catch(e){ return false; } })();
+/* ?gen5=live = ใช้ Worker รุ่น 5 จริงแม้หน้ารุ่น 4 อยู่โหมด DEMO (ทดสอบ local / E2E) */
+const GEN5_LIVE = (()=>{ try{ return /[?&]gen5=live(&|$)/.test(location.search); }catch(e){ return false; } })();
 const G5 = !GEN5_ON || typeof Gen5Client==="undefined" ? null
-  : (DB.mode==="demo" ? Gen5Client.demo({ storage: localStorage }) : Gen5Client.live({ base: C.GEN5_API || "" }));
-const G5S = { data:null, me:null, err:null, busy:false, hwFor:null, at:0 };
+  : (DB.mode==="demo" && !GEN5_LIVE ? Gen5Client.demo({ storage: localStorage }) : Gen5Client.live({ base: C.GEN5_API || "" }));
+const G5S = { data:null, me:null, err:null, busy:false, hwFor:null, at:0, login:null };
+/* กลับจาก Google แบบไม่สำเร็จ: ?login=fail&error=CODE → ข้อความในการ์ดเข้าสู่ระบบ แล้วลบพารามิเตอร์ออกจากแถบที่อยู่ */
+(()=>{ try{
+  const q=new URLSearchParams(location.search); if(!G5 || q.get("login")!=="fail") return;
+  G5S.login={ google:null, step:"choose", msg:Gen5Client.loginErrorText(q.get("error")||"") };
+  q.delete("login"); q.delete("error"); q.delete("error_description"); const qs=q.toString().replace(/=(&|$)/g,"$1");
+  history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+location.hash);
+}catch(e){} })();
+/* path ของหน้านี้ (ไม่มี login/error) สำหรับให้ Google พากลับมา · ต้องเป็น path ในเว็บเดียวกันเท่านั้น */
+function gen5Here(fail){
+  const q=new URLSearchParams(location.search); q.delete("login"); q.delete("error"); q.delete("error_description"); if(fail){ q.set("login","fail"); }
+  const qs=q.toString().replace(/=(&|$)/g,"$1");
+  return location.pathname+(qs?"?"+qs:"");
+}
+async function gen5LoginOpts(){
+  const L0=G5S.login; if(!L0 || L0.google!=null || L0.optsBusy) return; L0.optsBusy=true;
+  try{ const o=await G5.loginOptions(); L0.google=!!(o && o.google); }catch(e){ L0.google=false; } finally{ L0.optsBusy=false; }
+  renderGen5(true);
+}
 async function gen5Load(force){
   /* โหลดสำเร็จ = พัก 30 วิ · ล้มเหลว = พัก 60 วิ (ไม่ยิงซ้ำทุกครั้งที่ renderAll) */
   if(!G5 || G5S.busy || (!force && Date.now()-G5S.at < (G5S.data?30000:60000))) return;
   G5S.busy=true;
-  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); }
-  catch(e){ G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now(); }
+  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }
+  catch(e){
+    G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now();
+    if(e.status===401 && G5.mode==="live"){ G5S.data=null; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }
+  }
   finally{ G5S.busy=false; }
   renderGen5(true);
+  gen5LoginOpts();
 }
 function renderGen5(fromLoad){
   const box=$("gen5Card"); if(!box) return;
   if(!G5 || S.spectator || !S.me){ box.hidden=true; return; }      // การ์ดอยู่ในหน้า scArena อยู่แล้ว ซ่อนตามหน้าจอเอง
   box.hidden=false;
+  if(G5S.login){                                                     // ยังไม่ได้เข้าสู่ระบบรุ่น 5 → การ์ดเข้าสู่ระบบ
+    const ke=$("g5Email"), ko=$("g5Otp"); if(ke) G5S.login.email=ke.value; if(ko) G5S.login.otp=ko.value;   // ค่าที่พิมพ์ค้างไม่หายตอนวาดใหม่
+    box.innerHTML=Gen5Client.loginHTML(G5S.login);
+    if(G5S.login.google==null) gen5LoginOpts();                       // ยังไม่รู้ว่าเปิด Google ไหม (เช่นเพิ่งกลับจาก Google แบบไม่สำเร็จ)
+    return;
+  }
   if(!fromLoad) gen5Load(false);
   if(!G5S.data){ box.innerHTML=`<div class="titlebar"><h2>📚 บทเรียนรุ่น 5</h2></div><div class="body"><p class="dimTxt">${G5S.err?Gen5Client.esc(G5S.err):"กำลังโหลด…"}</p></div>`; return; }
   box.innerHTML=Gen5Client.cardHTML(G5S.data, G5S.me);
@@ -2086,6 +2116,7 @@ async function gen5Act(fn, okMsg){
 $("gen5Card").onclick=e=>{
   const b=e.target.closest("button[data-g5]"); if(!b || !G5) return;
   const id=b.dataset.id, act=b.dataset.g5;
+  if(G5S.login && /^(google|otpShow|loginBack|otpSend|otpVerify)$/.test(act)){ gen5Login(act); return; }
   if(act==="open"){ const u=b.dataset.url; if(/^https?:\/\//i.test(u||"")) window.open(u,"_blank","noopener"); gen5Act(()=>G5.open(id), "เปิดบทเรียนแล้ว เรียนจบแล้วกลับมากด \"เรียนจบแล้ว\""); }
   else if(act==="complete") gen5Act(()=>G5.complete(id), "บันทึกว่าเรียนจบแล้ว · ส่งการบ้านเพื่อผ่านบท");
   else if(act==="hw"){ G5S.hwFor=id; G5S.draftUrl=""; G5S.draftText=""; renderGen5(true); const u=$("g5Url"); if(u) u.focus(); }
@@ -2095,7 +2126,44 @@ $("gen5Card").onclick=e=>{
     gen5Act(async()=>{ const r=await G5.homework(lid,u,t); G5S.hwFor=null; G5S.draftUrl=""; G5S.draftText=""; return r; }, "ส่งการบ้านแล้ว"); }
 };
 /* จำข้อความการบ้านที่พิมพ์ค้างไว้ ไม่ให้หายตอนการ์ดวาดใหม่ */
-$("gen5Card").oninput=e=>{ if(e.target.id==="g5Url") G5S.draftUrl=e.target.value; if(e.target.id==="g5Text") G5S.draftText=e.target.value; };
+$("gen5Card").oninput=e=>{ if(e.target.id==="g5Url") G5S.draftUrl=e.target.value; if(e.target.id==="g5Text") G5S.draftText=e.target.value;
+  if(e.target.id==="g5Email" && G5S.login) G5S.login.email=e.target.value;
+  if(e.target.id==="g5Otp" && G5S.login) G5S.login.otp=e.target.value; };
+/* เข้าสู่ระบบรุ่น 5: ปุ่มหลัก Google · ทางสำรอง รหัส 6 หลักทางอีเมล */
+async function gen5Login(act){
+  const L=G5S.login; if(!L || L.busy) return;
+  const step=(s,msg)=>{ L.step=s; L.msg=msg||""; renderGen5(true); };
+  if(act==="otpShow") return step("email");
+  if(act==="loginBack") return step("choose");
+  /* อ่านช่องที่พิมพ์ก่อนวาดการ์ดใหม่ (วาดใหม่ = ช่องเดิมหายไป) */
+  const emailIn=String((($("g5Email")||{}).value)||L.email||"").trim(), otpIn=String((($("g5Otp")||{}).value)||L.otp||"").replace(/\s+/g,"");
+  L.busy=true; L.msg=""; renderGen5(true);
+  try{
+    if(act==="google"){
+      const url=await G5.googleStart(gen5Here(false), gen5Here(true));
+      location.assign(url); return;                                    // ไปหน้า Google แล้วกลับมาที่หน้านี้พร้อม session
+    }
+    if(act==="otpSend"){
+      const email=emailIn;
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ L.busy=false; return step("email","ใส่อีเมลให้ถูกก่อน"); }
+      L.email=email; L.otp=""; await G5.otpSend(email); L.busy=false; return step("code");
+    }
+    if(act==="otpVerify"){
+      const otp=otpIn;
+      if(!/^\d{6}$/.test(otp)){ L.busy=false; return step("code","รหัสต้องเป็นตัวเลข 6 หลัก"); }
+      await G5.otpVerify(L.email, otp);
+      G5S.login=null; G5S.data=null; await gen5Load(true); toast("เข้าสู่ระบบรุ่น 5 แล้ว"); return;
+    }
+  }catch(e){
+    L.busy=false;
+    const m = e.status===429 ? "ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่"
+      : e.status===503 ? (e.message||"ระบบส่งรหัสเต็มโควตาวันนี้ ลองเข้าด้วย Google หรือแจ้งโค้ช")
+      : act==="otpVerify" ? "รหัสไม่ถูกหรือหมดอายุ ลองใหม่ หรือขอรหัสใหม่"
+      : act==="google" ? "เปิดหน้า Google ไม่ได้ ลองใหม่ หรือรับรหัสทางอีเมลแทน" : (e.message||"ทำไม่สำเร็จ");
+    return step(L.step, m);
+  }
+  L.busy=false;
+}
 
 /* ================= ONBOARDING ================= */
 let pickColor=COLORS[0], pickPledge=7, pickAv=Object.assign({},DEF_AV);

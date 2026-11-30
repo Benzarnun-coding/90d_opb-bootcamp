@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "wrangler deploy --dry-run --env=\"\" --outdir dist",
-    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs"
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "e2e": "npm run build && node e2e/login.e2e.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.29"

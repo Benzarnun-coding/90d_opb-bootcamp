@@ -22,6 +22,7 @@ OTP_DAILY_CAP = "95"
 
 # ระดับบนสุดไม่มี MAIL_MODE → deploy ปกติจะไม่ส่ง/ไม่เก็บ OTP เลยจนกว่าจะตั้งผู้ส่งจริง
 # BETTER_AUTH_SECRET ตั้งเป็น secret ตอนมีฐานจริง (ไม่เก็บในไฟล์) · เทสส่งค่าทดสอบเข้าทาง Miniflare
+# Login with Google: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (secret) · ไม่ตั้ง = ปิด Google เหลือ OTP · redirect URI = <BETTER_AUTH_URL>/api/auth/callback/google
 
 # local เท่านั้น:  npx wrangler dev --env dev   (outbox = เก็บ OTP ลง dev_outbox ไม่ส่งอีเมลจริง)
 [env.dev]

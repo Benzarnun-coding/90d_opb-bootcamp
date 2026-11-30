@@ -1,13 +1,14 @@
 /* ============================================================
    OPB รุ่น 5 · Worker หลัก (Cloudflare Workers + D1)
-   /api/auth/*        → โมดูล login (Better Auth emailOTP) · src/auth.js
+   /api/auth/*        → โมดูล login (Better Auth: Google เป็นทางหลัก + emailOTP สำรอง) · src/auth.js
+   /api/login-options → หน้าเว็บถามว่าเปิด Google ไหม (ไม่ตั้ง client = OTP อย่างเดียว)
    /api/version       → เลขรุ่นข้อมูล (แทน Supabase realtime: หน้าเว็บ poll แล้วโหลดใหม่เมื่อเลขเปลี่ยน)
    /api/leaderboard   → กระดานที่คำนวณไว้แล้ว (แทน mv_leaderboard)
    /api/profile       → สร้างตัวละครของคนที่ล็อกอิน
    /api/gen5/*        → บทเรียน / การบ้าน / ขั้นตัวละคร · src/gen5.js
    scheduled()        → Cron Trigger คำนวณกระดานใหม่ (แทน pg_cron)
    ============================================================ */
-import { createAuth, getUserId, handleOtpSend, authPathAllowed } from "./auth.js";
+import { createAuth, getUserId, handleOtpSend, handleSocialStart, authPathAllowed, googleOn } from "./auth.js";
 import { createGen5, HttpError, lbRefreshStmt, bumpStmt } from "./gen5.js";
 import { createSocial } from "./social.js";
 
@@ -50,12 +51,19 @@ async function route(request, env) {
   const path = url.pathname, method = request.method;
 
   if (path.startsWith("/api/auth/")) {
-    if (!authPathAllowed(path)) return json({ error: "ไม่พบเส้นทางนี้" }, 404);   // ใช้แค่ login ด้วย OTP เท่านั้น
+    if (!authPathAllowed(path, env)) return json({ error: "ไม่พบเส้นทางนี้" }, 404);   // ใช้แค่ Google + OTP เท่านั้น
     const auth = createAuth(env, request);
     if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST")
       return handleOtpSend(env, request, (r) => auth.handler(r));
+    if (path === "/api/auth/sign-in/social") {
+      if (method !== "POST") return json({ error: "ไม่พบเส้นทางนี้" }, 404);
+      return handleSocialStart(request, (r) => auth.handler(r));
+    }
     return auth.handler(request);
   }
+
+  if (path === "/api/login-options" && method === "GET")
+    return json({ google: googleOn(env), otp: true }, 200, { "cache-control": "no-store" });
 
   if (path === "/api/version" && method === "GET") {
     const r = await env.DB.prepare("select seq from change_seq where id = 1").first();

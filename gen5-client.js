@@ -5,7 +5,8 @@
    สองโหมดมีเมธอดชื่อเดียวกันเสมอ (กติกาเดียวกับ DemoDB / LiveDB ใน app.js):
      lessons() → {week, hw_counts_when, lessons:[…]}   me() → {xp, stage, stage_title, next_stage_xp, lessons_cleared}
      open(id)  complete(id)  homework(id, url, text)
-   และ cardHTML(data, me) = HTML ของการ์ด (ใช้ทั้งหน้าเว็บและเทส)
+   โหมด live มีเพิ่ม (เข้าสู่ระบบรุ่น 5): loginOptions()  googleStart(callbackURL, errorCallbackURL)  otpSend(email)  otpVerify(email, otp)
+   และ cardHTML(data, me) = HTML ของการ์ด · loginHTML(state) = การ์ดเข้าสู่ระบบ (Google เป็นปุ่มหลัก · OTP ทางสำรอง)
    ============================================================ */
 (function (root) {
   "use strict";
@@ -58,7 +59,8 @@
       });
       let data = null; try { data = await res.json(); } catch (e) {}
       if (!res.ok || data == null || typeof data !== "object") {          // 200 ที่ไม่ใช่ JSON (เช่นหน้า 404 ของเว็บ) = ล้มเหลว
-        const err = new Error((data && data.error) || ("โหลดไม่ได้ (" + res.status + ")")); err.status = res.ok ? 502 : res.status; throw err;
+        const err = new Error((data && (data.error || data.message)) || ("โหลดไม่ได้ (" + res.status + ")")); err.status = res.ok ? 502 : res.status;
+        err.code = data && data.code; throw err;
       }
       return data;
     }
@@ -68,7 +70,16 @@
       me: () => call("GET", "/api/gen5/me"),
       open: (id) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/open`, {}),
       complete: (id) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/complete`, {}),
-      homework: (id, url, text) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/homework`, { url: url || null, text: text || null })
+      homework: (id, url, text) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/homework`, { url: url || null, text: text || null }),
+      loginOptions: () => call("GET", "/api/login-options"),
+      /* คืน URL หน้า Google · รับเฉพาะ https://accounts.google.com/ (กันถูกพาไปที่อื่น) */
+      async googleStart(callbackURL, errorCallbackURL) {
+        const r = await call("POST", "/api/auth/sign-in/social", { provider: "google", callbackURL, errorCallbackURL });
+        if (!r || typeof r.url !== "string" || !/^https:\/\/accounts\.google\.com\//.test(r.url)) { const e = new Error("เปิดหน้า Google ไม่ได้"); e.status = 502; throw e; }
+        return r.url;
+      },
+      otpSend: (email) => call("POST", "/api/auth/email-otp/send-verification-otp", { email: String(email || "").trim(), type: "sign-in" }),
+      otpVerify: (email, otp) => call("POST", "/api/auth/sign-in/email-otp", { email: String(email || "").trim(), otp: String(otp || "").replace(/\s+/g, "") })
     };
   }
 
@@ -107,7 +118,47 @@
       </div>`;
   }
 
-  const Gen5Client = { demo, live, cardHTML, lessonState, esc, DEMO_LESSONS };
+  /* ---------- การ์ดเข้าสู่ระบบรุ่น 5 ----------
+     state = { google: true|false|null(ยังไม่รู้), step: "choose"|"email"|"code", email, msg, busy }
+     ปุ่มหลัก = Google (ไม่ใช้อีเมล → ไม่กินโควตาผู้ส่ง) · OTP = ลิงก์รองข้างล่าง · ไม่เปิด Google = เข้าขั้นอีเมลเลย */
+  const LOGIN_ERRORS = {
+    NOT_ON_ALLOWLIST: "บัญชีนี้ไม่อยู่ในรายชื่อนักเรียนรุ่น 5 ใช้อีเมลเดียวกับที่สมัครเรียน หรือแจ้งโค้ช",
+    unable_to_create_user: "บัญชีนี้ไม่อยู่ในรายชื่อนักเรียนรุ่น 5 ใช้อีเมลเดียวกับที่สมัครเรียน หรือแจ้งโค้ช",
+    unable_to_get_user_info: "Google ไม่ได้ยืนยันอีเมลของบัญชีนี้ ลองบัญชีอื่น หรือรับรหัสทางอีเมลแทน",
+    access_denied: "ยกเลิกการเข้าด้วย Google แล้ว",
+    state_mismatch: "หน้าเข้าสู่ระบบหมดอายุ ลองกดใหม่อีกครั้ง",
+    please_restart_the_process: "หน้าเข้าสู่ระบบหมดอายุ ลองกดใหม่อีกครั้ง"
+  };
+  const loginErrorText = (code) => LOGIN_ERRORS[code] || "เข้าด้วย Google ไม่สำเร็จ ลองใหม่ หรือรับรหัสทางอีเมลแทน";
+
+  function loginHTML(st) {
+    st = st || {};
+    const step = st.google === false && (!st.step || st.step === "choose") ? "email" : (st.step || "choose");
+    const dis = st.busy ? " disabled" : "";
+    const msg = st.msg ? `<p class="g5Msg" role="status">${esc(st.msg)}</p>` : "";
+    let body;
+    if (step === "choose") {
+      body = st.google == null ? '<p class="dimTxt">กำลังโหลด…</p>'
+        : `<button class="btn gold g5Google" data-g5="google"${dis}><span class="g5G" aria-hidden="true">G</span> เข้าสู่ระบบด้วย Google</button>
+           <small class="dimTxt">ใช้บัญชี Google ของอีเมลที่สมัครเรียน · กดครั้งเดียว อยู่ในระบบได้ 90 วัน</small>
+           <button class="g5Link" data-g5="otpShow"${dis}>ไม่มี Google หรือเข้าไม่ได้? รับรหัสทางอีเมลแทน</button>`;
+    } else if (step === "email") {
+      body = `<label class="g5Lbl" for="g5Email">อีเมลที่สมัครเรียน</label>
+           <input id="g5Email" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(st.email || "")}" placeholder="you@example.com">
+           <button class="btn gold" data-g5="otpSend"${dis}>ส่งรหัส 6 หลักไปที่อีเมล</button>
+           ${st.google ? `<button class="g5Link" data-g5="loginBack"${dis}>← กลับไปเข้าด้วย Google</button>` : ""}`;
+    } else {
+      body = `<p>ส่งรหัสไปที่ <b>${esc(st.email || "")}</b> แล้ว (ดูในกล่องจดหมาย/สแปม รหัสใช้ได้ 10 นาที)</p>
+           <label class="g5Lbl" for="g5Otp">รหัส 6 หลัก</label>
+           <input id="g5Otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(st.otp || "")}" placeholder="123456">
+           <button class="btn gold" data-g5="otpVerify"${dis}>เข้าสู่ระบบ</button>
+           <button class="g5Link" data-g5="otpShow"${dis}>เปลี่ยนอีเมล / ขอรหัสใหม่</button>`;
+    }
+    return `<div class="titlebar"><h2>📚 บทเรียนรุ่น 5 · เข้าสู่ระบบ</h2><span>เข้าครั้งเดียว อยู่ได้ 90 วัน</span></div>
+      <div class="body g5Body g5Login" data-step="${step}">${msg}${body}</div>`;
+  }
+
+  const Gen5Client = { demo, live, cardHTML, loginHTML, loginErrorText, lessonState, esc, DEMO_LESSONS };
   if (typeof module === "object" && module.exports) module.exports = Gen5Client;
   else root.Gen5Client = Gen5Client;
 })(typeof window !== "undefined" ? window : globalThis);

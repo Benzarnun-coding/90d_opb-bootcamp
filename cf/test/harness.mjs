@@ -17,8 +17,10 @@ function statements(sql) {
     .split(/;\s*(?:\n|$)/).map((s) => s.trim()).filter(Boolean);
 }
 
-export async function start(bindings = {}) {
+/* opts.outbound(request) = ตัวรับ fetch ขาออกของ Worker (เช่น Google ปลอมใน google-mock.mjs) · ไม่ใส่ = ห้ามออกเน็ต */
+export async function start(bindings = {}, opts = {}) {
   const mf = new Miniflare({
+    outboundService: opts.outbound || ((req) => new Response("outbound blocked in tests: " + new URL(req.url).host, { status: 599 })),
     modules: [{ type: "ESModule", path: join(root, "dist", "index.js") }],
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
