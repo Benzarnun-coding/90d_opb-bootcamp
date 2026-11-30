@@ -96,7 +96,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - เส้นที่เพิ่ม: `POST /api/auth/sign-in/social` (รับเฉพาะ provider google · callbackURL/errorCallbackURL ต้องเป็น path ในเว็บเดียวกัน · ไม่รับ idToken ตรง) และ `GET /api/auth/callback/google`
 - ด่าน: อีเมล Google ต้อง `email_verified=true` · ต้องอยู่ใน `auth_allowlist` (ตอนสร้างบัญชี และ **ทุกครั้งที่ออก session** ทั้ง Google และ OTP → ถอดชื่อแล้วเข้าใหม่ไม่ได้ทั้งสองทาง) · บัญชี OTP เดิมกับ Google อีเมลเดียวกัน = ตัวละครเดิม
 - เทส: `test/google.test.mjs`, `test/login-ui.test.mjs` ใช้ Google ปลอม `test/google-mock.mjs` (token endpoint ตรวจ client secret + PKCE S256 + redirect_uri · id_token เซ็น RS256 ด้วยกุญแจทดสอบ) · Worker ออกเน็ตไม่ได้นอกจาก Google ปลอม
-- Chrome E2E: `npm run e2e` (Chrome ตำแหน่งปกติ + โปรไฟล์ชั่วคราว · หรือ `node e2e/login.e2e.mjs <chrome> [โปรไฟล์] [โฟลเดอร์ภาพ]`) ตรวจ 14 ข้อ ไม่ผ่าน = exit 1 · กดด้วยเมาส์/คีย์บอร์ดจริง → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
+- Chrome E2E: `npm run e2e` (Chrome ตำแหน่งปกติ + โปรไฟล์ชั่วคราว · หรือ `node e2e/login.e2e.mjs <chrome> [โปรไฟล์] [โฟลเดอร์ภาพ]`) ตรวจ 22 ข้อ ไม่ผ่าน = exit 1 · กดด้วยเมาส์/คีย์บอร์ดจริง → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
 - `?gen5=live` = การ์ดรุ่น 5 ใช้ Worker จริงแม้หน้ารุ่น 4 เป็นโหมด DEMO (ไว้ทดสอบ)
 
 ### สิ่งที่เบ๊นต้องทำเอง (เมื่อจะขึ้นจริง · ฟรี 0 บาท)

@@ -23,6 +23,20 @@ test("ชื่อเกิน 10 ตัว / มี < > ' \" ` / อักข�
   assert.equal(validateProfileInput({ name: "  ไข่   ต้ม " }, "u1").name, "ไข่ ต้ม");
 });
 
+test("[justice8 S1] ชื่อล่องหน/ช่องว่างปลอม (ตัวเติมฮันกึล, เบรลล์ว่าง, word joiner, soft hyphen, tag, VS16 เดี่ยว, สระลอยล้วน) = 400 BAD_NAME", () => {
+  const cp = (...a) => String.fromCodePoint(...a);
+  const bad = [cp(0x3164), cp(0x115f), cp(0xffa0), cp(0x2800), "a" + cp(0x2060) + "b", cp(0x2061), "ab" + cp(0xad), cp(0x180e), cp(0xfe0f), cp(0xe0041),
+               cp(0x0e31, 0x0e31), cp(0x3164, 0x3164), "x" + cp(0xe000)];
+  for (const name of bad) assert.deepEqual(code(() => validateProfileInput({ name }, "u1")), [400, "BAD_NAME"], [...name].map((c) => c.codePointAt(0).toString(16)).join(" "));
+  for (const name of ["ไข่ต้ม", "Mango", "A1", "😀", "นัท"]) assert.equal(code(() => validateProfileInput({ name }, "u1")), "ok", name);
+});
+
+test("[justice8 N4/N6] avatar รับเฉพาะหมวดของตัวเอง (ไม่รับ constructor/hasOwnProperty) · user id สั้นมาก handle ยังถูกรูป", () => {
+  for (const j of ['{"hasOwnProperty":1}', '{"constructor":0}', '{"toString":1}', '{"__proto__":1}', '{"valueOf":0}'])
+    assert.deepEqual(code(() => validateProfileInput({ name: "A", avatar: JSON.parse(j) }, "u")), [400, "BAD_AVATAR"], j);
+  for (const uid of ["", "x", "-", "ab"]) assert.match(validateProfileInput({ name: "A" }, uid).handle, /^@[A-Za-z0-9._-]{2,30}$/, uid);
+});
+
 test("handle ไม่ใส่ = ระบบตั้งจาก user id · ใส่ผิดรูป = 400", () => {
   assert.equal(validateProfileInput({ name: "A" }, "Ab-Cd_123xyz9999").handle, "@pabcd123xyz99");
   assert.equal(validateProfileInput({ name: "A", handle: "@me.ok" }, "u").handle, "@me.ok");
@@ -94,6 +108,22 @@ test("API: ชื่อว่าง = 400 NAME_EMPTY ไม่มีแถวใ
   assert.equal(rs.filter((r) => r.status === 200).length, 1, rs.map((r) => r.status).join());
   assert.ok(rs.every((r) => r.status === 200 || r.data.code === "ALREADY_CREATED"));
   assert.equal((await h.db.prepare("select count(*) n from profiles where id = ?1").bind(u.id).first()).n, 1);
+});
+
+test("[justice8 S3/N5] คำขอที่ถูกปฏิเสธ (ซ้ำ / ชื่อชน) ไม่ bump เลขรุ่นข้อมูล · handle ชน = HANDLE_TAKEN ไม่ใช่ NAME_TAKEN", async () => {
+  const seq = async () => (await h.db.prepare("select seq from change_seq where id = 1").first()).seq;
+  const u = await h.login("mk6@example.test");
+  assert.equal((await h.call("POST", "/api/profile", { cookie: u.cookie, body: { name: "Seq1", handle: "@seq_one" } })).status, 200);
+  const s0 = await seq();
+  assert.equal((await h.call("POST", "/api/profile", { cookie: u.cookie, body: { name: "Seq2" } })).status, 409);
+  const v = await h.login("mk7@example.test");
+  assert.equal((await h.call("POST", "/api/profile", { cookie: v.cookie, body: { name: "seq1" } })).data.code, "NAME_TAKEN");
+  const hd = await h.call("POST", "/api/profile", { cookie: v.cookie, body: { name: "Seq3", handle: "@SEQ_ONE" } });
+  assert.equal(hd.status, 409); assert.equal(hd.data.code, "HANDLE_TAKEN");
+  assert.equal(await seq(), s0, "ไม่มีการ bump จากคำขอที่ถูกปฏิเสธ");
+  assert.equal((await h.call("POST", "/api/profile", { cookie: v.cookie, body: { name: "Seq3" } })).status, 200);
+  assert.equal(await seq(), s0 + 1, "สร้างจริง = bump 1 ครั้ง");
+  assert.ok(await h.db.prepare("select 1 from leaderboard_cache where profile_id = ?1").bind(v.id).first(), "สร้างจริงขึ้นกระดาน");
 });
 
 test("API: ของล็อก / หมวกดวล ส่งตรงมาก็ไม่รับ (400) · ไม่ต้องแนบ handle ก็สร้างได้", async () => {

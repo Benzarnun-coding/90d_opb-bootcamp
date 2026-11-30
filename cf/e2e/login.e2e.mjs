@@ -168,6 +168,12 @@ async function createCharacter(name, opts = {}) {
   await closePopups();
   r.screen = await onScreen();
   if (opts.shotName) await screen(opts.shotName);
+  if (opts.tryLater) {                                  // ไว้ทีหลัง → หน้าเกมมีปุ่มเดียวพากลับมาสร้าง
+    await tap("#g5cLater");
+    r.laterInArena = await until("document.getElementById('scArena').classList.contains('on') && !!document.querySelector('#gen5Card [data-g5=create]')", 6000);
+    await tap("#gen5Card [data-g5=create]");
+    r.laterBack = await until("document.getElementById('scG5Create').classList.contains('on')", 6000);
+  }
   if (opts.tryEmpty) {
     await tap("#g5cGo"); await until("!document.getElementById('g5cMsg').hidden");
     r.emptyMsg = await ev("document.getElementById('g5cMsg').textContent");
@@ -258,7 +264,7 @@ try {
   await typeInto('#g5Otp', otp); await tap('#gen5Card [data-g5=otpVerify]');
   await until(`!document.querySelector('#gen5Card .g5Login')`, 10000); await sleep(400);
   out.B_otp.afterLogin = await card();
-  out.B_otp.create = await createCharacter("มะม่วง", { expectTaken: "ส้มโอ" });
+  out.B_otp.create = await createCharacter("มะม่วง", { expectTaken: "ส้มโอ", tryLater: true });
   out.B_otp.play = await playLesson();
   await shot("B2-after-lesson");
 
@@ -306,6 +312,7 @@ const checks = {
   "สร้าง4: บันทึกลง D1 ตรงที่เลือก (สีชุด + เพศหญิง + ผมหางม้า)": A.create?.db?.name === "มะม่วง" && A.create?.db?.color === "#b06bff" && A.create?.db?.g === 1 && A.create?.db?.hr === 5,
   "สร้าง5: รีโหลดแล้วตัวละครยังอยู่ ไม่ถูกพากลับหน้าสร้าง": A.afterReload?.hero?.name === "มะม่วง" && !/scG5Create/.test(A.afterReload?.screen || ""),
   "สร้าง6: ทาง OTP ก็ถูกพามาสร้าง · ชื่อซ้ำ = บอกให้เปลี่ยน · เปลี่ยนแล้วสร้างได้": B.create?.redirected === true && /มีคนใช้แล้ว/.test(B.create?.takenMsg || "") && B.create?.hero?.name === "ส้มโอ",
+  "สร้าง8: กด ไว้ทีหลัง → หน้าเกมมีปุ่มสร้างตัวละคร → กดแล้วกลับหน้าสร้าง": B.create?.laterInArena === true && B.create?.laterBack === true,
   "สร้าง7: มีตัวละครแล้ว (กลับมาด้วย login=fail) ไม่ถูกพาไปหน้าสร้าง": !/scG5Create/.test(A.failReturnWhileLoggedIn?.screen || "x")
 };
 out.checks = checks;

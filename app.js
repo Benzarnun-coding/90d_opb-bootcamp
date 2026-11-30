@@ -2082,9 +2082,10 @@ async function gen5Load(force){
     /* โหมดจริง: ตัวละครรุ่น 5 ก่อน · ยังไม่มี = พาไปหน้าสร้างตัวละคร (ครั้งเดียวต่อการเปิดหน้า ถ้ากด "ไว้ทีหลัง") */
     if(G5.mode==="live"){
       const p=await G5.profile(); G5S.login=null;
-      if(!p || !p.profile){ G5S.profile=null; G5S.needCreate=true; G5S.data=null; G5S.err=null; G5S.at=Date.now();
+      /* ได้ null แต่เพิ่งสร้างไปในหน้านี้ (คำขอเก่าที่ยิงก่อนกดสร้าง) = ใช้ตัวละครที่มีอยู่ ไม่เด้งกลับหน้าสร้าง */
+      if((!p || !p.profile) && !G5S.profile){ G5S.needCreate=true; G5S.data=null; G5S.err=null; G5S.at=Date.now();
         if(!G5S.createSkipped) gen5OpenCreate(); }
-      else { G5S.profile=p.profile; G5S.needCreate=false; }
+      else { if(p && p.profile) G5S.profile=p.profile; G5S.needCreate=false; }
     }
     if(!G5S.needCreate){ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }   // ล็อกอินอยู่แล้ว = ไม่โชว์ข้อความ error เก่าของหน้า Google
   }
@@ -2194,7 +2195,9 @@ async function gen5Login(act){
    มีตัวละครแล้ว = ไม่เข้าหน้านี้ */
 const G5C = { name:"", color:COLORS[0], av:Object.assign({},DEF_AV), busy:false };
 function gen5OpenCreate(){
+  if(G5S.profile) return;                                            // มีตัวละครแล้ว = ไม่เข้าหน้านี้
   if($("scG5Create").classList.contains("on")) return;              // เปิดอยู่แล้ว = ไม่ล้างค่าที่กรอกค้าง
+  if(!$("scArena").classList.contains("on")) return;                // พามาเฉพาะจากหน้าเกม (ไม่แย่งหน้าอื่นที่ผู้ใช้ทำอยู่)
   drawG5Create(); show("scG5Create");
   setTimeout(()=>{ try{ $("g5cName").focus(); }catch(e){} }, 50);
 }
@@ -2225,9 +2228,9 @@ $("g5cGo").onclick=async()=>{
   if(CROWN_HATS.has(av.hat)||PRIZE_HATS.has(av.hat)) av.hat=0;
   G5C.busy=true; g5cMsg(""); drawG5Create();
   try{
-    await G5.createProfile({ name, color:G5C.color, avatar:av });
-    G5C.busy=false; G5S.needCreate=false;
-    show("scArena"); showPage("pgRace"); await gen5Load(true);
+    const r=await G5.createProfile({ name, color:G5C.color, avatar:av });
+    G5C.busy=false; G5S.needCreate=false; G5S.profile=(r && r.profile) || { name, color:G5C.color, avatar:av };
+    show("scArena"); showPage("pgRace"); renderGen5(true); await gen5Load(true);
     toast(`สร้างตัวละคร ${Gen5Client.esc(name)} แล้ว!`);
   }catch(e){
     G5C.busy=false;
