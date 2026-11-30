@@ -6,6 +6,7 @@
      lessons() → {week, hw_counts_when, lessons:[…]}   me() → {xp, stage, stage_title, next_stage_xp, lessons_cleared}
      open(id)  complete(id)  homework(id, url, text)
    โหมด live มีเพิ่ม (เข้าสู่ระบบรุ่น 5): loginOptions()  googleStart(callbackURL, errorCallbackURL)  otpSend(email)  otpVerify(email, otp)
+     ตัวละครรุ่น 5 (live): profile() → {profile|null}  createProfile({name, color, avatar})
    และ cardHTML(data, me) = HTML ของการ์ด · loginHTML(state) = การ์ดเข้าสู่ระบบ (Google เป็นปุ่มหลัก · OTP ทางสำรอง)
    ============================================================ */
 (function (root) {
@@ -72,6 +73,9 @@
       complete: (id) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/complete`, {}),
       homework: (id, url, text) => call("POST", `/api/gen5/lessons/${encodeURIComponent(id)}/homework`, { url: url || null, text: text || null }),
       loginOptions: () => call("GET", "/api/login-options"),
+      /* ตัวละครรุ่น 5: { profile } (null = ยังไม่สร้าง) · สร้างครั้งเดียว { name, color, avatar } */
+      profile: () => call("GET", "/api/profile"),
+      createProfile: (p) => call("POST", "/api/profile", { name: p && p.name, color: p && p.color, avatar: p && p.avatar }),
       /* คืน URL หน้า Google · รับเฉพาะ https://accounts.google.com/ (กันถูกพาไปที่อื่น) */
       async googleStart(callbackURL, errorCallbackURL) {
         const r = await call("POST", "/api/auth/sign-in/social", { provider: "google", callbackURL, errorCallbackURL });
@@ -94,7 +98,8 @@
     return { k: "learn", t: "📖 กำลังเรียน" };
   }
 
-  function cardHTML(data, me) {
+  /* heroHTML = ตัวละครของผู้เล่น (หน้าเกมวาด sprite แล้วส่งมา · escape ชื่อมาแล้ว) */
+  function cardHTML(data, me, heroHTML) {
     const info = G.stageInfo(me ? me.xp : 0);
     const ls = (data && data.lessons) || [];
     const rows = ls.map((l) => {
@@ -109,7 +114,7 @@
     }).join("");
     const next = info.next_stage_xp == null ? "ขั้นสูงสุดแล้ว" : `อีก ${info.next_stage_xp - info.xp} XP ถึงขั้น ${info.stage + 1}`;
     return `<div class="titlebar"><h2>📚 บทเรียนรุ่น 5 · ขั้น ${info.stage} ${esc(info.title)}</h2><span>เรียนจบ + ส่งการบ้าน = เลื่อนขั้น</span></div>
-      <div class="body g5Body">
+      <div class="body g5Body">${heroHTML || ""}
         <div class="g5Stage"><span class="lvTag">ขั้น ${info.stage}</span><span class="lvTitle">${esc(info.title)}</span>
           <span class="lvBar"><i style="width:${info.pct}%"></i></span><span class="lvXp">${info.xp} XP · ${esc(next)} · ผ่าน ${me ? me.lessons_cleared : 0} บท</span></div>
         ${rows || '<p class="dimTxt">ยังไม่มีบทเรียน</p>'}

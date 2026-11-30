@@ -2078,7 +2078,16 @@ async function gen5Load(force){
   /* โหลดสำเร็จ = พัก 30 วิ · ล้มเหลว = พัก 60 วิ (ไม่ยิงซ้ำทุกครั้งที่ renderAll) */
   if(!G5 || G5S.busy || (!force && Date.now()-G5S.at < (G5S.data?30000:60000))) return;
   G5S.busy=true;
-  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }   // ล็อกอินอยู่แล้ว = ไม่โชว์ข้อความ error เก่าของหน้า Google
+  try{
+    /* โหมดจริง: ตัวละครรุ่น 5 ก่อน · ยังไม่มี = พาไปหน้าสร้างตัวละคร (ครั้งเดียวต่อการเปิดหน้า ถ้ากด "ไว้ทีหลัง") */
+    if(G5.mode==="live"){
+      const p=await G5.profile(); G5S.login=null;
+      if(!p || !p.profile){ G5S.profile=null; G5S.needCreate=true; G5S.data=null; G5S.err=null; G5S.at=Date.now();
+        if(!G5S.createSkipped) gen5OpenCreate(); }
+      else { G5S.profile=p.profile; G5S.needCreate=false; }
+    }
+    if(!G5S.needCreate){ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }   // ล็อกอินอยู่แล้ว = ไม่โชว์ข้อความ error เก่าของหน้า Google
+  }
   catch(e){
     G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now();
     if(e.status===401 && G5.mode==="live"){ G5S.data=null; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }
@@ -2100,8 +2109,14 @@ function renderGen5(fromLoad){
     return;
   }
   if(!fromLoad) gen5Load(false);
+  if(G5S.needCreate){                                                // ล็อกอินแล้ว ยังไม่มีตัวละคร (กด "ไว้ทีหลัง") → ปุ่มเดียวพาไปสร้าง
+    box.innerHTML=`<div class="titlebar"><h2>📚 บทเรียนรุ่น 5</h2></div><div class="body g5Body"><p>สร้างตัวละครรุ่น 5 ก่อน แล้วเริ่มเรียนได้เลย</p><button class="btn gold" data-g5="create">▶ สร้างตัวละครรุ่น 5</button></div>`;
+    return;
+  }
   if(!G5S.data){ box.innerHTML=`<div class="titlebar"><h2>📚 บทเรียนรุ่น 5</h2></div><div class="body"><p class="dimTxt">${G5S.err?Gen5Client.esc(G5S.err):"กำลังโหลด…"}</p></div>`; return; }
-  box.innerHTML=Gen5Client.cardHTML(G5S.data, G5S.me);
+  const P=G5S.profile;
+  const hero = P ? `<div class="g5Hero" id="g5Hero">${runnerBox(Object.assign({}, DEF_AV, P.avatar||{}, {color:P.color}),3)}<b>${Gen5Client.esc(P.name)}</b><small class="dimTxt">ตัวละครรุ่น 5</small></div>` : "";
+  box.innerHTML=Gen5Client.cardHTML(G5S.data, G5S.me, hero);
   if(G5S.hwFor){ const f=box.querySelector(".g5Form"); if(f){ f.hidden=false; $("g5Url").value=G5S.draftUrl||""; $("g5Text").value=G5S.draftText||""; } }
 }
 async function gen5Act(fn, okMsg){
@@ -2119,6 +2134,7 @@ $("gen5Card").onclick=e=>{
   const b=e.target.closest("button[data-g5]"); if(!b || !G5) return;
   const id=b.dataset.id, act=b.dataset.g5;
   if(G5S.login && /^(google|otpShow|loginBack|otpSend|otpVerify)$/.test(act)){ gen5Login(act); return; }
+  if(act==="create"){ G5S.createSkipped=false; gen5OpenCreate(); return; }
   if(act==="open"){ const u=b.dataset.url; if(/^https?:\/\//i.test(u||"")) window.open(u,"_blank","noopener"); gen5Act(()=>G5.open(id), "เปิดบทเรียนแล้ว เรียนจบแล้วกลับมากด \"เรียนจบแล้ว\""); }
   else if(act==="complete") gen5Act(()=>G5.complete(id), "บันทึกว่าเรียนจบแล้ว · ส่งการบ้านเพื่อผ่านบท");
   else if(act==="hw"){ G5S.hwFor=id; G5S.draftUrl=""; G5S.draftText=""; renderGen5(true); const u=$("g5Url"); if(u) u.focus(); }
@@ -2156,7 +2172,9 @@ async function gen5Login(act){
       const otp=otpIn;
       if(!/^\d{6}$/.test(otp)){ L.busy=false; return step("code","รหัสต้องเป็นตัวเลข 6 หลัก"); }
       await G5.otpVerify(L.email, otp);
-      G5S.login=null; G5S.data=null; await gen5Load(true); toast("เข้าสู่ระบบรุ่น 5 แล้ว"); return;
+      G5S.login=null; G5S.data=null; await gen5Load(true);
+      if(!G5S.needCreate) toast("เข้าสู่ระบบรุ่น 5 แล้ว");   // ไปหน้าสร้างตัวละคร = หน้านั้นบอกเอง (toast จะบังปุ่มสร้างบนมือถือ)
+      return;
     }
   }catch(e){
     L.busy=false;
@@ -2169,6 +2187,56 @@ async function gen5Login(act){
   }
   L.busy=false;
 }
+
+/* ================= GEN5: หน้าสร้างตัวละครรุ่น 5 =================
+   ล็อกอินรุ่น 5 แล้ว (Google / OTP) แต่ยังไม่มีแถวใน profiles บน D1 → gen5Load พามาที่นี่
+   ตัวเลือก = ชุดเดียวกับรุ่น 4 (สีชุด COLORS + ห้องแต่งตัว openDress("g5")) · กด "สร้างตัวละคร" → POST /api/profile → กลับหน้าเกม
+   มีตัวละครแล้ว = ไม่เข้าหน้านี้ */
+const G5C = { name:"", color:COLORS[0], av:Object.assign({},DEF_AV), busy:false };
+function gen5OpenCreate(){
+  if($("scG5Create").classList.contains("on")) return;              // เปิดอยู่แล้ว = ไม่ล้างค่าที่กรอกค้าง
+  drawG5Create(); show("scG5Create");
+  setTimeout(()=>{ try{ $("g5cName").focus(); }catch(e){} }, 50);
+}
+function g5cMsg(t){ const m=$("g5cMsg"); m.textContent=t||""; m.hidden=!t; }
+function drawG5Create(){
+  $("g5cName").value=G5C.name;
+  $("g5cLabel").textContent=G5C.name.trim()||"ชื่อของคุณ";
+  $("g5cPreview").innerHTML=runnerBox(Object.assign({},G5C.av,{color:G5C.color}),4);
+  $("g5cSwatches").innerHTML=COLORS.map(c=>
+    `<button class="sw ${c===G5C.color?"sel":""}" data-c="${c}" type="button" aria-label="สีชุด ${c}"
+      style="background:linear-gradient(180deg,${shift(c,40)},${c} 55%,${shift(c,-50)})"></button>`).join("");
+  $("g5cGo").disabled=G5C.busy;
+}
+$("g5cName").oninput=e=>{ G5C.name=e.target.value; $("g5cLabel").textContent=G5C.name.trim()||"ชื่อของคุณ"; g5cMsg(""); };
+$("g5cName").onkeydown=e=>{ if(e.key==="Enter") $("g5cGo").click(); };
+$("g5cSwatches").onclick=e=>{ const b=e.target.closest(".sw"); if(b){ G5C.color=b.dataset.c; drawG5Create(); } };
+$("g5cDress").onclick=()=>openDress("g5");
+$("g5cLater").onclick=()=>{ G5S.createSkipped=true; show("scArena"); showPage("pgRace"); renderGen5(true); };
+$("g5cGo").onclick=async()=>{
+  if(G5C.busy || !G5) return;
+  const name=String($("g5cName").value||"").trim().replace(/\s+/g," ");
+  G5C.name=name;
+  if(!name){ g5cMsg("ใส่ชื่อตัวละครก่อน"); $("g5cName").focus(); return; }
+  if([...name].length>10){ g5cMsg("ชื่อยาวได้ไม่เกิน 10 ตัวอักษร"); return; }
+  if(/[<>"'`]/.test(name)){ g5cMsg("ชื่อห้ามมี < > ' \" `"); return; }
+  /* กันของล็อก/มงกุฎ/หมวกดวลหลุดมา (เหมือนตอนบันทึกห้องแต่งตัว) */
+  const av={}; AV_KEYS.forEach(k=>{ av[k]=lockOf(k,G5C.av[k],EMPTY_ST) ? DEF_AV[k] : G5C.av[k]; });
+  if(CROWN_HATS.has(av.hat)||PRIZE_HATS.has(av.hat)) av.hat=0;
+  G5C.busy=true; g5cMsg(""); drawG5Create();
+  try{
+    await G5.createProfile({ name, color:G5C.color, avatar:av });
+    G5C.busy=false; G5S.needCreate=false;
+    show("scArena"); showPage("pgRace"); await gen5Load(true);
+    toast(`สร้างตัวละคร ${Gen5Client.esc(name)} แล้ว!`);
+  }catch(e){
+    G5C.busy=false;
+    if(e.code==="ALREADY_CREATED"){ G5S.needCreate=false; show("scArena"); showPage("pgRace"); await gen5Load(true); return; }
+    g5cMsg(e.status===401 ? "หลุดจากระบบ ล็อกอินใหม่ที่หน้าเกม" : (e.message||"สร้างไม่สำเร็จ ลองใหม่"));
+    drawG5Create();
+    if(e.status===401){ G5S.login={ google:null, step:"choose" }; show("scArena"); showPage("pgRace"); renderGen5(true); }
+  }
+};
 
 /* ================= ONBOARDING ================= */
 let pickColor=COLORS[0], pickPledge=7, pickAv=Object.assign({},DEF_AV);
@@ -2904,11 +2972,12 @@ const DR_CATS=[["g","เพศ"],["sk","สีผิว"],["hr","ทรงผม
 const DR_OPTS={g:AV.gender, sk:AV.skin, hr:AV.hair, hc:AV.hairColor, gl:AV.glasses, top:AV.top, pt:AV.pants, pc:AV.pantsColor, hat:AV.hat, mo:AV.mouth, no:AV.nose};
 const DR_LABEL={sk:i=>"โทน "+(i+1), hc:i=>["ดำ","น้ำตาล","ทอง","แดง","น้ำเงิน","ชมพู","ขาว","เขียว"][i], pc:i=>["น้ำเงิน","ดำ","กากี","แดง","ขาว","เขียว","ม่วง"][i]};
 let drAv=null, drCat="g", drMode="select";
-/* mode: "select" = ตอนสมัคร (เก็บไว้ในเครื่องจนกดเข้าร่วม)  "arena" = แก้ทีหลัง (บันทึกลงฐานข้อมูลทันที) */
+/* mode: "select" = ตอนสมัคร (เก็บไว้ในเครื่องจนกดเข้าร่วม)  "arena" = แก้ทีหลัง (บันทึกลงฐานข้อมูลทันที)  "g5" = หน้าสร้างตัวละครรุ่น 5 */
 function openDress(mode){
   drMode=mode;
   /* โหมดสนามเริ่มจากชุดที่เก็บไว้จริง ไม่ใช่ avOf() ที่แปะมงกุฎ/หมวกดวล/ดาบทับอยู่ ไม่งั้นกดบันทึกแล้วหมวกจริงหาย */
   if(mode==="select") drAv=Object.assign({},pickAv,{color:pickColor});
+  else if(mode==="g5") drAv=Object.assign({},G5C.av,{color:G5C.color});          // หน้าสร้างตัวละครรุ่น 5 (เก็บในหน้าจนกดสร้าง)
   else { const r=meR(), src=(r&&r.avatar)||{}; drAv=Object.assign({},DEF_AV); AV_KEYS.forEach(k=>{ if(Number.isInteger(src[k])) drAv[k]=src[k]; }); if(CROWN_HATS.has(drAv.hat)||PRIZE_HATS.has(drAv.hat)) drAv.hat=0; drAv.color=(r&&r.color)||COLORS[0]; }
   drCat="g"; drawDress(); $("dressModal").classList.add("on");
 }
@@ -2954,6 +3023,7 @@ $("drSave").onclick=async()=>{
   if(CROWN_HATS.has(drAv.hat)||PRIZE_HATS.has(drAv.hat)) drAv.hat=0;
   const av={}; AV_KEYS.forEach(k=>{ av[k]=drAv[k]; });
   if(drMode==="select"){ pickAv=av; pickColor=drAv.color; drawSelect(); $("dressModal").classList.remove("on"); return; }
+  if(drMode==="g5"){ G5C.av=av; G5C.color=drAv.color; drawG5Create(); $("dressModal").classList.remove("on"); return; }
   $("drSave").disabled=true;
   try{ await DB.updateAvatar(av, drAv.color); await refreshFresh(); $("dressModal").classList.remove("on"); toast("เปลี่ยนชุดแล้ว 👕"); }
   catch(err){ toast(err.message); }

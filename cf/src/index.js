@@ -4,13 +4,14 @@
    /api/login-options → หน้าเว็บถามว่าเปิด Google ไหม (ไม่ตั้ง client = OTP อย่างเดียว)
    /api/version       → เลขรุ่นข้อมูล (แทน Supabase realtime: หน้าเว็บ poll แล้วโหลดใหม่เมื่อเลขเปลี่ยน)
    /api/leaderboard   → กระดานที่คำนวณไว้แล้ว (แทน mv_leaderboard)
-   /api/profile       → สร้างตัวละครของคนที่ล็อกอิน
+   /api/profile       → GET ตัวละครของคนที่ล็อกอิน (null = ยังไม่สร้าง) · POST สร้างครั้งเดียว · src/profile.js
    /api/gen5/*        → บทเรียน / การบ้าน / ขั้นตัวละคร · src/gen5.js
    scheduled()        → Cron Trigger คำนวณกระดานใหม่ (แทน pg_cron)
    ============================================================ */
 import { createAuth, getUserId, handleOtpSend, handleSocialStart, authPathAllowed, googleOn } from "./auth.js";
 import { createGen5, HttpError, lbRefreshStmt, bumpStmt } from "./gen5.js";
 import { createSocial } from "./social.js";
+import { createProfile, getProfile } from "./profile.js";
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
@@ -23,28 +24,7 @@ async function body(request) {
   return b;
 }
 
-const chars = (s) => [...s].length;
-const NAME_BAD = /[<>"'`]/;
-
-async function createProfile(env, uid, b) {
-  if (!uid) throw new HttpError(401, "ต้องล็อกอินก่อน");
-  const name = String(b.name || "").trim(), handle = String(b.handle || "").trim();
-  const color = /^#[0-9a-fA-F]{6}$/.test(b.color || "") ? b.color : "#ff4d6d";
-  if (!name || chars(name) > 10 || NAME_BAD.test(name)) throw new HttpError(400, "ชื่อ 1–10 ตัวอักษร ห้ามมี < > ' \" `");
-  if (!/^@[A-Za-z0-9._-]{2,30}$/.test(handle)) throw new HttpError(400, "handle ต้องเป็น @ชื่อ 2–30 ตัว (A-Z 0-9 . _ -)");
-  const t = Date.now();
-  try {
-    await env.DB.batch([                                    // สร้างตัวละคร + ขึ้นกระดาน + bump เลขรุ่น ใน batch เดียว
-      env.DB.prepare("insert into profiles (id, name, handle, color, created_at) values (?1, ?2, ?3, ?4, ?5)").bind(uid, name, handle, color, t),
-      lbRefreshStmt(env.DB, uid, t),
-      bumpStmt(env.DB)
-    ]);
-  } catch (e) {
-    if (/UNIQUE/i.test(String(e.message))) throw new HttpError(409, "ชื่อหรือ handle นี้มีคนใช้แล้ว หรือสร้างตัวละครไปแล้ว");
-    throw e;
-  }
-  return { ok: true };
-}
+/* ตัวละคร: src/profile.js (ตรวจข้อมูล + สร้างครั้งเดียว + อ่านของตัวเอง) */
 
 async function route(request, env) {
   const url = new URL(request.url);
@@ -101,6 +81,7 @@ async function route(request, env) {
   const g = createGen5(env.DB);
   let m;
 
+  if (path === "/api/profile" && method === "GET") return json(await getProfile(env, uid), 200, { "cache-control": "no-store" });
   if (path === "/api/profile" && method === "POST") return json(await createProfile(env, uid, await body(request)));
   if (path === "/api/gen5/me" && method === "GET") {
     if (!uid) throw new HttpError(401, "ต้องล็อกอินก่อน");
@@ -156,7 +137,7 @@ export default {
     try {
       return await route(request, env);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError) return json(e.code ? { error: e.message, code: e.code } : { error: e.message }, e.status);
       console.error(e);
       return json({ error: "เซิร์ฟเวอร์ผิดพลาด" }, 500);
     }

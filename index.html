@@ -801,6 +801,7 @@
   .g5Row.g5-clear{border-color:#5ef08c} .g5Row.g5-lock{opacity:.55} .g5Row.g5-rej{border-color:#ff4d6d}
   .g5T{display:flex; flex-direction:column; gap:2px; min-width:0} .g5T small{opacity:.8}
   .g5B{display:flex; flex-wrap:wrap; gap:6px} .g5B .btn{min-height:36px}
+  .g5Body .btn:not(.gold):not(.go){background:linear-gradient(180deg,#2a2468,#1a1444 60%,#130f33); border-color:#5a51b8 #0a0722 #0a0722 #5a51b8; color:#dcd6ff}   /* ปุ่มรองในการ์ดรุ่น 5 = สีเดียวกับ .btn.sm (เดิมพื้นขาวอ่านไม่ออก) */
   .g5Form{display:flex; flex-direction:column; gap:6px} .g5Form[hidden]{display:none}
   .g5Form input,.g5Form textarea{width:100%; box-sizing:border-box; font:inherit; padding:8px; background:#0b0316; color:inherit; border:2px solid var(--line)}
   .g5Login input{width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:10px; background:#0b0316; color:inherit; border:2px solid var(--line)}
@@ -808,6 +809,13 @@
   .g5G{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:#fff; color:#4285f4; font-weight:900; font-family:Arial,sans-serif}
   .g5Link{background:none; border:0; padding:6px 0; color:inherit; opacity:.85; text-decoration:underline; font:inherit; font-size:13px; cursor:pointer; text-align:left}
   .g5Lbl{font-size:13px; opacity:.85} .g5Msg{margin:0; padding:8px; border:2px solid #ffb703; background:#1a0f00}
+  .g5Create{width:min(520px,100%)} .g5Create .body{display:flex; flex-direction:column; gap:10px}
+  .g5Create input{width:100%; box-sizing:border-box; font:inherit; font-size:18px; padding:12px}
+  .g5cPreview{justify-content:center; margin:4px 0} .g5cLabel{font-size:18px; text-shadow:0 2px 0 #000; word-break:break-all}
+  .g5cMsg{margin:0; padding:8px; border:2px solid #ff4d6d; background:#2a0610} .g5cMsg[hidden]{display:none}
+  .g5cDress{width:100%; padding:12px} .g5cGo{width:100%; min-height:54px; font-size:18px} .g5cLater{text-align:center}
+  .g5Hero{display:flex; align-items:center; gap:10px; padding:6px 8px; border:2px solid var(--line); background:#0b0316} .g5Hero b{font-size:16px}
+  @media (max-width:420px){ .midScreen{padding:14px 10px} .g5Create .lede{font-size:14px} }
   .lvXp{font-family:var(--f-px); font-size:11px; color:var(--dim)}
   .lvMini{font-style:normal; font-family:var(--f-px); font-size:10px; color:var(--dim); margin-left:4px; font-weight:400}
   .qList{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
@@ -1581,6 +1589,28 @@
       <div class="swatches" id="swatches"></div>
       <button class="btn sm" id="dressBtn" style="margin-top:16px;width:100%;padding:12px">👕 ห้องแต่งตัว — เพศ · ผิว · ผม · แว่น · เสื้อ · กางเกง · หมวก · หน้า</button>
       <button class="btn go" id="joinBtn" style="margin-top:14px">▶ เข้าร่วม BOOTCAMP</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GEN5: สร้างตัวละครรุ่น 5 (ล็อกอินรุ่น 5 แล้วแต่ยังไม่มีตัวละครบน D1) ============ -->
+<section id="scG5Create" class="screen midScreen">
+  <div class="card bevel g5Create">
+    <div class="titlebar"><h2>สร้างตัวละครรุ่น 5</h2><span>ทำครั้งเดียว</span></div>
+    <div class="body">
+      <p class="lede">ตั้งชื่อ เลือกสีชุด แต่งตัว แล้วกด "สร้างตัวละคร" ตัวละครนี้จะเรียนบทเรียนและเลื่อนขั้นไปกับคุณตลอดรุ่น</p>
+      <div class="preview g5cPreview">
+        <div id="g5cPreview"></div>
+        <div class="px g5cLabel" id="g5cLabel">ชื่อของคุณ</div>
+      </div>
+      <label for="g5cName">ชื่อตัวละคร (ไม่เกิน 10 ตัวอักษร)</label>
+      <input id="g5cName" maxlength="10" autocomplete="nickname" enterkeyhint="done" placeholder="เช่น มะม่วง">
+      <p class="g5cMsg" id="g5cMsg" role="alert" hidden></p>
+      <label>สีชุด</label>
+      <div class="swatches" id="g5cSwatches"></div>
+      <button class="btn sm g5cDress" id="g5cDress" type="button">👕 แต่งตัว — เพศ · ผิว · ผม · แว่น · เสื้อ · กางเกง · หมวก · หน้า</button>
+      <button class="btn go g5cGo" id="g5cGo" type="button">▶ สร้างตัวละคร</button>
+      <button class="g5Link g5cLater" id="g5cLater" type="button">ไว้ทีหลัง กลับหน้าเกม</button>
     </div>
   </div>
 </section>

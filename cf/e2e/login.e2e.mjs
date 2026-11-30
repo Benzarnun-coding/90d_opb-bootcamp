@@ -2,7 +2,8 @@
 // Chrome E2E: เข้าสู่ระบบรุ่น 5 ทั้งสองทาง บนหน้าเกมจริง (index.html + app.js) — local เท่านั้น
 //   ทาง A  Login with Google : กดปุ่ม Google → หน้า Google (ปลอม, ดักด้วย CDP Fetch) → callback ของ Worker → กลับหน้าเกมพร้อม session
 //   ทาง B  OTP สำรอง         : กดลิงก์ "รับรหัสทางอีเมล" → กรอกอีเมล → รหัสจาก dev_outbox (ไม่ส่งเมลจริง) → เข้าสู่ระบบ
-//   แล้วเรียนบท + ส่งการบ้าน → เลื่อนขั้น (Worker จริงใน Miniflare + D1 ในหน่วยความจำ)
+//   ล็อกอินแล้วยังไม่มีตัวละคร → หน้าสร้างตัวละครรุ่น 5 (กดจริง) → หน้าเกมเห็นตัวละคร → รีโหลดแล้วยังอยู่
+//   แล้วเรียนบท + ส่งการบ้าน → เลื่อนขั้น · จอมือถือ 390×844 · ภาพหน้าจอ (ข้อมูลทดสอบเท่านั้น) (Worker จริงใน Miniflare + D1 ในหน่วยความจำ)
 // ไม่ต่อ Google / Supabase / Cloudflare จริง: Chrome บล็อก *supabase.co* · Worker ออกเน็ตได้แค่ Google ปลอม
 // ใช้: npm run e2e  (หรือ npm run e2e -- "<chrome.exe>" <โฟลเดอร์โปรไฟล์ทิ้งได้> [โฟลเดอร์ภาพ])
 //      ไม่ใส่ = Chrome ที่ตำแหน่งปกติของ Windows + โปรไฟล์ชั่วคราวใน temp · ผลไม่ผ่านข้อใด = exit 1
@@ -98,11 +99,12 @@ const card = () => ev(`(()=>{ const c=document.getElementById('gen5Card'); retur
   buttons:[...c.querySelectorAll('button[data-g5]')].map(b=>b.dataset.g5), step:(c.querySelector('.g5Login')||{dataset:{}}).dataset.step||null,
   msg:(c.querySelector('.g5Msg')||{}).textContent||null, rows:[...c.querySelectorAll('.g5Row small')].map(s=>s.textContent) }; })()`);
 /* กดแบบคนจริง: เมาส์ลงที่กลางปุ่ม · ถ้ามีอะไรบังปุ่ม (popup ฯลฯ) = ล้ม (ไม่ใช้ element click ที่ทะลุสิ่งที่บัง) */
-async function tap(sel) {
+async function tap(sel, tries = 0) {
   const pt = await ev(`(()=>{ const b=document.querySelector(${JSON.stringify(sel)}); if(!b) return {miss:true}; b.scrollIntoView({block:'center'});
     const r=b.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2, t=document.elementFromPoint(x,y);
     return { x, y, hit: !!(t && (t===b || b.contains(t))), top: t && (t.id||String(t.className)||t.tagName) }; })()`);
   if (pt.miss) throw new Error("ไม่พบ " + sel);
+  if (!pt.hit && /toast/.test(pt.top || "") && tries < 20) { await sleep(250); return tap(sel, tries + 1); }   // toast ชั่วคราว = รอให้หายเหมือนคน
   if (!pt.hit) throw new Error("ปุ่มถูกบัง " + sel + " โดย " + pt.top);
   for (const type of ["mouseMoved", "mousePressed", "mouseReleased"])
     await send("Input.dispatchMouseEvent", { type, x: pt.x, y: pt.y, button: "left", clickCount: type === "mouseMoved" ? 0 : 1 });
@@ -123,6 +125,14 @@ async function closePopups() {
     else throw new Error("popup ที่ไม่รู้จัก: " + open.join(","));
     await sleep(600);
   }
+}
+/* ภาพเต็มจอมือถือ (ไม่ตัดเฉพาะการ์ด) */
+async function screen(name, scrollSel) {
+  if (!shots) return;
+  if (scrollSel) await ev(`(()=>{ const e=document.querySelector(${JSON.stringify(scrollSel)}); if(e) e.scrollIntoView({block:'start'}); })()`);
+  await sleep(300);
+  const r = await send("Page.captureScreenshot", { format: "png" });
+  await mkdir(shots, { recursive: true }); await writeFile(join(shots, name + ".png"), Buffer.from(r.result.data, "base64"));
 }
 async function shot(name) {
   if (!shots) return;
@@ -149,8 +159,41 @@ async function playLesson(uidExpr) {
   await until(`/ขั้น 2/.test((document.querySelector('#gen5Card h2')||{}).textContent||'')`);
   return { user: sess.user.email, after: await card() };
 }
-/* ตัวละครรุ่น 5 บน D1 (หน้าสร้างตัวละครรุ่น 5 ยังไม่มี → เรียก API เดียวกับที่หน้านั้นจะเรียก) */
-const makeD1Profile = (name) => ev(`fetch('/api/profile',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({name:${JSON.stringify(name)},handle:'@${name.toLowerCase()}_e2e'})}).then(r=>r.status)`);
+/* หน้าสร้างตัวละครรุ่น 5 (กดจริง) · opts.dress = ห้องแต่งตัว: เพศหญิง + ผมหางม้า · opts.color = index สีชุด */
+const onScreen = () => ev("[...document.querySelectorAll('.screen.on')].map(s=>s.id).join(',')");
+const heroOf = () => ev("(()=>{ const h=document.querySelector('#gen5Card .g5Hero'); return h ? { name:h.querySelector('b').textContent, sprite: h.querySelectorAll('*').length > 3 } : null; })()");
+async function createCharacter(name, opts = {}) {
+  const r = {};
+  r.redirected = await until("document.getElementById('scG5Create').classList.contains('on')", 10000);
+  await closePopups();
+  r.screen = await onScreen();
+  if (opts.shotName) await screen(opts.shotName);
+  if (opts.tryEmpty) {
+    await tap("#g5cGo"); await until("!document.getElementById('g5cMsg').hidden");
+    r.emptyMsg = await ev("document.getElementById('g5cMsg').textContent");
+    r.stillOnCreate = await ev("document.getElementById('scG5Create').classList.contains('on')");
+  }
+  await typeInto("#g5cName", name);
+  if (opts.color != null) await tap("#g5cSwatches .sw:nth-child(" + (opts.color + 1) + ")");
+  if (opts.dress) {
+    await tap("#g5cDress"); await until("document.getElementById('dressModal').classList.contains('on')");
+    await tap('#drOpts .drOpt[data-i="1"]');
+    await tap('#drTabs .drTab[data-k="hr"]'); await tap('#drOpts .drOpt[data-i="5"]');
+    await tap("#drSave"); await until("!document.getElementById('dressModal').classList.contains('on')");
+  }
+  if (opts.shotFilled) await screen(opts.shotFilled);
+  await tap("#g5cGo");
+  if (opts.expectTaken) {
+    await until("!document.getElementById('g5cMsg').hidden", 8000);
+    r.takenMsg = await ev("document.getElementById('g5cMsg').textContent");
+    await typeInto("#g5cName", opts.expectTaken); await tap("#g5cGo");
+  }
+  r.backToGame = await until("document.getElementById('scArena').classList.contains('on') && !!document.querySelector('#gen5Card .g5Hero')", 10000);
+  await sleep(400); await closePopups();
+  r.hero = await heroOf();
+  r.db = await ev("fetch('/api/profile',{credentials:'include'}).then(r=>r.json()).then(j=>j.profile && {name:j.profile.name,color:j.profile.color,g:j.profile.avatar.g,hr:j.profile.avatar.hr})");
+  return r;
+}
 
 const out = { A_google: {}, B_otp: {}, C_outsider: {} };
 try {
@@ -158,6 +201,7 @@ try {
   await send("Runtime.enable"); await send("Page.enable"); await send("Network.enable");
   await send("Network.setBlockedURLs", { urls: ["*supabase.co*"] });
   await send("Network.setCacheDisabled", { cacheDisabled: true });
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send("Fetch.enable", { patterns: [{ urlPattern: "https://accounts.google.com/*", requestStage: "Request" }] });
   const PAGE = BASE + "/?demo&gen5=live";
 
@@ -175,8 +219,12 @@ try {
   out.A_google.navigations = [...nav];
   out.A_google.landedOn = await ev("location.pathname+location.search");
   out.A_google.afterLogin = await card();
-  out.A_google.profile = await makeD1Profile("GOOG");
-  await ev("gen5Load(true)"); await sleep(500);
+  out.A_google.create = await createCharacter("มะม่วง", { tryEmpty: true, color: 6, dress: true, shotName: "M1-create-empty", shotFilled: "M2-create-filled" });
+  await screen("M3-game-after-create", "#gen5Card");
+  await send("Page.reload", { ignoreCache: true }); await sleep(2500); await closePopups();
+  await until("!!document.querySelector('#gen5Card .g5Hero')", 10000);
+  out.A_google.afterReload = { screen: await onScreen(), hero: await heroOf() };
+  await screen("M4-game-after-reload", "#gen5Card");
   out.A_google.play = await playLesson();
   await shot("A2-after-lesson");
   out.A_google.cookieMaxAgeDays = await (async () => { const c = (await send("Network.getCookies", { urls: [BASE] })).result.cookies.find((x) => /session_token/.test(x.name));
@@ -185,7 +233,7 @@ try {
   // ล็อกอินอยู่แล้ว แต่กลับมาด้วย ?login=fail (ลองบัญชี Google ผิด) → ยังเห็นบทเรียน ไม่ติดการ์ดเข้าสู่ระบบ
   await send("Page.navigate", { url: PAGE + "&login=fail&error=NOT_ON_ALLOWLIST" }); await sleep(2500); await closePopups();
   await until(`!!document.querySelector('#gen5Card .g5Row')`, 8000);
-  out.A_google.failReturnWhileLoggedIn = { card: await card(), url: await ev("location.pathname+location.search") };
+  out.A_google.failReturnWhileLoggedIn = { card: await card(), url: await ev("location.pathname+location.search"), screen: await onScreen() };
 
   // ---------- ทาง B: OTP สำรอง (โปรไฟล์สะอาด: ล้าง cookie + localStorage) ----------
   await send("Network.clearBrowserCookies");
@@ -210,8 +258,7 @@ try {
   await typeInto('#g5Otp', otp); await tap('#gen5Card [data-g5=otpVerify]');
   await until(`!document.querySelector('#gen5Card .g5Login')`, 10000); await sleep(400);
   out.B_otp.afterLogin = await card();
-  out.B_otp.profile = await makeD1Profile("OTPP");
-  await ev("gen5Load(true)"); await sleep(500);
+  out.B_otp.create = await createCharacter("มะม่วง", { expectTaken: "ส้มโอ" });
   out.B_otp.play = await playLesson();
   await shot("B2-after-lesson");
 
@@ -252,7 +299,14 @@ const checks = {
   "B: รหัสผิด = ข้อความบอก": /รหัสไม่ถูก/.test(B.wrongCodeMsg || ""),
   "B: เข้าแล้ว เรียน+การบ้าน → ขั้น 2": B.afterLogin?.step === null && /ขั้น 2/.test(B.play?.after?.h2 || ""),
   "C: นอกรายชื่อ = กลับการ์ดเข้าสู่ระบบพร้อมข้อความ ไม่มี session": /ไม่อยู่ในรายชื่อ/.test(Cx.card?.msg || "") && Cx.sessionCookie === false && Cx.landedOn === "/?demo&gen5=live",
-  "Worker ไม่ออกเน็ตที่อื่น": out.workerOutboundBlocked.length === 0
+  "Worker ไม่ออกเน็ตที่อื่น": out.workerOutboundBlocked.length === 0,
+  "สร้าง1: ล็อกอินแล้วยังไม่มีตัวละคร → ถูกพาไปหน้าสร้างตัวละคร": A.create?.redirected === true && /scG5Create/.test(A.create?.screen || ""),
+  "สร้าง2: ชื่อว่าง กดสร้าง = ข้อความ และยังอยู่หน้าสร้าง": /ใส่ชื่อ/.test(A.create?.emptyMsg || "") && A.create?.stillOnCreate === true,
+  "สร้าง3: กดสร้าง → กลับหน้าเกม เห็นตัวละคร (ชื่อ + ตัว) ในการ์ด": A.create?.backToGame === true && A.create?.hero?.name === "มะม่วง" && A.create?.hero?.sprite === true,
+  "สร้าง4: บันทึกลง D1 ตรงที่เลือก (สีชุด + เพศหญิง + ผมหางม้า)": A.create?.db?.name === "มะม่วง" && A.create?.db?.color === "#b06bff" && A.create?.db?.g === 1 && A.create?.db?.hr === 5,
+  "สร้าง5: รีโหลดแล้วตัวละครยังอยู่ ไม่ถูกพากลับหน้าสร้าง": A.afterReload?.hero?.name === "มะม่วง" && !/scG5Create/.test(A.afterReload?.screen || ""),
+  "สร้าง6: ทาง OTP ก็ถูกพามาสร้าง · ชื่อซ้ำ = บอกให้เปลี่ยน · เปลี่ยนแล้วสร้างได้": B.create?.redirected === true && /มีคนใช้แล้ว/.test(B.create?.takenMsg || "") && B.create?.hero?.name === "ส้มโอ",
+  "สร้าง7: มีตัวละครแล้ว (กลับมาด้วย login=fail) ไม่ถูกพาไปหน้าสร้าง": !/scG5Create/.test(A.failReturnWhileLoggedIn?.screen || "x")
 };
 out.checks = checks;
 const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);

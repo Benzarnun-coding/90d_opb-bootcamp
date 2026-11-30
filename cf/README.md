@@ -98,7 +98,6 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - เทส: `test/google.test.mjs`, `test/login-ui.test.mjs` ใช้ Google ปลอม `test/google-mock.mjs` (token endpoint ตรวจ client secret + PKCE S256 + redirect_uri · id_token เซ็น RS256 ด้วยกุญแจทดสอบ) · Worker ออกเน็ตไม่ได้นอกจาก Google ปลอม
 - Chrome E2E: `npm run e2e` (Chrome ตำแหน่งปกติ + โปรไฟล์ชั่วคราว · หรือ `node e2e/login.e2e.mjs <chrome> [โปรไฟล์] [โฟลเดอร์ภาพ]`) ตรวจ 14 ข้อ ไม่ผ่าน = exit 1 · กดด้วยเมาส์/คีย์บอร์ดจริง → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
 - `?gen5=live` = การ์ดรุ่น 5 ใช้ Worker จริงแม้หน้ารุ่น 4 เป็นโหมด DEMO (ไว้ทดสอบ)
-- ยังไม่มีหน้าสร้างตัวละครรุ่น 5 บน D1 (`POST /api/profile`) — E2E เรียก API ตรง · ต้องทำก่อนเปิดจริง
 
 ### สิ่งที่เบ๊นต้องทำเอง (เมื่อจะขึ้นจริง · ฟรี 0 บาท)
 1. Google Cloud Console → APIs & Services → **OAuth consent screen**: User type **External** · scopes แค่ `openid`, `email`, `profile` (ไม่ต้องขอ verification) · กด **Publish app** ให้เป็น In production (ไม่งั้นเข้าได้เฉพาะ test users ≤100 คน)
@@ -115,3 +114,13 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - body ของ `sign-in/social` รับแค่ provider / callbackURL / errorCallbackURL / newUserCallbackURL (กันขอ scope เพิ่ม) · token ของ Google ในฐานเข้ารหัส (`encryptOAuthTokens`)
 - หน้าเว็บ: กด Back จาก Google แล้วปุ่มไม่ค้าง · ล็อกอินอยู่แล้วแต่กลับมาด้วย `?login=fail` = ยังเห็นบทเรียน · ข้อความ 429/503/ไม่อยู่ในรายชื่อ แยกให้ถูกทาง
 - ที่ทดสอบในเครื่องไม่ได้ (ต้องมี OAuth client จริง): redirect URI ที่ลงทะเบียน · วิธียืนยัน client ที่ token endpoint จริงรับ · cookie state รอดรอบไป Google บน https · email_verified ของบัญชีที่ไม่ใช่ Gmail · สถานะ consent screen ต้อง Publish
+
+## หน้าสร้างตัวละครรุ่น 5 (`#scG5Create` · src/profile.js)
+- ล็อกอินรุ่น 5 แล้ว (Google หรือ OTP) แต่ยังไม่มีแถวใน `profiles` → หน้าเกมพาไปหน้า "สร้างตัวละครรุ่น 5" เอง · มีตัวละครแล้ว = ข้ามไปหน้าเกมเลย
+- หน้าเดียว ปุ่มหลักเดียว "▶ สร้างตัวละคร" · ชื่อ (≤10 ตัว) · สีชุด 8 สี · ห้องแต่งตัวเดิมของรุ่น 4 (`openDress("g5")`) · ลิงก์เล็ก "ไว้ทีหลัง" (การ์ดบทเรียนจะมีปุ่มพากลับมา)
+- `GET /api/profile` → `{ profile | null }` · `POST /api/profile` (API เดิม ต่อเพิ่ม): รับ `avatar` + ตรวจกับตัวเลือกรุ่น 4 · `handle` ไม่ใส่ = ระบบตั้งจาก user id · สีชุดต้องเป็นสีในเกม · ของที่ต้องปลดล็อก/มงกุฎ/หมวกดวล = 400
+- สร้างครั้งเดียว: insert แบบมีเงื่อนไข → กดซ้ำ/สองแท็บ = 409 `ALREADY_CREATED` ตัวละครเดียว · ชื่อชน (ไม่สนตัวพิมพ์) = 409 `NAME_TAKEN` · ชื่อว่าง = 400 `NAME_EMPTY`
+- error ของ API มี `code` ให้หน้าเว็บแยกข้อความได้
+- การ์ดบทเรียนโชว์ตัวละคร (ตัว + ชื่อ) ด้านบน
+- เทส `test/profile.test.mjs` (เทียบตัวเลือกกับ app.js ด้วย ถ้าแก้ห้องแต่งตัวรุ่น 4 แล้วลืมแก้ Worker เทสจะล้ม) · E2E สร้างผ่านหน้าจริงทั้งทาง Google และ OTP + รีโหลด
+- ข้อจำกัดตอนนี้: การ์ดรุ่น 5 ยังอยู่ในหน้าเกมรุ่น 4 (ต้องมีผู้เล่นรุ่น 4 ก่อนการ์ดถึงโผล่ · E2E ใช้โหมด DEMO) · ยังไม่มีปุ่มแก้ชื่อ/ชุดของตัวละครรุ่น 5 หลังสร้าง
