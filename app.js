@@ -2197,7 +2197,7 @@ async function gen5Login(act){
    มีตัวละครแล้ว = ไม่เข้าหน้านี้ */
 const G5C = { name:"", color:COLORS[0], av:Object.assign({},DEF_AV), busy:false };
 function gen5OpenCreate(){
-  if(G5S.profile) return;                                            // มีตัวละครแล้ว = ไม่เข้าหน้านี้
+  if(G5S.profile || G5S.login) return;                               // มีตัวละครแล้ว / ยังไม่ได้ล็อกอิน (การ์ดเข้าสู่ระบบ) = ไม่เข้าหน้านี้
   if($("scG5Create").classList.contains("on")) return;              // เปิดอยู่แล้ว = ไม่ล้างค่าที่กรอกค้าง
   if(!$("scArena").classList.contains("on")) return;                // พามาเฉพาะจากหน้าเกม (ไม่แย่งหน้าอื่นที่ผู้ใช้ทำอยู่)
   drawG5Create(); show("scG5Create");
@@ -2239,7 +2239,7 @@ $("g5cGo").onclick=async()=>{
     if(e.code==="ALREADY_CREATED"){ G5S.needCreate=false; show("scArena"); showPage("pgRace"); await gen5Load(true); return; }
     g5cMsg(e.status===401 ? "หลุดจากระบบ ล็อกอินใหม่ที่หน้าเกม" : (e.message||"สร้างไม่สำเร็จ ลองใหม่"));
     drawG5Create();
-    if(e.status===401){ G5S.login={ google:null, step:"choose" }; show("scArena"); showPage("pgRace"); renderGen5(true); }
+    if(e.status===401){ G5S.needCreate=false; G5S.profile=null; G5S.login={ google:null, step:"choose" }; show("scArena"); showPage("pgRace"); renderGen5(true); }
   }
 };
 

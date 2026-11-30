@@ -98,3 +98,10 @@ test("API: ส่งงานได้ week_no ตามตัดพุธ 20:30
     assert.deepEqual([bkkParts(row.end_at).dow, bkkParts(row.end_at).hm], [3, "20:30"]);
   } finally { await h.dispose(); }
 });
+
+test("[justice10 N3] วันเริ่มรุ่นเพี้ยน: ทั้งวันของรุ่น (dayIndexOf) และสัปดาห์ = ยังไม่เริ่ม (ไม่ใช่สัปดาห์ 1 ตลอดไป)", async () => {
+  const { dayIndexOf } = await import("../src/social.js");
+  assert.equal(dayIndexOf(Date.now(), "2026-02-30"), 0);
+  assert.equal(dayIndexOf(Date.now(), ""), 0);
+  assert.ok(dayIndexOf(Date.now(), "2026-01-01") > 1);
+});

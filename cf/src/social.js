@@ -5,7 +5,7 @@
    หลักเดียวกับ gen5.js: ทุกเงื่อนไขที่กันโกง/กันซ้ำอยู่ใน "คำสั่ง SQL เดียวที่เช็กแล้วเขียน"
    (INSERT…SELECT…WHERE / UPDATE…WHERE) แล้วดู meta.changes · ไม่มีช่องว่างระหว่างอ่านกับเขียน
    ============================================================ */
-import { HttpError, lbRefreshStmt, bumpStmt, bkkDate } from "./gen5.js";
+import { HttpError, lbRefreshStmt, bumpStmt, bkkDate, validDate } from "./gen5.js";
 import { weekAt, weekEndAt } from "./week.js";
 
 const chars = (s) => [...s].length;
@@ -37,7 +37,7 @@ export function platformOf(u) {
 
 /* ---------- วันของรุ่น (เวลาไทย ตัดรอบวัน cutoff_hour) · สัปดาห์ = ตัดพุธ 20:30 (src/week.js) ---------- */
 export function dayIndexOf(nowMs, startDate, cutoffHour = 4) {
-  if (!startDate) return 0;
+  if (!validDate(startDate)) return 0;                     // วันที่เพี้ยน (2026-02-30) = ยังไม่เริ่ม ตรงกับ weekAt
   const d = (Date.parse(bkkDate(nowMs - cutoffHour * 3600e3)) - Date.parse(startDate)) / 86400e3;
   return Number.isFinite(d) ? d + 1 : 0;
 }
