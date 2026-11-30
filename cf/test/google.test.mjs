@@ -27,7 +27,7 @@ async function googleLogin(who, { callbackURL = "/?gen5=live", errorCallbackURL 
   const r = await h.mf.dispatchFetch(cb.href, { headers: { cookie: merge(pre), "cf-connecting-ip": addr }, redirect: "manual" });
   await r.text();
   const cookie = merge(pre, cookiesOf(r));
-  return { status: r.status, location: r.headers.get("location"), cookie, params, setCookie: r.headers.getSetCookie() };
+  return { status: r.status, location: r.headers.get("location"), cookie, params, setCookie: r.headers.getSetCookie(), replay: { url: cb.href, cookie: merge(pre), ip: addr } };
 }
 const me = (cookie) => h.call("GET", "/api/gen5/me", { cookie });
 const userByEmail = (e) => h.db.prepare(`select id from "user" where email = ?1`).bind(e).first();
@@ -109,7 +109,8 @@ test("เคยเข้าด้วย OTP แล้วมาใช้ Google �
 
 test("ถอดชื่อออกจากรายชื่อแล้ว: Google เข้าไม่ได้ และ OTP ก็ไม่ได้ (ด่าน session ของทั้งสองทาง)", async () => {
   await h.allow("leaver@example.test");
-  assert.match((await googleLogin({ email: "leaver@example.test" })).cookie, /session_token=/);
+  const first = await googleLogin({ email: "leaver@example.test" });
+  assert.equal((await me(first.cookie)).status, 200);
   // ขอ OTP ไว้ก่อนถอดชื่อ → ถอดชื่อ → เอา OTP มากรอกก็ไม่ได้ session
   const addr = ip();
   assert.equal((await h.call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email: "leaver@example.test", type: "sign-in" }, headers: { "cf-connecting-ip": addr } })).status, 200);
@@ -118,18 +119,41 @@ test("ถอดชื่อออกจากรายชื่อแล้ว: 
   const again = await googleLogin({ email: "leaver@example.test" });
   assert.equal(new URL(again.location, BASE).searchParams.get("login"), "fail");
   assert.doesNotMatch(again.cookie, /session_token=/);
+  assert.equal((await me(first.cookie)).status, 401, "[justice7 S1] session เดิมใช้ไม่ได้ทันทีหลังถอดชื่อ");
   const s = await h.call("POST", "/api/auth/sign-in/email-otp", { body: { email: "leaver@example.test", otp }, headers: { "cf-connecting-ip": addr } });
   assert.notEqual(s.status, 200);
   assert.ok(!cookiesOf(s.res).some((c) => /session_token=./.test(c)));
 });
 
-test("callback ปลอม state / code ซ้ำ → ไม่ได้ session", async () => {
+test("callback ปลอม state → ไม่ได้ session และกลับหน้าเกม (ไม่ใช่หน้า JSON 404) · ส่ง callback เดิมซ้ำ (replay) → ไม่ได้ session ใหม่", async () => {
   await h.allow("state@example.test");
   const bad = await googleLogin({ email: "state@example.test" }, { tamper: (u) => u.searchParams.set("state", "forged-state") });
   assert.doesNotMatch(bad.cookie, /session_token=/);
-  // ใช้ code เดิมซ้ำ (replay) ไม่ได้: Google ปลอมปฏิเสธ code ที่ใช้แล้ว และ state ถูกใช้ไปแล้ว
+  const loc = new URL(bad.location, BASE);
+  assert.equal(loc.origin + loc.pathname, BASE + "/", "[justice7 S2] ไปหน้าเกม ไม่ใช่ /api/auth/error");
+  assert.equal(loc.searchParams.get("login"), "fail");
+  assert.ok(loc.searchParams.get("error"));
   const ok = await googleLogin({ email: "state@example.test" });
   assert.match(ok.cookie, /session_token=/);
+  const before = (await h.db.prepare("select count(*) n from session").first()).n;
+  const r = await h.mf.dispatchFetch(ok.replay.url, { headers: { cookie: ok.replay.cookie, "cf-connecting-ip": ok.replay.ip }, redirect: "manual" });
+  await r.text();
+  assert.ok(!r.headers.getSetCookie().some((c) => /session_token=[^;]+/.test(c) && !/Max-Age=0/i.test(c)), "replay ไม่ได้ cookie session");
+  assert.equal((await h.db.prepare("select count(*) n from session").first()).n, before);
+  assert.equal(new URL(r.headers.get("location"), BASE).searchParams.get("login"), "fail");
+});
+
+test("[justice7 S3] ทั้งห้องใช้ IP เดียวกัน กด Google พร้อมกัน 40 คน ไม่โดน 429", async () => {
+  const codes = [];
+  for (let i = 0; i < 40; i++) codes.push((await h.call("POST", "/api/auth/sign-in/social", { body: { provider: "google", callbackURL: "/" }, headers: { "cf-connecting-ip": "10.55.55.55" } })).status);
+  assert.deepEqual([...new Set(codes)], [200]);
+});
+
+test("token ของ Google ในฐานถูกเข้ารหัส (ไม่เก็บ access token ตัวจริง) · ไม่ต้องดึงกุญแจ certs", async () => {
+  const rows = (await h.db.prepare("select accessToken from account where providerId = 'google'").all()).results;
+  assert.ok(rows.length > 0);
+  for (const r of rows) assert.ok(!String(r.accessToken || "").startsWith("mock-access-"));
+  assert.equal(g.log.certs, 0, "ใช้ id_token จาก token endpoint ตรง ๆ ไม่ได้ตรวจลายเซ็นด้วย certs (แบบเดียวกับ Better Auth ค่าเริ่มต้น)");
 });
 
 test("เริ่ม Google: รับเฉพาะ provider google + callback ต้องเป็น path ในเว็บเดียวกัน (กัน open redirect / idToken ตรง)", async () => {
@@ -141,7 +165,10 @@ test("เริ่ม Google: รับเฉพาะ provider google + callbac
     { provider: "google", callbackURL: "/\\evil.example" },
     { provider: "google", callbackURL: "/", errorCallbackURL: "https://evil.example/" },
     { provider: "google", callbackURL: "/", newUserCallbackURL: "//evil.example" },
-    { provider: "google", idToken: { token: "x" } }
+    { provider: "google", idToken: { token: "x" } },
+    { provider: "google", callbackURL: "/", scopes: ["https://www.googleapis.com/auth/drive"] },
+    { provider: "google", callbackURL: "/", loginHint: "x@y.z" },
+    { provider: "google", callbackURL: "/", requestSignUp: true }
   ]) assert.equal((await post(body)).status, 400, JSON.stringify(body));
   const get = await h.call("GET", "/api/auth/sign-in/social");
   assert.equal(get.status, 404);

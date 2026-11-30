@@ -97,7 +97,7 @@ async function route(request, env) {
     if (!/^application\/json\b/i.test(request.headers.get("content-type") || "")) throw new HttpError(415, "ต้องส่งเป็น JSON");
   }
   const auth = createAuth(env, request);
-  const uid = await getUserId(auth, request);
+  const uid = await getUserId(auth, request, env);
   const g = createGen5(env.DB);
   let m;
 

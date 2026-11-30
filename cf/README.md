@@ -96,7 +96,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 - เส้นที่เพิ่ม: `POST /api/auth/sign-in/social` (รับเฉพาะ provider google · callbackURL/errorCallbackURL ต้องเป็น path ในเว็บเดียวกัน · ไม่รับ idToken ตรง) และ `GET /api/auth/callback/google`
 - ด่าน: อีเมล Google ต้อง `email_verified=true` · ต้องอยู่ใน `auth_allowlist` (ตอนสร้างบัญชี และ **ทุกครั้งที่ออก session** ทั้ง Google และ OTP → ถอดชื่อแล้วเข้าใหม่ไม่ได้ทั้งสองทาง) · บัญชี OTP เดิมกับ Google อีเมลเดียวกัน = ตัวละครเดิม
 - เทส: `test/google.test.mjs`, `test/login-ui.test.mjs` ใช้ Google ปลอม `test/google-mock.mjs` (token endpoint ตรวจ client secret + PKCE S256 + redirect_uri · id_token เซ็น RS256 ด้วยกุญแจทดสอบ) · Worker ออกเน็ตไม่ได้นอกจาก Google ปลอม
-- Chrome E2E: `npm run build && node e2e/login.e2e.mjs "<chrome.exe>" <โฟลเดอร์โปรไฟล์ทิ้งได้> [โฟลเดอร์ภาพ]` → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
+- Chrome E2E: `npm run e2e` (Chrome ตำแหน่งปกติ + โปรไฟล์ชั่วคราว · หรือ `node e2e/login.e2e.mjs <chrome> [โปรไฟล์] [โฟลเดอร์ภาพ]`) ตรวจ 14 ข้อ ไม่ผ่าน = exit 1 · กดด้วยเมาส์/คีย์บอร์ดจริง → หน้าเกมจริงที่ http://localhost:8787/?demo&gen5=live · หน้า Google ปลอมด้วย CDP · ทาง A Google · ทาง B OTP (รหัสจาก dev_outbox) · ทาง C บัญชีนอกรายชื่อ
 - `?gen5=live` = การ์ดรุ่น 5 ใช้ Worker จริงแม้หน้ารุ่น 4 เป็นโหมด DEMO (ไว้ทดสอบ)
 - ยังไม่มีหน้าสร้างตัวละครรุ่น 5 บน D1 (`POST /api/profile`) — E2E เรียก API ตรง · ต้องทำก่อนเปิดจริง
 
@@ -107,3 +107,11 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
    - Authorized JavaScript origin: `https://<โดเมนรุ่น 5>`
    - ถ้าจะลองบนเครื่องกับ Google จริง: เพิ่ม `http://localhost:8787/api/auth/callback/google`
 3. ใส่ค่าเอง (ห้ามส่งค่าในแชต/แท็บ): `GOOGLE_CLIENT_ID` (vars หรือ secret) · `GOOGLE_CLIENT_SECRET` (secret: เบ๊นรัน `npx wrangler secret put GOOGLE_CLIENT_SECRET` เอง)
+
+### justice รอบ 7 (แก้แล้ว)
+- ถอดชื่อออกจาก `auth_allowlist` = **session เดิมใช้ไม่ได้ทันที** (getUserId เช็กรายชื่อทุกคำขอ) ไม่ต้องรอ 90 วัน
+- error ของ OAuth ที่ไม่มีหน้า error (state ปลอม/หมดอายุ, กด Back มาที่ callback) → กลับหน้าเกม `LOGIN_ERROR_PATH` (ค่าเริ่มต้น `/?gen5&login=fail`) พร้อม `error=` แทนหน้า JSON 404
+- จำกัดต่อ IP: เริ่ม Google / callback 300 ครั้ง/นาที (ทั้งห้องใช้ Wi-Fi เดียวกันได้) · กรอก OTP 30 ครั้ง/นาที (ด่านจริงคือผิดได้ 5 ครั้งต่อรหัส)
+- body ของ `sign-in/social` รับแค่ provider / callbackURL / errorCallbackURL / newUserCallbackURL (กันขอ scope เพิ่ม) · token ของ Google ในฐานเข้ารหัส (`encryptOAuthTokens`)
+- หน้าเว็บ: กด Back จาก Google แล้วปุ่มไม่ค้าง · ล็อกอินอยู่แล้วแต่กลับมาด้วย `?login=fail` = ยังเห็นบทเรียน · ข้อความ 429/503/ไม่อยู่ในรายชื่อ แยกให้ถูกทาง
+- ที่ทดสอบในเครื่องไม่ได้ (ต้องมี OAuth client จริง): redirect URI ที่ลงทะเบียน · วิธียืนยัน client ที่ token endpoint จริงรับ · cookie state รอดรอบไป Google บน https · email_verified ของบัญชีที่ไม่ใช่ Gmail · สถานะ consent screen ต้อง Publish

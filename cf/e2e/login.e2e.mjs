@@ -4,7 +4,8 @@
 //   ทาง B  OTP สำรอง         : กดลิงก์ "รับรหัสทางอีเมล" → กรอกอีเมล → รหัสจาก dev_outbox (ไม่ส่งเมลจริง) → เข้าสู่ระบบ
 //   แล้วเรียนบท + ส่งการบ้าน → เลื่อนขั้น (Worker จริงใน Miniflare + D1 ในหน่วยความจำ)
 // ไม่ต่อ Google / Supabase / Cloudflare จริง: Chrome บล็อก *supabase.co* · Worker ออกเน็ตได้แค่ Google ปลอม
-// ใช้: npm run build && node e2e/login.e2e.mjs "<chrome.exe>" <โฟลเดอร์โปรไฟล์ทิ้งได้> [โฟลเดอร์ภาพ]
+// ใช้: npm run e2e  (หรือ npm run e2e -- "<chrome.exe>" <โฟลเดอร์โปรไฟล์ทิ้งได้> [โฟลเดอร์ภาพ])
+//      ไม่ใส่ = Chrome ที่ตำแหน่งปกติของ Windows + โปรไฟล์ชั่วคราวใน temp · ผลไม่ผ่านข้อใด = exit 1
 // ============================================================
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -14,8 +15,13 @@ import { fileURLToPath } from "node:url";
 import { start, BASE, bkkDay } from "../test/harness.mjs";
 import { createGoogleMock, TEST_GOOGLE } from "../test/google-mock.mjs";
 
-const [chrome, profile, shots] = process.argv.slice(2);
-if (!chrome || !profile) { console.error("usage: node e2e/login.e2e.mjs <chrome> <profileDir> [shotDir]"); process.exit(2); }
+import { mkdtempSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+const DEFAULT_CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const chrome = process.argv[2] || DEFAULT_CHROME;
+const profile = process.argv[3] || mkdtempSync(join(tmpdir(), "opb-gen5-e2e-"));
+const shots = process.argv[4];
+if (!existsSync(chrome)) { console.error("ไม่พบ Chrome: " + chrome + " · usage: node e2e/login.e2e.mjs <chrome> [profileDir] [shotDir]"); process.exit(2); }
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -176,6 +182,10 @@ try {
   out.A_google.cookieMaxAgeDays = await (async () => { const c = (await send("Network.getCookies", { urls: [BASE] })).result.cookies.find((x) => /session_token/.test(x.name));
     return c ? Math.round((c.expires * 1000 - Date.now()) / 86400e3) : null; })();
   out.A_google.httpOnly = (await send("Network.getCookies", { urls: [BASE] })).result.cookies.filter((x) => /session_token/.test(x.name)).every((x) => x.httpOnly);
+  // ล็อกอินอยู่แล้ว แต่กลับมาด้วย ?login=fail (ลองบัญชี Google ผิด) → ยังเห็นบทเรียน ไม่ติดการ์ดเข้าสู่ระบบ
+  await send("Page.navigate", { url: PAGE + "&login=fail&error=NOT_ON_ALLOWLIST" }); await sleep(2500); await closePopups();
+  await until(`!!document.querySelector('#gen5Card .g5Row')`, 8000);
+  out.A_google.failReturnWhileLoggedIn = { card: await card(), url: await ev("location.pathname+location.search") };
 
   // ---------- ทาง B: OTP สำรอง (โปรไฟล์สะอาด: ล้าง cookie + localStorage) ----------
   await send("Network.clearBrowserCookies");
@@ -226,7 +236,28 @@ out.workerOutboundBlocked = g.log.blocked;
 out.googleTokenExchanges = g.log.token;
 out.mailsInOutbox = (await h.db.prepare("select count(*) n from dev_outbox").first()).n;
 out.apiCalls = apiLog.length;
+// ---------- ตรวจผล ----------
+const A = out.A_google, B = out.B_otp, Cx = out.C_outsider;
+const checks = {
+  "ไม่มี error ระหว่างรัน": !out.error,
+  "หน้าเว็บไม่มี exception/console error": out.pageErrors.length === 0,
+  "A: การ์ดแรก = ปุ่ม Google ก่อน ลิงก์ OTP": JSON.stringify(A.loginCard?.buttons) === JSON.stringify(["google", "otpShow"]),
+  "A: ผ่านหน้า Google แล้วกลับหน้าเกม": A.navigations?.[0] === "GOOGLE https://accounts.google.com/o/oauth2/v2/auth" && A.landedOn === "/?demo&gen5=live",
+  "A: เข้าแล้วไม่เห็นการ์ดเข้าสู่ระบบ": A.afterLogin && A.afterLogin.step === null,
+  "A: เรียน+การบ้าน → ขั้น 2": /ขั้น 2/.test(A.play?.after?.h2 || ""),
+  "A: cookie session 90 วัน httpOnly": A.cookieMaxAgeDays === 90 && A.httpOnly === true,
+  "A: กลับมาด้วย login=fail ตอนล็อกอินอยู่ = ยังเห็นบทเรียน และ URL สะอาด": A.failReturnWhileLoggedIn?.card?.step === null && A.failReturnWhileLoggedIn?.card?.rows?.length > 0 && A.failReturnWhileLoggedIn?.url === "/?demo&gen5=live",
+  "B: ขั้น choose → email → code": [B.loginCard?.step, B.emailStep?.step, B.codeStep?.step].join() === "choose,email,code",
+  "B: รหัสมาจาก outbox (ไม่ส่งเมลจริง)": B.otpFromOutbox === true,
+  "B: รหัสผิด = ข้อความบอก": /รหัสไม่ถูก/.test(B.wrongCodeMsg || ""),
+  "B: เข้าแล้ว เรียน+การบ้าน → ขั้น 2": B.afterLogin?.step === null && /ขั้น 2/.test(B.play?.after?.h2 || ""),
+  "C: นอกรายชื่อ = กลับการ์ดเข้าสู่ระบบพร้อมข้อความ ไม่มี session": /ไม่อยู่ในรายชื่อ/.test(Cx.card?.msg || "") && Cx.sessionCookie === false && Cx.landedOn === "/?demo&gen5=live",
+  "Worker ไม่ออกเน็ตที่อื่น": out.workerOutboundBlocked.length === 0
+};
+out.checks = checks;
+const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+out.result = failed.length ? "FAIL: " + failed.join(" | ") : "PASS " + Object.keys(checks).length + "/" + Object.keys(checks).length;
 console.log(JSON.stringify(out, null, 2));
 try { ws && ws.close(); } catch (e) {}
 proc.kill(); server.close(); await h.dispose();
-process.exit(0);
+process.exit(failed.length ? 1 : 0);

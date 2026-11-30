@@ -2059,7 +2059,7 @@ const G5S = { data:null, me:null, err:null, busy:false, hwFor:null, at:0, login:
 /* กลับจาก Google แบบไม่สำเร็จ: ?login=fail&error=CODE → ข้อความในการ์ดเข้าสู่ระบบ แล้วลบพารามิเตอร์ออกจากแถบที่อยู่ */
 (()=>{ try{
   const q=new URLSearchParams(location.search); if(!G5 || q.get("login")!=="fail") return;
-  G5S.login={ google:null, step:"choose", msg:Gen5Client.loginErrorText(q.get("error")||"") };
+  G5S.login={ google:null, step:"choose", msg:Gen5Client.loginErrorText(q.get("error")||""), recheck:true };
   q.delete("login"); q.delete("error"); q.delete("error_description"); const qs=q.toString().replace(/=(&|$)/g,"$1");
   history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+location.hash);
 }catch(e){} })();
@@ -2078,7 +2078,8 @@ async function gen5Load(force){
   /* โหลดสำเร็จ = พัก 30 วิ · ล้มเหลว = พัก 60 วิ (ไม่ยิงซ้ำทุกครั้งที่ renderAll) */
   if(!G5 || G5S.busy || (!force && Date.now()-G5S.at < (G5S.data?30000:60000))) return;
   G5S.busy=true;
-  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now(); G5S.login=null; }
+  try{ const [d,m]=await Promise.all([G5.lessons(), G5.me()]); G5S.data=d; G5S.me=m; G5S.err=null; G5S.at=Date.now();
+    if(G5S.login && G5S.login.msg) toast(Gen5Client.esc(G5S.login.msg)); G5S.login=null; }
   catch(e){
     G5S.err = e.status===401 ? "ล็อกอินรุ่น 5 ก่อนถึงจะเห็นบทเรียน" : (e.status===403 ? e.message : "โหลดบทเรียนไม่ได้"); G5S.at=Date.now();
     if(e.status===401 && G5.mode==="live"){ G5S.data=null; if(!G5S.login) G5S.login={ google:null, step:"choose" }; }
@@ -2094,6 +2095,8 @@ function renderGen5(fromLoad){
   if(G5S.login){                                                     // ยังไม่ได้เข้าสู่ระบบรุ่น 5 → การ์ดเข้าสู่ระบบ
     const ke=$("g5Email"), ko=$("g5Otp"); if(ke) G5S.login.email=ke.value; if(ko) G5S.login.otp=ko.value;   // ค่าที่พิมพ์ค้างไม่หายตอนวาดใหม่
     box.innerHTML=Gen5Client.loginHTML(G5S.login);
+    /* กลับจาก Google แบบไม่สำเร็จ แต่อาจมี session เดิมอยู่แล้ว (ลองบัญชีผิด) → ลองโหลดบทเรียน · สำเร็จ = การ์ดบทเรียนแทน */
+    if(G5S.login.recheck){ G5S.login.recheck=false; gen5Load(true); }
     if(G5S.login.google==null) gen5LoginOpts();                       // ยังไม่รู้ว่าเปิด Google ไหม (เช่นเพิ่งกลับจาก Google แบบไม่สำเร็จ)
     return;
   }
@@ -2129,6 +2132,8 @@ $("gen5Card").onclick=e=>{
 $("gen5Card").oninput=e=>{ if(e.target.id==="g5Url") G5S.draftUrl=e.target.value; if(e.target.id==="g5Text") G5S.draftText=e.target.value;
   if(e.target.id==="g5Email" && G5S.login) G5S.login.email=e.target.value;
   if(e.target.id==="g5Otp" && G5S.login) G5S.login.otp=e.target.value; };
+/* กด Back จากหน้า Google แล้วเบราว์เซอร์คืนหน้าเดิมจาก bfcache = ปุ่มยังค้าง busy → ปลดให้กดได้ */
+window.addEventListener("pageshow",e=>{ if(e.persisted && G5S.login && G5S.login.busy){ G5S.login.busy=false; renderGen5(true); } });
 /* เข้าสู่ระบบรุ่น 5: ปุ่มหลัก Google · ทางสำรอง รหัส 6 หลักทางอีเมล */
 async function gen5Login(act){
   const L=G5S.login; if(!L || L.busy) return;
@@ -2156,8 +2161,9 @@ async function gen5Login(act){
     }
   }catch(e){
     L.busy=false;
-    const m = e.status===429 ? "ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่"
-      : e.status===503 ? (e.message||"ระบบส่งรหัสเต็มโควตาวันนี้ ลองเข้าด้วย Google หรือแจ้งโค้ช")
+    const m = e.code==="NOT_ON_ALLOWLIST" ? Gen5Client.loginErrorText(e.code)
+      : e.status===429 ? (act==="google" ? "มีคนกดเข้าพร้อมกันเยอะ รอสักครู่แล้วกดใหม่" : "ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่")
+      : e.status===503 ? ((e.message||"ระบบส่งรหัสเต็มโควตาวันนี้")+(L.google ? " · ลองเข้าด้วย Google แทน" : ""))
       : act==="otpVerify" ? "รหัสไม่ถูกหรือหมดอายุ ลองใหม่ หรือขอรหัสใหม่"
       : act==="google" ? "เปิดหน้า Google ไม่ได้ ลองใหม่ หรือรับรหัสทางอีเมลแทน" : (e.message||"ทำไม่สำเร็จ");
     return step(L.step, m);

@@ -53,7 +53,11 @@ export function createAuth(env, request) {
       google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, prompt: "select_account", getUserInfo: googleUserInfo }
     } : {},
     /* บัญชี OTP เดิมกับ Google อีเมลเดียวกัน = คนเดียวกัน (Google ยืนยันอีเมลแล้ว) · อีเมลต่างกันไม่เชื่อม */
-    account: { accountLinking: { enabled: true, trustedProviders: ["google"], allowDifferentEmails: false } },
+    /* เก็บ token ของ Google แบบเข้ารหัส (แอปไม่ได้ใช้ token เลย แต่ไม่เก็บตัวจริงไว้ในฐาน) */
+    account: { encryptOAuthTokens: true, accountLinking: { enabled: true, trustedProviders: ["google"], allowDifferentEmails: false } },
+    /* error ของ OAuth ที่ไม่มีหน้า error ของคำขอ (state หาย/หมดอายุ/ปลอม, กด Back กลับมาที่ callback) → กลับหน้าเกมพร้อม ?login=fail&error=
+       (เดิมไป /api/auth/error ซึ่งปิดไว้ = หน้า JSON 404) */
+    onAPIError: { errorURL: env.LOGIN_ERROR_PATH || "/?gen5&login=fail" },
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     rateLimit: {
       enabled: true,
@@ -62,9 +66,10 @@ export function createAuth(env, request) {
       max: 60,
       customRules: {
         "/email-otp/send-verification-otp": { window: 60, max: 3 },
-        "/sign-in/email-otp": { window: 60, max: 10 },
-        "/sign-in/social": { window: 60, max: 10 },
-        "/callback/google": { window: 60, max: 10 }
+        "/sign-in/email-otp": { window: 60, max: 30 },
+        /* ทั้งห้องใช้ Wi-Fi เดียวกัน (IP เดียว) กด Google พร้อมกันได้ · ด่านจริงคือ Google + PKCE + state */
+        "/sign-in/social": { window: 60, max: 300 },
+        "/callback/google": { window: 60, max: 300 }
       }
     },
     databaseHooks: {
@@ -120,9 +125,13 @@ export async function handleSocialStart(request, handler) {
   let b;
   try { b = await request.clone().json(); } catch { return jsonRes({ message: "ต้องส่งเป็น JSON" }, 400); }
   const samePath = (u) => u === undefined || (typeof u === "string" && /^\/(?!\/)[^\\\s]*$/.test(u));
-  if (!b || b.provider !== "google" || b.idToken !== undefined || !samePath(b.callbackURL) || !samePath(b.errorCallbackURL) || !samePath(b.newUserCallbackURL))
+  const KEYS = ["provider", "callbackURL", "errorCallbackURL", "newUserCallbackURL"];   // ฟิลด์อื่น (scopes, loginHint, idToken ฯลฯ) = ไม่รับ
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => !KEYS.includes(k)) || b.provider !== "google"
+      || !samePath(b.callbackURL) || !samePath(b.errorCallbackURL) || !samePath(b.newUserCallbackURL))
     return jsonRes({ message: "ข้อมูลไม่ถูกต้อง" }, 400);
-  return handler(request);
+  const clean = {}; for (const k of KEYS) if (b[k] !== undefined) clean[k] = b[k];
+  const hd = new Headers(request.headers); hd.delete("content-length");
+  return handler(new Request(request.url, { method: "POST", headers: hd, body: JSON.stringify(clean) }));
 }
 
 const jsonRes = (data, status) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -156,8 +165,11 @@ export async function handleOtpSend(env, request, handler) {
   return res;
 }
 
-/* คืน user.id ของคนที่ล็อกอิน หรือ null */
-export async function getUserId(auth, request) {
+/* คืน user.id ของคนที่ล็อกอิน หรือ null
+   เช็ก allowlist ทุกคำขอด้วย (justice รอบ 7): ถอดชื่อออก = session เดิมใช้ไม่ได้ทันที ไม่ต้องรอ 90 วัน */
+export async function getUserId(auth, request, env) {
   const s = await auth.api.getSession({ headers: request.headers });
-  return s && s.user ? s.user.id : null;
+  if (!s || !s.user) return null;
+  if (env && !(await allowed(env, s.user.email))) return null;
+  return s.user.id;
 }
