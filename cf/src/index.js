@@ -29,8 +29,11 @@ async function body(request) {
 /* Origin (ถ้ามี) ต้องอยู่ใน TRUSTED_ORIGINS / BETTER_AUTH_URL (รุ่น 5 = https://90opb.benzarnun.com) */
 function originTrusted(request, env) {
   const origin = request.headers.get("origin");
-  const trusted = (env.TRUSTED_ORIGINS || env.BETTER_AUTH_URL || "").split(",").map((x) => x.trim()).filter(Boolean);
-  return !origin || trusted.includes(origin);
+  if (!origin) return true;
+  /* เทียบแบบ origin จริง (ตั้งค่ามี / ท้าย หรือมี path ก็ยังตรง) */
+  const norm = (x) => { try { return new URL(x.trim()).origin; } catch { return null; } };
+  const trusted = (env.TRUSTED_ORIGINS || env.BETTER_AUTH_URL || "").split(",").map(norm).filter(Boolean);
+  return trusted.includes(norm(origin));
 }
 
 async function route(request, env) {
@@ -40,7 +43,7 @@ async function route(request, env) {
   if (path.startsWith("/api/auth/")) {
     if (!authPathAllowed(path, env)) return json({ error: "ไม่พบเส้นทางนี้" }, 404);   // ใช้แค่ Google + OTP เท่านั้น
     /* เริ่ม Google / ขอ OTP / sign-out จากเว็บอื่นไม่ได้ (Better Auth ข้ามการเช็ก Origin เมื่อไม่มี cookie) */
-    if (method !== "GET" && !originTrusted(request, env)) return json({ error: "Origin ไม่ได้รับอนุญาต" }, 403);
+    if (method !== "GET" && !originTrusted(request, env)) return json({ error: "Origin ไม่ได้รับอนุญาต", message: "Origin ไม่ได้รับอนุญาต" }, 403);
     const auth = createAuth(env, request);
     if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST")
       return handleOtpSend(env, request, (r) => auth.handler(r));

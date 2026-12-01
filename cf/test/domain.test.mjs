@@ -65,3 +65,15 @@ test("โดเมนอื่น (เว็บรุ่น 4 / ชื่อท�
   const noOrigin = await h.call("GET", "/api/login-options", { headers: { origin: "https://evil.example" } });
   assert.equal(noOrigin.status, 200, "GET อ่านอย่างเดียวไม่ติดด่าน");
 });
+
+test("[justice11 N3] ตั้ง BETTER_AUTH_URL มี / ท้าย (ไม่ตั้ง TRUSTED_ORIGINS) → หน้า 90opb ยังล็อกอิน/เขียนได้ · โดเมนอื่นยัง 403", async () => {
+  const h2 = await start({ BETTER_AUTH_URL: DOMAIN + "/" });
+  try {
+    const ok = await h2.call("POST", "/api/profile", { body: { name: "x" }, headers: { origin: DOMAIN } });
+    assert.equal(ok.status, 401);
+    const otp = await h2.call("POST", "/api/auth/email-otp/send-verification-otp", { body: { email: "a@example.test", type: "sign-in" }, headers: { origin: DOMAIN, "cf-connecting-ip": "10.66.1.1" } });
+    assert.notEqual(otp.status, 403);
+    const bad = await h2.call("POST", "/api/profile", { body: { name: "x" }, headers: { origin: "https://90opb.benzarnun.com.evil.example" } });
+    assert.equal(bad.status, 403);
+  } finally { await h2.dispose(); }
+});

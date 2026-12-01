@@ -63,6 +63,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 2. vars `BETTER_AUTH_URL` + `TRUSTED_ORIGINS` = `https://90opb.benzarnun.com` (ตั้งใน wrangler.toml แล้ว · โดเมนเกมรุ่น 5 ตามที่เบ๊นสั่ง 1 ธ.ค. 2026 · ผูกโดเมน/DNS ยังไม่ทำ) · ไม่ตรง = ทุกการเขียนจากเบราว์เซอร์ได้ 403 · ตั้ง secret `BETTER_AUTH_SECRET`
 3. เลือกผู้ส่งอีเมลจริง (ตอนนี้ยังไม่มี) · ใส่รายชื่อนักเรียนลง `auth_allowlist`
 4. Google OAuth client จริง (ดูหัวข้อ Login with Google ข้างล่าง)
+5. ลำดับ: ผูกโดเมน 90opb.benzarnun.com ให้ใช้ได้ก่อน แล้วค่อยเอาหน้าเว็บสาขานี้ขึ้น · ห้ามเอา `sw.js` / `install.html` / `index.html` ของสาขานี้ไปขึ้นเว็บรุ่น 4 (opb-bootcamp.netlify.app) เพราะลิงก์ในหน้า install และแจ้งเตือน push ชี้ 90opb แล้ว
 
 ## ส่งงาน · ดวล · บอส · GUILD WAR (0006 · src/social.js)
 
