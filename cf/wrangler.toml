@@ -19,12 +19,18 @@ crons = ["* * * * *"]
 [vars]
 # เพดานส่ง OTP รวมทั้งระบบต่อ 24 ชม. (Resend ฟรี = 100/วัน → หยุดที่ 95) · ปรับ/ลบได้ตามผู้ส่งที่เลือก
 OTP_DAILY_CAP = "95"
+# โดเมนเกมรุ่น 5 (เบ๊นสั่ง 1 ธ.ค. 2026 16:03): https://90opb.benzarnun.com · หน้าเกมกับ /api ต้องอยู่โดเมนเดียวกัน
+# BETTER_AUTH_URL = base URL ของ Better Auth (redirect URI ของ Google = <BETTER_AUTH_URL>/api/auth/callback/google)
+# TRUSTED_ORIGINS = Origin ที่ยอมให้เขียน (คั่นด้วย ,) · ยังไม่ได้ผูกโดเมน/DNS/route จริง (ทำตอนเบ๊นสั่งขึ้นจริง)
+BETTER_AUTH_URL = "https://90opb.benzarnun.com"
+TRUSTED_ORIGINS = "https://90opb.benzarnun.com"
 
 # ระดับบนสุดไม่มี MAIL_MODE → deploy ปกติจะไม่ส่ง/ไม่เก็บ OTP เลยจนกว่าจะตั้งผู้ส่งจริง
 # BETTER_AUTH_SECRET ตั้งเป็น secret ตอนมีฐานจริง (ไม่เก็บในไฟล์) · เทสส่งค่าทดสอบเข้าทาง Miniflare
-# Login with Google: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (secret) · ไม่ตั้ง = ปิด Google เหลือ OTP · redirect URI = <BETTER_AUTH_URL>/api/auth/callback/google
+# Login with Google: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (secret) · ไม่ตั้ง = ปิด Google เหลือ OTP · redirect URI = https://90opb.benzarnun.com/api/auth/callback/google
 
 # local เท่านั้น:  npx wrangler dev --env dev   (outbox = เก็บ OTP ลง dev_outbox ไม่ส่งอีเมลจริง)
+# env.dev ไม่สืบ [vars] ข้างบน → ยังเป็น localhost (outbox ใช้ได้เฉพาะ localhost)
 [env.dev]
 [[env.dev.d1_databases]]
 binding = "DB"

@@ -60,7 +60,7 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 
 ## ก่อนขึ้นจริง (ต้องให้เบ๊นสั่ง)
 1. สร้าง D1 จริง แล้วใส่ database_id · รัน migrations
-2. ตั้ง vars `BETTER_AUTH_URL` + `TRUSTED_ORIGINS` เป็นโดเมนรุ่น 5 (ไม่ตั้ง = ทุกการเขียนจากเบราว์เซอร์ได้ 403) · ตั้ง secret `BETTER_AUTH_SECRET`
+2. vars `BETTER_AUTH_URL` + `TRUSTED_ORIGINS` = `https://90opb.benzarnun.com` (ตั้งใน wrangler.toml แล้ว · โดเมนเกมรุ่น 5 ตามที่เบ๊นสั่ง 1 ธ.ค. 2026 · ผูกโดเมน/DNS ยังไม่ทำ) · ไม่ตรง = ทุกการเขียนจากเบราว์เซอร์ได้ 403 · ตั้ง secret `BETTER_AUTH_SECRET`
 3. เลือกผู้ส่งอีเมลจริง (ตอนนี้ยังไม่มี) · ใส่รายชื่อนักเรียนลง `auth_allowlist`
 4. Google OAuth client จริง (ดูหัวข้อ Login with Google ข้างล่าง)
 
@@ -106,8 +106,8 @@ npm test        # bundle ด้วย wrangler --dry-run (ไม่อัปโ�
 ### สิ่งที่เบ๊นต้องทำเอง (เมื่อจะขึ้นจริง · ฟรี 0 บาท)
 1. Google Cloud Console → APIs & Services → **OAuth consent screen**: User type **External** · scopes แค่ `openid`, `email`, `profile` (ไม่ต้องขอ verification) · กด **Publish app** ให้เป็น In production (ไม่งั้นเข้าได้เฉพาะ test users ≤100 คน)
 2. **Credentials → Create credentials → OAuth client ID** → Application type **Web application**
-   - Authorized redirect URI: `https://<โดเมนรุ่น 5>/api/auth/callback/google` (โดเมนเดียวกับหน้าเกม และตรงกับ `BETTER_AUTH_URL`)
-   - Authorized JavaScript origin: `https://<โดเมนรุ่น 5>`
+   - Authorized redirect URI: `https://90opb.benzarnun.com/api/auth/callback/google` (โดเมนเดียวกับหน้าเกม และตรงกับ `BETTER_AUTH_URL`)
+   - Authorized JavaScript origin: `https://90opb.benzarnun.com`
    - ถ้าจะลองบนเครื่องกับ Google จริง: เพิ่ม `http://localhost:8787/api/auth/callback/google`
 3. ใส่ค่าเอง (ห้ามส่งค่าในแชต/แท็บ): `GOOGLE_CLIENT_ID` (vars หรือ secret) · `GOOGLE_CLIENT_SECRET` (secret: เบ๊นรัน `npx wrangler secret put GOOGLE_CLIENT_SECRET` เอง)
 

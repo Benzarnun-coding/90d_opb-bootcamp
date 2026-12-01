@@ -115,12 +115,13 @@ test("[justice2 3] outbox: host จริงของคำขอไม่ใช
 });
 
 test("outbox: ตั้ง BETTER_AUTH_URL เป็นโดเมนจริง = ไม่เก็บ OTP ลงฐาน", async () => {
-  const h2 = await start({ BETTER_AUTH_URL: "https://opb-gen5.example.com" });
+  const h2 = await start({ BETTER_AUTH_URL: "https://90opb.benzarnun.com" });
   try {
     await h2.allow("prod@example.test");
-    await h2.call("POST", "/api/auth/email-otp/send-verification-otp", {
-      body: { email: "prod@example.test", type: "sign-in" }, headers: { origin: "https://opb-gen5.example.com", "cf-connecting-ip": "10.4.4.4" }
+    const r = await h2.call("POST", "/api/auth/email-otp/send-verification-otp", {
+      body: { email: "prod@example.test", type: "sign-in" }, headers: { origin: "https://90opb.benzarnun.com", "cf-connecting-ip": "10.4.4.4" }
     });
+    assert.notEqual(r.status, 403, "Origin 90opb ผ่านด่าน (ไปถึงขั้นเลือกวิธีส่งเมลจริง)");
     assert.ok(!(await h2.lastOtp("prod@example.test")));
   } finally { await h2.dispose(); }
 });

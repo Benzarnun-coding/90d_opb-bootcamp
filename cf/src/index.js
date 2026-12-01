@@ -26,12 +26,21 @@ async function body(request) {
 
 /* ตัวละคร: src/profile.js (ตรวจข้อมูล + สร้างครั้งเดียว + อ่านของตัวเอง) */
 
+/* Origin (ถ้ามี) ต้องอยู่ใน TRUSTED_ORIGINS / BETTER_AUTH_URL (รุ่น 5 = https://90opb.benzarnun.com) */
+function originTrusted(request, env) {
+  const origin = request.headers.get("origin");
+  const trusted = (env.TRUSTED_ORIGINS || env.BETTER_AUTH_URL || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return !origin || trusted.includes(origin);
+}
+
 async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname, method = request.method;
 
   if (path.startsWith("/api/auth/")) {
     if (!authPathAllowed(path, env)) return json({ error: "ไม่พบเส้นทางนี้" }, 404);   // ใช้แค่ Google + OTP เท่านั้น
+    /* เริ่ม Google / ขอ OTP / sign-out จากเว็บอื่นไม่ได้ (Better Auth ข้ามการเช็ก Origin เมื่อไม่มี cookie) */
+    if (method !== "GET" && !originTrusted(request, env)) return json({ error: "Origin ไม่ได้รับอนุญาต" }, 403);
     const auth = createAuth(env, request);
     if (path === "/api/auth/email-otp/send-verification-otp" && method === "POST")
       return handleOtpSend(env, request, (r) => auth.handler(r));
@@ -71,9 +80,7 @@ async function route(request, env) {
 
   /* ทุกการเขียนของเกม: ต้องเป็น JSON (บังคับ preflight ข้ามโดเมน) + Origin (ถ้ามี) ต้องอยู่ในรายชื่อที่เชื่อถือ */
   if (method !== "GET") {
-    const origin = request.headers.get("origin");
-    const trusted = (env.TRUSTED_ORIGINS || env.BETTER_AUTH_URL || "").split(",").map((x) => x.trim()).filter(Boolean);
-    if (origin && !trusted.includes(origin)) throw new HttpError(403, "Origin ไม่ได้รับอนุญาต");
+    if (!originTrusted(request, env)) throw new HttpError(403, "Origin ไม่ได้รับอนุญาต");
     if (!/^application\/json\b/i.test(request.headers.get("content-type") || "")) throw new HttpError(415, "ต้องส่งเป็น JSON");
   }
   const auth = createAuth(env, request);

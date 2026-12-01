@@ -2,6 +2,9 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { start, bkkDay } from "./harness.mjs";
+import { weekAt } from "../src/week.js";
+/* สัปดาห์ปัจจุบันของรุ่นตามกติกาจริง (ตัดพุธ 20:30) · วันที่ 10 อาจเป็นสัปดาห์ 1 หรือ 2 แล้วแต่วันนี้เป็นวันอะไร */
+const weekNow = async () => weekAt((await h.db.prepare("select start_date from cohort_settings where id = 1").first()).start_date, Date.now());
 
 let h, U = {}, n = 0;
 const post = (who, path, body = {}) => h.call("POST", path, { cookie: U[who].cookie, body });
@@ -102,7 +105,11 @@ test("ดวล: Cron ปิดดวลที่ครบเอง + คำท�
 // ================= บอส =================
 let bossAll, bossH1;
 test("บอส: เฉพาะหัวหน้าโค้ชตั้งได้ · ข้อมูลผิดกติกา = 400", async () => {
-  const w = Math.floor((9) / 7) + 1;                      // วันที่ 10 → สัปดาห์ 2
+  /* เดิมฝัง "วันที่ 10 = สัปดาห์ 2" (กติกา 7 วันเก่า) → ตัดพุธ 20:30 แล้ววันอังคารยังเป็นสัปดาห์ 1 = เทสพังตามวัน
+     ตั้งวันเริ่มรุ่น (≥ 9 วันก่อน เลยช่วงดวลเหมือนเดิม) ให้วันนี้เป็นสัปดาห์ 2 พอดี · งานที่ส่งก่อนหน้า = สัปดาห์ 1 ไม่นับบอส */
+  for (let k = 9; k < 30; k++) if (weekAt(bkkDay(-k), Date.now()) === 2) { await setCohort("start_date = ?1", bkkDay(-k)); break; }
+  const w = await weekNow();
+  assert.equal(w, 2);
   assert.equal((await post("ta1", "/api/bosses", { week_no: w, name: "X", hp: 10 })).status, 403);
   assert.equal((await post("head", "/api/bosses", { week_no: w, name: "", hp: 10 })).status, 400);
   assert.equal((await post("head", "/api/bosses", { week_no: w, name: "X", hp: 0 })).status, 400);
@@ -140,7 +147,7 @@ test("บอส: ดาเมจ = ผลรวม crit ของชิ้นท
 });
 
 test("บอส: ตั้งช่วงเวลาเอง (start_at) นับเฉพาะงานหลัง start_at · ลบบอสได้เฉพาะหัวหน้าโค้ช", async () => {
-  const w = 2;
+  const w = await weekNow();
   const r = await post("head", "/api/bosses", { week_no: w, name: "ร่างสุดท้าย", hp: 50, start_at: Date.now() });
   assert.equal(r.status, 200);
   assert.equal((await get("/api/bosses")).data.bosses.find((x) => x.id === r.data.id).damage, 0);
